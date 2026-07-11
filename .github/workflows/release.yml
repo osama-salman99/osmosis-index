@@ -1,0 +1,39 @@
+name: Release
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Static site: the "artifact" is just the deployable file set, tarred up.
+      # The deployer unpacks this into /var/www/osmosis on the VPS.
+      - name: Package site
+        run: |
+          tar czf osmosis-index.tar.gz \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='README.md' \
+            --exclude='osmosis-index.tar.gz' \
+            .
+
+      - name: Resolve tag
+        id: art
+        run: echo "tag=v${GITHUB_RUN_NUMBER}-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.art.outputs.tag }}" \
+            osmosis-index.tar.gz \
+            --title "${{ steps.art.outputs.tag }}" \
+            --generate-notes
