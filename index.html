@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>osmosis</title>
+<meta name="description" content="Personal crawlers and tools by osmosis.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg:      #F8FAFC;
+    --surface: #FFFFFF;
+    --ink:     #0F172A;
+    --soft:    #64748B;
+    --dim:     #94A3B8;
+    --border:  #E2E8F0;
+    --radius:  14px;
+    --shadow:  0 1px 3px rgba(0,0,0,.05), 0 4px 20px rgba(0,0,0,.05);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── layout ── */
+  main {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: clamp(16px, 4vw, 56px) clamp(18px, 5vw, 64px) clamp(16px, 3vw, 40px);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(18px, 3vw, 36px);
+  }
+
+  /* ── top rail ── */
+  .rail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .rail-name {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .running {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #059669;
+    background: rgba(5,150,105,.08);
+    border: 1px solid rgba(5,150,105,.18);
+    border-radius: 99px;
+    padding: 4px 12px 4px 8px;
+    letter-spacing: .03em;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10B981;
+    flex-shrink: 0;
+    animation: glow 2.4s ease infinite;
+  }
+  @keyframes glow {
+    0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,.5); }
+    55%     { box-shadow: 0 0 0 6px rgba(16,185,129,0); }
+  }
+
+  /* ── hero ── */
+  .hero { display: flex; flex-direction: column; gap: clamp(6px, 1vw, 10px); }
+  .wordmark {
+    font-size: clamp(52px, 13vw, 108px);
+    font-weight: 900;
+    letter-spacing: -.04em;
+    line-height: .88;
+    color: var(--ink);
+  }
+  .wordmark .o { color: #2563EB; }
+  .tagline {
+    font-size: clamp(12px, 1.6vw, 15px);
+    font-weight: 400;
+    color: var(--soft);
+    max-width: 42ch;
+    line-height: 1.55;
+  }
+
+  /* ── grid ── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: clamp(10px, 1.8vw, 18px);
+  }
+  @media (min-width: 780px) {
+    .grid { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  /* ── cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: clamp(14px, 2vw, 22px);
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(8px, 1.2vw, 11px);
+    position: relative;
+    overflow: hidden;
+    transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: var(--c, #2563EB);
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 32px rgba(0,0,0,.09), 0 1px 4px rgba(0,0,0,.04);
+    border-color: rgba(0,0,0,.1);
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 2px;
+  }
+  .card-num {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .card-status {
+    font-size: 10px;
+    font-weight: 700;
+    color: #059669;
+    letter-spacing: .04em;
+  }
+
+  .card-name {
+    font-size: clamp(20px, 3.2vw, 28px);
+    font-weight: 800;
+    letter-spacing: -.025em;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .card-desc {
+    font-size: clamp(11px, 1.2vw, 12.5px);
+    color: var(--soft);
+    line-height: 1.6;
+    flex: 1;
+  }
+
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .pill {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--soft);
+    background: rgba(0,0,0,.04);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 2px 8px;
+    letter-spacing: .02em;
+    white-space: nowrap;
+  }
+  .pill-accent {
+    background: color-mix(in srgb, var(--c, #2563EB) 10%, transparent);
+    border-color: color-mix(in srgb, var(--c, #2563EB) 25%, transparent);
+    color: var(--c, #2563EB);
+  }
+
+  .card-link {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--c, #2563EB);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    letter-spacing: .01em;
+  }
+  .card-link .arr {
+    transition: transform 160ms ease;
+    display: inline-block;
+  }
+  .card:hover .arr { transform: translateX(4px); }
+
+  /* ── footer ── */
+  footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-top: clamp(10px, 2vw, 20px);
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--dim);
+    letter-spacing: .04em;
+    flex-wrap: wrap;
+  }
+  .footer-set { display: none; }
+  @media (min-width: 480px) { .footer-set { display: block; } }
+
+  /* ── reveal ── */
+  @media (prefers-reduced-motion: no-preference) {
+    .r {
+      opacity: 0;
+      transform: translateY(10px);
+      animation: up 560ms cubic-bezier(.22,.7,.2,1) forwards;
+    }
+    .r1  { animation-delay:  40ms; }
+    .r2  { animation-delay: 100ms; }
+    .r3  { animation-delay: 180ms; }
+    .r4  { animation-delay: 240ms; }
+    .r5  { animation-delay: 300ms; }
+    .r6  { animation-delay: 360ms; }
+    .r7  { animation-delay: 420ms; }
+    .r8  { animation-delay: 500ms; }
+    .r9  { animation-delay: 560ms; }
+    .r10 { animation-delay: 620ms; }
+    @keyframes up { to { opacity: 1; transform: none; } }
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <div class="rail r r1">
+    <span class="rail-name">example · test</span>
+    <span class="running"><span class="dot"></span>6 services running</span>
+  </div>
+
+  <div class="hero r r2">
+    <div class="wordmark"><span class="o">o</span>smosis</div>
+    <p class="tagline">Personal crawlers and tools — monitoring a few sites and the transport.</p>
+  </div>
+
+  <div class="grid">
+
+    <a class="card r r4" href="https://feed-a.example.test" style="--c:#F97316">
+      <div class="card-head">
+        <span class="card-num">01</span>
+        <span class="card-status">● live</span>
+      </div>
+      <div class="card-name">Feed A</div>
+      <p class="card-desc">Items from feed-a.example, updated every 30 seconds.</p>
+      <div class="pills">
+        <span class="pill pill-accent">23 items</span>
+        <span class="pill">Voorbeeldstad</span>
+        <span class="pill">30s</span>
+      </div>
+      <div class="card-link">feed-a.example.test <span class="arr">→</span></div>
+    </a>
+
+    <a class="card r r5" href="https://feed-b.example.test" style="--c:#10B981">
+      <div class="card-head">
+        <span class="card-num">02</span>
+        <span class="card-status">● live</span>
+      </div>
+      <div class="card-name">Feed B</div>
+      <p class="card-desc">New items from feed-b.example the moment they appear.</p>
+      <div class="pills">
+        <span class="pill pill-accent">Real-time</span>
+        <span class="pill">Nationwide</span>
+      </div>
+      <div class="card-link">feed-b.example.test <span class="arr">→</span></div>
+    </a>
+
+    <a class="card r r6" href="https://feed-c.example.test" style="--c:#6366F1">
+      <div class="card-head">
+        <span class="card-num">03</span>
+        <span class="card-status">● live</span>
+      </div>
+      <div class="card-name">Feed C</div>
+      <p class="card-desc">Items from feed-c.example with push notifications on new availability.</p>
+      <div class="pills">
+        <span class="pill pill-accent">~465 items</span>
+        <span class="pill">Alerts</span>
+        <span class="pill">1 min</span>
+      </div>
+      <div class="card-link">feed-c.example.test <span class="arr">→</span></div>
+    </a>
+
+    <a class="card r r7" href="https://feed-d.example.test" style="--c:#EF4444">
+      <div class="card-head">
+        <span class="card-num">04</span>
+        <span class="card-status">● live</span>
+      </div>
+      <div class="card-name">FEED D</div>
+      <p class="card-desc">Items from feed-d.example with push notifications on new availability.</p>
+      <div class="pills">
+        <span class="pill pill-accent">~258 items</span>
+        <span class="pill">Alerts</span>
+        <span class="pill">1 min</span>
+      </div>
+      <div class="card-link">feed-d.example.test <span class="arr">→</span></div>
+    </a>
+
+    <a class="card r r8" href="https://transport.example.test" style="--c:#0EA5E9">
+      <div class="card-head">
+        <span class="card-num">05</span>
+        <span class="card-status">● live</span>
+      </div>
+      <div class="card-name">Transport</div>
+      <p class="card-desc">Next direct buses in Heuvelstad — Lange Gracht to Hof van Heuvel.</p>
+      <div class="pills">
+        <span class="pill pill-accent">Real-time</span>
+        <span class="pill">Heuvelstad</span>
+      </div>
+      <div class="card-link">transport.example.test <span class="arr">→</span></div>
+    </a>
+
+    <a class="card r r9" href="https://coder.example.test" style="--c:#8B5CF6">
+      <div class="card-head">
+        <span class="card-num">06</span>
+        <span class="card-status">● live</span>
+      </div>
+      <div class="card-name">Coder</div>
+      <p class="card-desc">Cloud dev workspace running and deploying this whole stack.</p>
+      <div class="pills">
+        <span class="pill pill-accent">IDE</span>
+        <span class="pill">Workspace</span>
+      </div>
+      <div class="card-link">coder.example.test <span class="arr">→</span></div>
+    </a>
+
+  </div>
+
+  <footer class="r r10">
+    <span class="footer-set">Set in Inter.</span>
+    <span>© osmosis · MMXXVI</span>
+  </footer>
+
+</main>
+</body>
+</html>

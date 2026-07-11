@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404 — osmosis</title>
+<meta name="description" content="Page not found.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230e0c08'/%3E%3Ctext x='16' y='22' font-family='serif' font-style='italic' font-size='24' fill='%23e8b339' text-anchor='middle'%3Eo%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&family=Geist+Mono:wght@300..600&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --ink: #0e0c08;
+    --ink-soft: #16130d;
+    --cream: #ede4d1;
+    --cream-dim: rgba(237, 228, 209, 0.55);
+    --cream-faint: rgba(237, 228, 209, 0.32);
+    --hairline: rgba(237, 228, 209, 0.16);
+    --accent: #e8b339;
+    --serif: "Newsreader", "Times New Roman", serif;
+    --mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--ink);
+    color: var(--cream);
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.5;
+    letter-spacing: 0.005em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.045;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 999;
+    background:
+      linear-gradient(var(--cream-faint), var(--cream-faint)) top 24px left 24px / 1px 12px no-repeat,
+      linear-gradient(var(--cream-faint), var(--cream-faint)) top 24px left 24px / 12px 1px no-repeat,
+      linear-gradient(var(--cream-faint), var(--cream-faint)) top 24px right 24px / 1px 12px no-repeat,
+      linear-gradient(var(--cream-faint), var(--cream-faint)) top 24px right 24px / 12px 1px no-repeat,
+      linear-gradient(var(--cream-faint), var(--cream-faint)) bottom 24px left 24px / 1px 12px no-repeat,
+      linear-gradient(var(--cream-faint), var(--cream-faint)) bottom 24px left 24px / 12px 1px no-repeat,
+      linear-gradient(var(--cream-faint), var(--cream-faint)) bottom 24px right 24px / 1px 12px no-repeat,
+      linear-gradient(var(--cream-faint), var(--cream-faint)) bottom 24px right 24px / 12px 1px no-repeat;
+  }
+  @media (max-width: 640px) { body::after { display: none; } }
+
+  main {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: clamp(32px, 5vw, 64px) clamp(24px, 6vw, 72px) clamp(40px, 6vw, 80px);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .rail {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    color: var(--cream-dim);
+    border-bottom: 1px solid var(--hairline);
+    padding-bottom: 14px;
+  }
+
+  .hero {
+    padding-top: clamp(72px, 12vw, 152px);
+    padding-bottom: clamp(64px, 10vw, 112px);
+    display: grid;
+    gap: clamp(20px, 3vw, 32px);
+    flex: 1;
+  }
+
+  .code {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 350;
+    font-size: clamp(76px, 17vw, 200px);
+    line-height: 0.82;
+    letter-spacing: -0.045em;
+    font-variation-settings: "opsz" 72;
+    color: var(--cream-dim);
+  }
+
+  .message {
+    max-width: 36ch;
+    font-size: 13px;
+    color: var(--cream-dim);
+    line-height: 1.65;
+  }
+
+  .message em {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 15px;
+    color: var(--cream);
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 10.5px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--cream-dim);
+    text-decoration: none;
+    border-top: 1px solid var(--hairline);
+    padding-top: 16px;
+    transition: color 280ms;
+  }
+  .back:hover { color: var(--accent); }
+  .back .arrow {
+    display: inline-block;
+    transition: transform 280ms cubic-bezier(.2,.7,.2,1);
+  }
+  .back:hover .arrow { transform: translateX(-6px); }
+
+  footer {
+    padding-top: 72px;
+    font-size: 10px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--cream-dim);
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="rail">
+    <span>example · test</span>
+    <span>error — 404</span>
+  </div>
+
+  <section class="hero">
+    <h1 class="code">404</h1>
+    <p class="message">
+      <em>Nothing here.</em><br>
+      The page you're looking for doesn't exist or was moved.
+    </p>
+    <a class="back" href="/"><span class="arrow">←</span> Back to index</a>
+  </section>
+
+  <footer>
+    <span>Set in Newsreader &amp; Geist Mono.</span>
+    <span>© osmosis · MMXXVI</span>
+  </footer>
+</main>
+</body>
+</html>
