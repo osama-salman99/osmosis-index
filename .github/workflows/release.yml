@@ -16,14 +16,16 @@ jobs:
 
       # Static site: the "artifact" is just the deployable file set, tarred up.
       # The deployer unpacks this into /var/www/osmosis on the VPS.
+      # Write the archive to /tmp — tar exits non-zero if it archives its own output.
       - name: Package site
         run: |
-          tar czf osmosis-index.tar.gz \
-            --exclude='.git' \
-            --exclude='.github' \
-            --exclude='README.md' \
-            --exclude='osmosis-index.tar.gz' \
+          tar czf /tmp/osmosis-index.tar.gz \
+            --exclude='./.git' \
+            --exclude='./.github' \
+            --exclude='./README.md' \
             .
+          mv /tmp/osmosis-index.tar.gz .
+          tar tzf osmosis-index.tar.gz
 
       - name: Resolve tag
         id: art
