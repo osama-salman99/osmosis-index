@@ -248,6 +248,7 @@
     .r8  { animation-delay: 500ms; }
     .r9  { animation-delay: 560ms; }
     .r10 { animation-delay: 620ms; }
+    .r11 { animation-delay: 680ms; }
     @keyframes up { to { opacity: 1; transform: none; } }
   }
 </style>
@@ -257,7 +258,7 @@
 
   <div class="rail r r1">
     <span class="rail-name">example · test</span>
-    <span class="running"><span class="dot"></span>6 services running</span>
+    <span class="running"><span class="dot"></span>7 services running</span>
   </div>
 
   <div class="hero r r2">
@@ -354,9 +355,23 @@
       <div class="card-link">coder.example.test <span class="arr">→</span></div>
     </a>
 
+    <a class="card r r10" href="https://coder.example.test/session" style="--c:#EC4899">
+      <div class="card-head">
+        <span class="card-num">07</span>
+        <span class="card-status">● live</span>
+      </div>
+      <div class="card-name">Session</div>
+      <p class="card-desc">Start or resume a Claude session on the VPS and pick it up from anywhere.</p>
+      <div class="pills">
+        <span class="pill pill-accent">Remote control</span>
+        <span class="pill">Claude</span>
+      </div>
+      <div class="card-link">coder.example.test/session <span class="arr">→</span></div>
+    </a>
+
   </div>
 
-  <footer class="r r10">
+  <footer class="r r11">
     <span class="footer-set">Set in Inter.</span>
     <span>© osmosis · MMXXVI</span>
   </footer>
