@@ -203,16 +203,37 @@
     font-size: 11px;
     font-weight: 600;
     color: var(--c, #2563EB);
-    display: flex;
-    align-items: center;
-    gap: 5px;
     letter-spacing: .01em;
+    /* Inline flow, not flex: the arrow has to stay glued to the end of the URL,
+       and as a flex item it dropped onto a line of its own whenever the URL got
+       long. There is deliberately no whitespace before the arrow in the markup
+       either — a space there is a break opportunity, and on a narrow card the
+       line breaks at exactly that space, stranding the arrow. Its offset comes
+       from margin instead. Cards whose URL still cannot fit (Session, with its
+       /session path) break at the <wbr> before the path. */
+    overflow-wrap: break-word;
   }
   .card-link .arr {
-    transition: transform 160ms ease;
-    display: inline-block;
+    /* Plain inline, not inline-block: an inline-block is an atomic inline, and
+       the line can break before one even with no whitespace in front of it —
+       which stranded the arrow on its own line on narrow cards. A non-atomic
+       inline offers no such break opportunity, so the arrow stays welded to the
+       URL. That rules out transform (it does not apply to inline boxes), hence
+       relative offset for the hover nudge, which does. */
+    display: inline;
+    position: relative;
+    left: 0;
+    margin-left: 5px;
+    transition: left 160ms ease;
   }
-  .card:hover .arr { transform: translateX(4px); }
+  .card:hover .arr { left: 4px; }
+  /* On a phone the cards go 2-up and the longest URLs (feed-b, transport,
+     and now coder.example.test/session) no longer fit beside their arrow at
+     11px — the old layout silently clipped them off the card edge. One step
+     down fits every URL on one line again. */
+  @media (max-width: 430px) {
+    .card-link { font-size: 10px; }
+  }
 
   /* ── footer ── */
   footer {
@@ -280,7 +301,7 @@
         <span class="pill">Voorbeeldstad</span>
         <span class="pill">30s</span>
       </div>
-      <div class="card-link">feed-a.example.test <span class="arr">→</span></div>
+      <div class="card-link">feed-a.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
     <a class="card r r5" href="https://feed-b.example.test" style="--c:#10B981">
@@ -294,7 +315,7 @@
         <span class="pill pill-accent">Real-time</span>
         <span class="pill">Nationwide</span>
       </div>
-      <div class="card-link">feed-b.example.test <span class="arr">→</span></div>
+      <div class="card-link">feed-b.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
     <a class="card r r6" href="https://feed-c.example.test" style="--c:#6366F1">
@@ -309,7 +330,7 @@
         <span class="pill">Alerts</span>
         <span class="pill">1 min</span>
       </div>
-      <div class="card-link">feed-c.example.test <span class="arr">→</span></div>
+      <div class="card-link">feed-c.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
     <a class="card r r7" href="https://feed-d.example.test" style="--c:#EF4444">
@@ -324,7 +345,7 @@
         <span class="pill">Alerts</span>
         <span class="pill">1 min</span>
       </div>
-      <div class="card-link">feed-d.example.test <span class="arr">→</span></div>
+      <div class="card-link">feed-d.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
     <a class="card r r8" href="https://transport.example.test" style="--c:#0EA5E9">
@@ -338,7 +359,7 @@
         <span class="pill pill-accent">Real-time</span>
         <span class="pill">Heuvelstad</span>
       </div>
-      <div class="card-link">transport.example.test <span class="arr">→</span></div>
+      <div class="card-link">transport.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
     <a class="card r r9" href="https://coder.example.test" style="--c:#8B5CF6">
@@ -352,7 +373,7 @@
         <span class="pill pill-accent">IDE</span>
         <span class="pill">Workspace</span>
       </div>
-      <div class="card-link">coder.example.test <span class="arr">→</span></div>
+      <div class="card-link">coder.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
     <a class="card r r10" href="https://coder.example.test/session" style="--c:#EC4899">
@@ -366,7 +387,7 @@
         <span class="pill pill-accent">Remote control</span>
         <span class="pill">Claude</span>
       </div>
-      <div class="card-link">coder.example.test/session <span class="arr">→</span></div>
+      <div class="card-link">coder.example.test<wbr>/session<span class="arr">→</span></div>
     </a>
 
   </div>
