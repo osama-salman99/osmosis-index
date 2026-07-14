@@ -170,13 +170,6 @@
     color: var(--ink);
   }
 
-  .card-desc {
-    font-size: clamp(11px, 1.2vw, 12.5px);
-    color: var(--soft);
-    line-height: 1.6;
-    flex: 1;
-  }
-
   .pills {
     display: flex;
     flex-wrap: wrap;
@@ -204,6 +197,10 @@
     font-weight: 600;
     color: var(--c, #2563EB);
     letter-spacing: .01em;
+    /* The description used to be the flex: 1 element holding the link down.
+       With it gone, auto margin keeps the link on the card floor so links line
+       up across a row of unequal-height cards. */
+    margin-top: auto;
     /* Inline flow, not flex: the arrow has to stay glued to the end of the URL,
        and as a flex item it dropped onto a line of its own whenever the URL got
        long. There is deliberately no whitespace before the arrow in the markup
@@ -295,7 +292,6 @@
         <span class="card-status">● live</span>
       </div>
       <div class="card-name">Feed A</div>
-      <p class="card-desc">Items from feed-a.example, updated every 30 seconds.</p>
       <div class="pills">
         <span class="pill pill-accent">23 items</span>
         <span class="pill">Voorbeeldstad</span>
@@ -310,7 +306,6 @@
         <span class="card-status">● live</span>
       </div>
       <div class="card-name">Feed B</div>
-      <p class="card-desc">New items from feed-b.example the moment they appear.</p>
       <div class="pills">
         <span class="pill pill-accent">Real-time</span>
         <span class="pill">Nationwide</span>
@@ -324,7 +319,6 @@
         <span class="card-status">● live</span>
       </div>
       <div class="card-name">Feed C</div>
-      <p class="card-desc">Items from feed-c.example with push notifications on new availability.</p>
       <div class="pills">
         <span class="pill pill-accent">~465 items</span>
         <span class="pill">Alerts</span>
@@ -339,7 +333,6 @@
         <span class="card-status">● live</span>
       </div>
       <div class="card-name">FEED D</div>
-      <p class="card-desc">Items from feed-d.example with push notifications on new availability.</p>
       <div class="pills">
         <span class="pill pill-accent">~258 items</span>
         <span class="pill">Alerts</span>
@@ -354,7 +347,6 @@
         <span class="card-status">● live</span>
       </div>
       <div class="card-name">Transport</div>
-      <p class="card-desc">Next direct buses in Heuvelstad — Lange Gracht to Hof van Heuvel.</p>
       <div class="pills">
         <span class="pill pill-accent">Real-time</span>
         <span class="pill">Heuvelstad</span>
@@ -368,7 +360,6 @@
         <span class="card-status">● live</span>
       </div>
       <div class="card-name">Coder</div>
-      <p class="card-desc">Cloud dev workspace running and deploying this whole stack.</p>
       <div class="pills">
         <span class="pill pill-accent">IDE</span>
         <span class="pill">Workspace</span>
@@ -382,7 +373,6 @@
         <span class="card-status">● live</span>
       </div>
       <div class="card-name">Session</div>
-      <p class="card-desc">Start or resume a Claude session on the VPS and pick it up from anywhere.</p>
       <div class="pills">
         <span class="pill pill-accent">Remote control</span>
         <span class="pill">Claude</span>
