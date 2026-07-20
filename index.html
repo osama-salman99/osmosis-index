@@ -267,6 +267,7 @@
     .r9  { animation-delay: 560ms; }
     .r10 { animation-delay: 620ms; }
     .r11 { animation-delay: 680ms; }
+    .r12 { animation-delay: 740ms; }
     @keyframes up { to { opacity: 1; transform: none; } }
   }
 </style>
@@ -276,7 +277,7 @@
 
   <div class="rail r r1">
     <span class="rail-name">example · test</span>
-    <span class="running"><span class="dot"></span>7 services running</span>
+    <span class="running"><span class="dot"></span>8 services running</span>
   </div>
 
   <div class="hero r r2">
@@ -380,9 +381,22 @@
       <div class="card-link">coder.example.test<wbr>/session<span class="arr">→</span></div>
     </a>
 
+    <a class="card r r11" href="https://health.example.test" style="--c:#14B8A6">
+      <div class="card-head">
+        <span class="card-num">08</span>
+        <span class="card-status">● live</span>
+      </div>
+      <div class="card-name">Health</div>
+      <div class="pills">
+        <span class="pill pill-accent">Monitoring</span>
+        <span class="pill">CI/CD</span>
+      </div>
+      <div class="card-link">health.<wbr>example.test<span class="arr">→</span></div>
+    </a>
+
   </div>
 
-  <footer class="r r11">
+  <footer class="r r12">
     <span class="footer-set">Set in Inter.</span>
     <span>© osmosis · MMXXVI</span>
   </footer>
