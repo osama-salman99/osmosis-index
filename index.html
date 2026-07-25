@@ -259,16 +259,20 @@
     }
     .r1  { animation-delay:  40ms; }
     .r2  { animation-delay: 100ms; }
-    .r3  { animation-delay: 180ms; }
-    .r4  { animation-delay: 240ms; }
-    .r5  { animation-delay: 300ms; }
-    .r6  { animation-delay: 360ms; }
-    .r7  { animation-delay: 420ms; }
-    .r8  { animation-delay: 500ms; }
-    .r9  { animation-delay: 560ms; }
-    .r10 { animation-delay: 620ms; }
-    .r11 { animation-delay: 680ms; }
-    .r12 { animation-delay: 740ms; }
+    .r3  { animation-delay: 160ms; }
+    .r4  { animation-delay: 210ms; }
+    .r5  { animation-delay: 260ms; }
+    .r6  { animation-delay: 310ms; }
+    .r7  { animation-delay: 360ms; }
+    .r8  { animation-delay: 410ms; }
+    .r9  { animation-delay: 460ms; }
+    .r10 { animation-delay: 510ms; }
+    .r11 { animation-delay: 560ms; }
+    .r12 { animation-delay: 610ms; }
+    .r13 { animation-delay: 660ms; }
+    .r14 { animation-delay: 710ms; }
+    .r15 { animation-delay: 760ms; }
+    .r16 { animation-delay: 820ms; }
     @keyframes up { to { opacity: 1; transform: none; } }
   }
 </style>
@@ -278,7 +282,7 @@
 
   <div class="rail r r1">
     <span class="rail-name">example · test</span>
-    <span class="running"><span class="dot"></span>8 services running</span>
+    <span class="running"><span class="dot"></span>13 services running</span>
   </div>
 
   <div class="hero r r2">
@@ -288,7 +292,7 @@
 
   <div class="grid">
 
-    <a class="card r r4" href="https://feed-a.example.test" style="--c:#F97316">
+    <a class="card r r3" href="https://feed-a.example.test" style="--c:#F97316">
       <div class="card-head">
         <span class="card-num">01</span>
         <span class="card-status">● live</span>
@@ -302,7 +306,7 @@
       <div class="card-link">feed-a.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
-    <a class="card r r5" href="https://feed-b.example.test" style="--c:#10B981">
+    <a class="card r r4" href="https://feed-b.example.test" style="--c:#10B981">
       <div class="card-head">
         <span class="card-num">02</span>
         <span class="card-status">● live</span>
@@ -315,7 +319,7 @@
       <div class="card-link">feed-b.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
-    <a class="card r r6" href="https://feed-c.example.test" style="--c:#6366F1">
+    <a class="card r r5" href="https://feed-c.example.test" style="--c:#6366F1">
       <div class="card-head">
         <span class="card-num">03</span>
         <span class="card-status">● live</span>
@@ -329,7 +333,7 @@
       <div class="card-link">feed-c.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
-    <a class="card r r7" href="https://feed-d.example.test" style="--c:#EF4444">
+    <a class="card r r6" href="https://feed-d.example.test" style="--c:#EF4444">
       <div class="card-head">
         <span class="card-num">04</span>
         <span class="card-status">● live</span>
@@ -343,9 +347,48 @@
       <div class="card-link">feed-d.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
-    <a class="card r r8" href="https://transport.example.test" style="--c:#0EA5E9">
+    <a class="card r r7" href="https://feed-e.example.test" style="--c:#84CC16">
       <div class="card-head">
         <span class="card-num">05</span>
+        <span class="card-status">● live</span>
+      </div>
+      <div class="card-name">Feed E</div>
+      <div class="pills">
+        <span class="pill pill-accent">Real-time</span>
+        <span class="pill">Nationwide</span>
+      </div>
+      <div class="card-link">feed-e.<wbr>example.test<span class="arr">→</span></div>
+    </a>
+
+    <a class="card r r8" href="https://feed-f.example.test" style="--c:#F59E0B">
+      <div class="card-head">
+        <span class="card-num">06</span>
+        <span class="card-status">● live</span>
+      </div>
+      <div class="card-name">feed-f</div>
+      <div class="pills">
+        <span class="pill pill-accent">Real-time</span>
+        <span class="pill">Nationwide</span>
+      </div>
+      <div class="card-link">feed-f.<wbr>example.test<span class="arr">→</span></div>
+    </a>
+
+    <a class="card r r9" href="https://feed-g.example.test" style="--c:#06B6D4">
+      <div class="card-head">
+        <span class="card-num">07</span>
+        <span class="card-status">● live</span>
+      </div>
+      <div class="card-name">Feed G</div>
+      <div class="pills">
+        <span class="pill pill-accent">Real-time</span>
+        <span class="pill">Nationwide</span>
+      </div>
+      <div class="card-link">feed-g.<wbr>example.test<span class="arr">→</span></div>
+    </a>
+
+    <a class="card r r10" href="https://transport.example.test" style="--c:#0EA5E9">
+      <div class="card-head">
+        <span class="card-num">08</span>
         <span class="card-status">● live</span>
       </div>
       <div class="card-name">Transport</div>
@@ -356,9 +399,22 @@
       <div class="card-link">transport.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
-    <a class="card r r9" href="https://coder.example.test/session" style="--c:#EC4899">
+    <a class="card r r11" href="https://home.example.test" style="--c:#A855F7">
       <div class="card-head">
-        <span class="card-num">06</span>
+        <span class="card-num">09</span>
+        <span class="card-status">● live</span>
+      </div>
+      <div class="card-name">Home</div>
+      <div class="pills">
+        <span class="pill pill-accent">3D planner</span>
+        <span class="pill">Furniture</span>
+      </div>
+      <div class="card-link">home.<wbr>example.test<span class="arr">→</span></div>
+    </a>
+
+    <a class="card r r12" href="https://coder.example.test/session" style="--c:#EC4899">
+      <div class="card-head">
+        <span class="card-num">10</span>
         <span class="card-status">● live</span>
       </div>
       <div class="card-name">Session</div>
@@ -369,9 +425,9 @@
       <div class="card-link">coder.example.test<wbr>/session<span class="arr">→</span></div>
     </a>
 
-    <a class="card r r10" href="https://coder.example.test" style="--c:#8B5CF6">
+    <a class="card r r13" href="https://coder.example.test" style="--c:#8B5CF6">
       <div class="card-head">
-        <span class="card-num">07</span>
+        <span class="card-num">11</span>
         <span class="card-status">● live</span>
       </div>
       <div class="card-name">Coder</div>
@@ -382,9 +438,9 @@
       <div class="card-link">coder.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
-    <a class="card r r11" href="https://health.example.test" style="--c:#14B8A6">
+    <a class="card r r14" href="https://health.example.test" style="--c:#14B8A6">
       <div class="card-head">
-        <span class="card-num">08</span>
+        <span class="card-num">12</span>
         <span class="card-status">● live</span>
       </div>
       <div class="card-name">Health</div>
@@ -395,9 +451,22 @@
       <div class="card-link">health.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
+    <a class="card r r15" href="https://auth.example.test" style="--c:#64748B">
+      <div class="card-head">
+        <span class="card-num">13</span>
+        <span class="card-status">● live</span>
+      </div>
+      <div class="card-name">Auth</div>
+      <div class="pills">
+        <span class="pill pill-accent">SSO</span>
+        <span class="pill">Login</span>
+      </div>
+      <div class="card-link">auth.<wbr>example.test<span class="arr">→</span></div>
+    </a>
+
   </div>
 
-  <footer class="r r12">
+  <footer class="r r16">
     <span class="footer-set">Set in Inter.</span>
     <span>© osmosis · MMXXVI</span>
   </footer>
