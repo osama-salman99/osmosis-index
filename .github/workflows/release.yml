@@ -14,6 +14,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Bake the build number into the version badge and version.json (matches
+      # the release tag minus the commit id).
+      - name: Bake version
+        run: sed -i "s/__OSMOSIS_VERSION__/v${GITHUB_RUN_NUMBER}/g" index.html 404.html version.json
+
       # Static site: the "artifact" is just the deployable file set, tarred up.
       # The deployer unpacks this into /var/www/osmosis on the VPS.
       # Write the archive to /tmp — tar exits non-zero if it archives its own output.
