@@ -373,7 +373,10 @@
   .dock-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   @media (max-width: 430px) {
     .dock { width: min(94vw, 340px); }
-    .dock-btn { flex: 1 1 calc(50% - 2px); justify-content: center; }
+    /* Left-align, don't centre: centring each cell puts the dots at different
+       x-positions because the labels differ in width, so the 2×2 reads ragged.
+       Flex-start lines every dot up into two clean columns. */
+    .dock-btn { flex: 1 1 calc(50% - 2px); justify-content: flex-start; padding-left: 18px; }
     main { padding-bottom: 170px; }
   }
 
