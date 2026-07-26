@@ -40,6 +40,9 @@
     max-width: 1060px;
     margin: 0 auto;
     padding: clamp(16px, 4vw, 56px) clamp(18px, 5vw, 64px) clamp(16px, 3vw, 40px);
+    /* Leave room under the footer for the floating dock so it never covers it
+       when the page scrolls (mostly a phone concern; the dock is fixed). */
+    padding-bottom: clamp(96px, 15vw, 120px);
     display: flex;
     flex-direction: column;
     gap: clamp(18px, 3vw, 36px);
@@ -250,6 +253,59 @@
   .footer-set { display: none; }
   @media (min-width: 480px) { .footer-set { display: block; } }
 
+  /* ── floating dock ──
+     The four services you actually open, pinned to the viewport floor like a
+     navbar. Content-width row of four on desktop; on a phone it wraps to the
+     2×2 the labels imply — Coder/Health over Transport/Session. */
+  .dock {
+    position: fixed;
+    left: 50%;
+    bottom: clamp(12px, 3vw, 22px);
+    transform: translateX(-50%);
+    z-index: 900;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px;
+    width: max-content;
+    max-width: min(94vw, 460px);
+    background: rgba(255,255,255,.72);
+    -webkit-backdrop-filter: blur(14px) saturate(1.5);
+    backdrop-filter: blur(14px) saturate(1.5);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    box-shadow: 0 10px 30px rgba(15,23,42,.14), 0 1px 3px rgba(15,23,42,.06);
+  }
+  .dock-btn {
+    flex: 0 1 auto;
+    min-width: 88px;
+    text-align: center;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .01em;
+    padding: 8px 16px;
+    border-radius: 99px;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c) 26%, transparent);
+    transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+    white-space: nowrap;
+  }
+  .dock-btn:hover {
+    background: var(--c);
+    color: #fff;
+    transform: translateY(-1px);
+  }
+  /* On a phone: force a clean 2×2 rather than an uneven 3+1 wrap, and give the
+     footer extra clearance since the stacked dock is taller than one row. */
+  @media (max-width: 430px) {
+    .dock { width: min(94vw, 360px); }
+    .dock-btn { flex: 1 1 calc(50% - 3px); min-width: 0; }
+    main { padding-bottom: 160px; }
+  }
+
   /* ── reveal ── */
   @media (prefers-reduced-motion: no-preference) {
     .r {
@@ -347,35 +403,9 @@
       <div class="card-link">feed-d.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
-    <a class="card r r7" href="https://transport.example.test" style="--c:#0EA5E9">
+    <a class="card r r7" href="https://feed-e.example.test" style="--c:#84CC16">
       <div class="card-head">
         <span class="card-num">05</span>
-        <span class="card-status">● live</span>
-      </div>
-      <div class="card-name">Transport</div>
-      <div class="pills">
-        <span class="pill pill-accent">Real-time</span>
-        <span class="pill">Heuvelstad</span>
-      </div>
-      <div class="card-link">transport.<wbr>example.test<span class="arr">→</span></div>
-    </a>
-
-    <a class="card r r8" href="https://coder.example.test/session" style="--c:#EC4899">
-      <div class="card-head">
-        <span class="card-num">06</span>
-        <span class="card-status">● live</span>
-      </div>
-      <div class="card-name">Session</div>
-      <div class="pills">
-        <span class="pill pill-accent">Remote control</span>
-        <span class="pill">Claude</span>
-      </div>
-      <div class="card-link">coder.example.test<wbr>/session<span class="arr">→</span></div>
-    </a>
-
-    <a class="card r r9" href="https://feed-e.example.test" style="--c:#84CC16">
-      <div class="card-head">
-        <span class="card-num">07</span>
         <span class="card-status">● live</span>
       </div>
       <div class="card-name">Feed E</div>
@@ -386,9 +416,9 @@
       <div class="card-link">feed-e.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
-    <a class="card r r10" href="https://feed-f.example.test" style="--c:#F59E0B">
+    <a class="card r r8" href="https://feed-f.example.test" style="--c:#F59E0B">
       <div class="card-head">
-        <span class="card-num">08</span>
+        <span class="card-num">06</span>
         <span class="card-status">● live</span>
       </div>
       <div class="card-name">feed-f</div>
@@ -399,9 +429,9 @@
       <div class="card-link">feed-f.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
-    <a class="card r r11" href="https://feed-g.example.test" style="--c:#06B6D4">
+    <a class="card r r9" href="https://feed-g.example.test" style="--c:#06B6D4">
       <div class="card-head">
-        <span class="card-num">09</span>
+        <span class="card-num">07</span>
         <span class="card-status">● live</span>
       </div>
       <div class="card-name">Feed G</div>
@@ -412,9 +442,9 @@
       <div class="card-link">feed-g.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
-    <a class="card r r12" href="https://home.example.test" style="--c:#A855F7">
+    <a class="card r r10" href="https://home.example.test" style="--c:#A855F7">
       <div class="card-head">
-        <span class="card-num">10</span>
+        <span class="card-num">08</span>
         <span class="card-status">● live</span>
       </div>
       <div class="card-name">Home</div>
@@ -425,35 +455,9 @@
       <div class="card-link">home.<wbr>example.test<span class="arr">→</span></div>
     </a>
 
-    <a class="card r r13" href="https://coder.example.test" style="--c:#8B5CF6">
+    <a class="card r r11" href="https://auth.example.test" style="--c:#64748B">
       <div class="card-head">
-        <span class="card-num">11</span>
-        <span class="card-status">● live</span>
-      </div>
-      <div class="card-name">Coder</div>
-      <div class="pills">
-        <span class="pill pill-accent">IDE</span>
-        <span class="pill">Workspace</span>
-      </div>
-      <div class="card-link">coder.<wbr>example.test<span class="arr">→</span></div>
-    </a>
-
-    <a class="card r r14" href="https://health.example.test" style="--c:#14B8A6">
-      <div class="card-head">
-        <span class="card-num">12</span>
-        <span class="card-status">● live</span>
-      </div>
-      <div class="card-name">Health</div>
-      <div class="pills">
-        <span class="pill pill-accent">Monitoring</span>
-        <span class="pill">CI/CD</span>
-      </div>
-      <div class="card-link">health.<wbr>example.test<span class="arr">→</span></div>
-    </a>
-
-    <a class="card r r15" href="https://auth.example.test" style="--c:#64748B">
-      <div class="card-head">
-        <span class="card-num">13</span>
+        <span class="card-num">09</span>
         <span class="card-status">● live</span>
       </div>
       <div class="card-name">Auth</div>
@@ -466,12 +470,19 @@
 
   </div>
 
-  <footer class="r r16">
+  <footer class="r r12">
     <span class="footer-set">Set in Inter.</span>
     <span>© osmosis · MMXXVI</span>
   </footer>
 
 </main>
+
+<nav class="dock r r13" aria-label="Quick links">
+  <a class="dock-btn" href="https://coder.example.test"         style="--c:#8B5CF6">Coder</a>
+  <a class="dock-btn" href="https://health.example.test"        style="--c:#14B8A6">Health</a>
+  <a class="dock-btn" href="https://transport.example.test"     style="--c:#0EA5E9">Transport</a>
+  <a class="dock-btn" href="https://coder.example.test/session" style="--c:#EC4899">Session</a>
+</nav>
 
 <!-- Build-version badge: white chip pinned bottom-left; green if this tab is on
      the latest build, red if a newer build is published (stale cache). Fetches
