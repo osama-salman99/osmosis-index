@@ -22,6 +22,8 @@
     --border:  #E2E8F0;
     --radius:  14px;
     --shadow:  0 1px 3px rgba(0,0,0,.05), 0 4px 20px rgba(0,0,0,.05);
+    --ok:      #10B981;
+    --bad:     #EF4444;
   }
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -45,7 +47,7 @@
     padding-bottom: clamp(96px, 15vw, 120px);
     display: flex;
     flex-direction: column;
-    gap: clamp(18px, 3vw, 36px);
+    gap: clamp(20px, 3vw, 34px);
   }
 
   /* ── top rail ── */
@@ -53,6 +55,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
   }
   .rail-name {
     font-size: 12px;
@@ -73,8 +76,10 @@
     border-radius: 99px;
     padding: 4px 12px 4px 8px;
     letter-spacing: .03em;
+    white-space: nowrap;
+    transition: color 240ms ease, background 240ms ease, border-color 240ms ease;
   }
-  .dot {
+  .running .dot {
     width: 7px;
     height: 7px;
     border-radius: 50%;
@@ -82,13 +87,16 @@
     flex-shrink: 0;
     animation: glow 2.4s ease infinite;
   }
+  /* Any service down flips the whole indicator red — the one-glance answer. */
+  .running.warn { color: #B91C1C; background: rgba(220,38,38,.09); border-color: rgba(220,38,38,.22); }
+  .running.warn .dot { background: var(--bad); }
   @keyframes glow {
     0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,.5); }
     55%     { box-shadow: 0 0 0 6px rgba(16,185,129,0); }
   }
 
   /* ── hero ── */
-  .hero { display: flex; flex-direction: column; gap: clamp(6px, 1vw, 10px); }
+  .hero { display: flex; flex-direction: column; gap: clamp(8px, 1.2vw, 14px); }
   .wordmark {
     margin: 0;                 /* it's the page <h1> now — drop the default heading margin */
     font-size: clamp(52px, 13vw, 108px);
@@ -99,12 +107,77 @@
   }
   .wordmark .o { color: #2563EB; }
   .tagline {
-    font-size: clamp(12px, 1.6vw, 15px);
+    font-size: clamp(13px, 1.6vw, 16px);
     font-weight: 400;
     color: var(--soft);
-    max-width: 42ch;
+    max-width: 46ch;
     line-height: 1.55;
   }
+
+  /* ── command bar ──
+     The primary way in when you open this many times a day: it autofocuses on a
+     real keyboard, type a couple of letters and hit Enter to jump. ⌘K / “/” from
+     anywhere refocuses it; ↑↓ walk the matches. */
+  .cmd {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0 14px;
+    height: 50px;
+    box-shadow: var(--shadow);
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+  .cmd:focus-within {
+    border-color: color-mix(in srgb, #2563EB 45%, var(--border));
+    box-shadow: 0 0 0 4px rgba(37,99,235,.10);
+  }
+  .cmd-i { width: 18px; height: 18px; color: var(--dim); flex-shrink: 0; }
+  .cmd-in {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .cmd-in::placeholder { color: var(--dim); font-weight: 400; }
+  .cmd-k {
+    font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--soft);
+    background: rgba(0,0,0,.04);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 6px;
+    flex-shrink: 0;
+    letter-spacing: .02em;
+  }
+  @media (max-width: 560px) { .cmd-k { display: none; } }
+
+  /* ── section header ── */
+  .sect-wrap { display: flex; flex-direction: column; gap: clamp(11px, 1.6vw, 16px); }
+  .sect { display: flex; align-items: baseline; gap: 12px; }
+  .sect-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+  .sect-meta {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .02em;
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .sect::after { content: ''; flex: 1; height: 1px; background: var(--border); align-self: center; }
 
   /* ── grid ── */
   .grid {
@@ -112,9 +185,7 @@
     grid-template-columns: repeat(2, 1fr);
     gap: clamp(10px, 1.8vw, 18px);
   }
-  @media (min-width: 780px) {
-    .grid { grid-template-columns: repeat(4, 1fr); }
-  }
+  @media (min-width: 780px) { .grid { grid-template-columns: repeat(4, 1fr); } }
 
   /* ── cards ── */
   .card {
@@ -122,49 +193,54 @@
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
-    padding: clamp(14px, 2vw, 22px);
+    padding: clamp(16px, 2vw, 22px);
+    padding-left: clamp(22px, 2.4vw, 28px);
     text-decoration: none;
     color: inherit;
     display: flex;
     flex-direction: column;
-    gap: clamp(8px, 1.2vw, 11px);
+    gap: clamp(9px, 1.2vw, 12px);
     position: relative;
     overflow: hidden;
-    transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms;
+    transition: transform 180ms ease, box-shadow 180ms ease,
+                border-color 180ms ease, background 180ms ease, opacity 160ms ease;
   }
+  /* Identity edge: a full-height spine in the service's own colour. Also the
+     signature interaction — it widens and the card warms to that hue on contact. */
   .card::before {
     content: '';
     position: absolute;
-    inset: 0 0 auto 0;
-    height: 3px;
+    inset: 0 auto 0 0;
+    width: 4px;
     background: var(--c, #2563EB);
-    border-radius: var(--radius) var(--radius) 0 0;
+    border-radius: var(--radius) 0 0 var(--radius);
+    transition: width 180ms ease;
   }
-  .card:hover {
+  .card:hover, .card:focus-visible, .card.active {
     transform: translateY(-3px);
-    box-shadow: 0 8px 32px rgba(0,0,0,.09), 0 1px 4px rgba(0,0,0,.04);
-    border-color: rgba(0,0,0,.1);
+    background: color-mix(in srgb, var(--c, #2563EB) 7%, var(--surface));
+    border-color: color-mix(in srgb, var(--c, #2563EB) 42%, var(--border));
+    box-shadow: 0 14px 32px color-mix(in srgb, var(--c, #2563EB) 26%, transparent),
+                0 1px 4px rgba(15,23,42,.06);
   }
+  .card:hover::before, .card:focus-visible::before, .card.active::before { width: 7px; }
+  .card:focus-visible { outline: 2px solid var(--c, #2563EB); outline-offset: 3px; }
 
-  .card-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 2px;
+  /* Live health dot — hidden until the fleet feed answers, so a failed/blocked
+     fetch just leaves clean cards rather than a row of “unknown” greys. */
+  .card .stat {
+    position: absolute;
+    top: clamp(15px, 2vw, 20px);
+    right: clamp(15px, 2vw, 20px);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: none;
   }
-  .card-num {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    color: var(--dim);
-  }
-  .card-status {
-    font-size: 10px;
-    font-weight: 700;
-    color: #059669;
-    letter-spacing: .04em;
-  }
+  .card.up .stat, .card.down .stat { display: block; }
+  .card.up .stat   { background: var(--ok);  box-shadow: 0 0 0 3px rgba(16,185,129,.16); }
+  .card.down .stat { background: var(--bad); box-shadow: 0 0 0 3px rgba(239,68,68,.18); animation: blip 1.4s ease infinite; }
+  @keyframes blip { 50% { box-shadow: 0 0 0 6px rgba(239,68,68,0); } }
 
   .card-name {
     font-size: clamp(20px, 3.2vw, 28px);
@@ -172,13 +248,11 @@
     letter-spacing: -.025em;
     line-height: 1;
     color: var(--ink);
+    padding-top: 2px;
+    padding-right: 16px;   /* clear the status dot */
   }
 
-  .pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
+  .pills { display: flex; flex-wrap: wrap; gap: 5px; }
   .pill {
     font-size: 10px;
     font-weight: 600;
@@ -201,40 +275,25 @@
     font-weight: 600;
     color: var(--c, #2563EB);
     letter-spacing: .01em;
-    /* The description used to be the flex: 1 element holding the link down.
-       With it gone, auto margin keeps the link on the card floor so links line
-       up across a row of unequal-height cards. */
-    margin-top: auto;
-    /* Inline flow, not flex: the arrow has to stay glued to the end of the URL,
-       and as a flex item it dropped onto a line of its own whenever the URL got
-       long. There is deliberately no whitespace before the arrow in the markup
-       either — a space there is a break opportunity, and on a narrow card the
-       line breaks at exactly that space, stranding the arrow. Its offset comes
-       from margin instead. Cards whose URL still cannot fit (Session, with its
-       /session path) break at the <wbr> before the path. */
+    margin-top: auto;         /* pin links to the card floor across unequal heights */
+    /* Inline flow keeps the arrow welded to the end of the URL; the URL breaks at
+       the <wbr> if it cannot fit, and the arrow has no whitespace before it so it
+       never gets stranded on its own line. */
     overflow-wrap: break-word;
   }
   .card-link .arr {
-    /* Plain inline, not inline-block: an inline-block is an atomic inline, and
-       the line can break before one even with no whitespace in front of it —
-       which stranded the arrow on its own line on narrow cards. A non-atomic
-       inline offers no such break opportunity, so the arrow stays welded to the
-       URL. That rules out transform (it does not apply to inline boxes), hence
-       relative offset for the hover nudge, which does. */
     display: inline;
     position: relative;
     left: 0;
     margin-left: 5px;
     transition: left 160ms ease;
   }
-  .card:hover .arr { left: 4px; }
-  /* On a phone the cards go 2-up and the longest URLs (feed-b, transport,
-     and now coder.example.test/session) no longer fit beside their arrow at
-     11px — the old layout silently clipped them off the card edge. One step
-     down fits every URL on one line again. */
-  @media (max-width: 430px) {
-    .card-link { font-size: 10px; }
-  }
+  .card:hover .arr, .card:focus-visible .arr, .card.active .arr { left: 4px; }
+  @media (max-width: 430px) { .card-link { font-size: 10px; } }
+
+  /* Search dimming: non-matches fade so the live match reads clearly. */
+  .card.dimmed { opacity: .32; filter: saturate(.55); }
+  .dock-btn.dimmed { opacity: .38; }
 
   /* ── footer ── */
   footer {
@@ -254,9 +313,9 @@
   @media (min-width: 480px) { .footer-set { display: block; } }
 
   /* ── floating dock ──
-     The four services you actually open, pinned to the viewport floor like a
-     navbar. Content-width row of four on desktop; on a phone it wraps to the
-     2×2 the labels imply — Coder/Health over Transport/Session. */
+     The four services you actually open, pinned to the viewport floor. A dark
+     frosted command bar so each service's colour reads instead of washing out.
+     Content-width row of four on desktop; wraps to a 2×2 on a phone. */
   .dock {
     position: fixed;
     /* Centre with left:0/right:0 + margin auto, NOT translateX(-50%): the dock
@@ -265,49 +324,57 @@
     left: 0;
     right: 0;
     margin: 0 auto;
-    bottom: clamp(12px, 3vw, 22px);
+    bottom: clamp(14px, 3vw, 24px);
     z-index: 900;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 6px;
-    padding: 6px;
+    gap: 4px;
+    padding: 5px;
     width: max-content;
-    max-width: min(94vw, 460px);
-    background: rgba(255,255,255,.72);
-    -webkit-backdrop-filter: blur(14px) saturate(1.5);
-    backdrop-filter: blur(14px) saturate(1.5);
-    border: 1px solid var(--border);
-    border-radius: 99px;
-    box-shadow: 0 10px 30px rgba(15,23,42,.14), 0 1px 3px rgba(15,23,42,.06);
+    max-width: min(94vw, 440px);
+    background: rgba(15,23,42,.84);
+    -webkit-backdrop-filter: blur(16px) saturate(1.6);
+    backdrop-filter: blur(16px) saturate(1.6);
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 16px;
+    box-shadow: 0 16px 40px rgba(15,23,42,.30), 0 2px 8px rgba(15,23,42,.18);
   }
   .dock-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     flex: 0 1 auto;
-    min-width: 88px;
-    text-align: center;
     text-decoration: none;
-    font-size: 12px;
-    font-weight: 700;
+    font-size: 12.5px;
+    font-weight: 650;
     letter-spacing: .01em;
-    padding: 8px 16px;
-    border-radius: 99px;
-    color: var(--c);
-    background: color-mix(in srgb, var(--c) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--c) 26%, transparent);
-    transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+    color: #CBD5E1;
+    padding: 9px 15px;
+    border-radius: 11px;
+    transition: background 160ms ease, color 160ms ease, opacity 160ms ease;
     white-space: nowrap;
   }
-  .dock-btn:hover {
+  .dock-btn::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
     background: var(--c);
-    color: #fff;
-    transform: translateY(-1px);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent);
+    transition: box-shadow 160ms ease, background 160ms ease;
   }
-  /* On a phone: force a clean 2×2 rather than an uneven 3+1 wrap, and give the
-     footer extra clearance since the stacked dock is taller than one row. */
+  .dock-btn:hover, .dock-btn:focus-visible, .dock-btn.active { background: var(--c); color: #fff; }
+  .dock-btn:hover::before, .dock-btn:focus-visible::before, .dock-btn.active::before {
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(255,255,255,.35);
+  }
+  .dock-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   @media (max-width: 430px) {
-    .dock { width: min(94vw, 360px); }
-    .dock-btn { flex: 1 1 calc(50% - 3px); min-width: 0; }
-    main { padding-bottom: 160px; }
+    .dock { width: min(94vw, 340px); }
+    .dock-btn { flex: 1 1 calc(50% - 2px); justify-content: center; }
+    main { padding-bottom: 170px; }
   }
 
   /* ── reveal ── */
@@ -322,19 +389,21 @@
     .r3  { animation-delay: 160ms; }
     .r4  { animation-delay: 210ms; }
     .r5  { animation-delay: 260ms; }
-    .r6  { animation-delay: 310ms; }
-    .r7  { animation-delay: 360ms; }
-    .r8  { animation-delay: 410ms; }
-    .r9  { animation-delay: 460ms; }
-    .r10 { animation-delay: 510ms; }
-    .r11 { animation-delay: 560ms; }
-    .r12 { animation-delay: 610ms; }
-    .r13 { animation-delay: 660ms; }
-    .r14 { animation-delay: 710ms; }
-    .r15 { animation-delay: 760ms; }
-    .r16 { animation-delay: 820ms; }
+    .r6  { animation-delay: 300ms; }
+    .r7  { animation-delay: 340ms; }
+    .r8  { animation-delay: 380ms; }
+    .r9  { animation-delay: 420ms; }
+    .r10 { animation-delay: 460ms; }
+    .r11 { animation-delay: 500ms; }
+    .r12 { animation-delay: 540ms; }
+    .r13 { animation-delay: 580ms; }
+    .r14 { animation-delay: 620ms; }
+    .r15 { animation-delay: 680ms; }
+    .r16 { animation-delay: 740ms; }
     @keyframes up { to { opacity: 1; transform: none; } }
   }
+  /* A search match must never stay invisible mid-animation. */
+  .card.active, .dock-btn.active { opacity: 1 !important; }
 </style>
 </head>
 <body>
@@ -342,151 +411,228 @@
 
   <div class="rail r r1">
     <span class="rail-name">example · test</span>
-    <span class="running"><span class="dot"></span>13 services running</span>
+    <span class="running" id="run"><span class="dot"></span><span id="runtxt">13 services running</span></span>
   </div>
 
-  <div class="hero r r2">
+  <header class="hero r r2">
     <h1 class="wordmark"><span class="o">o</span>smosis</h1>
-    <p class="tagline">Personal crawlers and tools — monitoring a few sites and the transport.</p>
+    <p class="tagline">Automated crawlers watching a few sites — and the handful of tools I keep running beside them.</p>
+  </header>
+
+  <div class="cmd r r3" role="search">
+    <svg class="cmd-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path>
+    </svg>
+    <input id="q" class="cmd-in" type="text" autocomplete="off" spellcheck="false"
+           placeholder="Jump to a service — type a name, ↵ to open" aria-label="Search services">
+    <kbd class="cmd-k" id="cmdk">⌘K</kbd>
   </div>
 
-  <div class="grid">
+  <section class="sect-wrap">
+    <div class="sect r r4">
+      <span class="sect-label">Feeds</span>
+      <span class="sect-meta">7 crawlers · checking every 30–60s</span>
+    </div>
+    <div class="grid">
 
-    <a class="card r r3" href="https://feed-a.example.test" style="--c:#F97316">
-      <div class="card-head">
-        <span class="card-num">01</span>
-        <span class="card-status">● live</span>
-      </div>
-      <div class="card-name">Feed A</div>
-      <div class="pills">
-        <span class="pill pill-accent">23 items</span>
-        <span class="pill">Voorbeeldstad</span>
-        <span class="pill">30s</span>
-      </div>
-      <div class="card-link">feed-a.<wbr>example.test<span class="arr">→</span></div>
-    </a>
+      <a class="card r r5" href="https://feed-a.example.test" style="--c:#F97316" data-svc="feed-a-crawler" data-key="feed-a">
+        <span class="stat"></span>
+        <div class="card-name">Feed A</div>
+        <div class="pills">
+          <span class="pill pill-accent">23 items</span>
+          <span class="pill">Voorbeeldstad</span>
+          <span class="pill">30s</span>
+        </div>
+        <div class="card-link">feed-a.<wbr>example.test<span class="arr">→</span></div>
+      </a>
 
-    <a class="card r r4" href="https://feed-b.example.test" style="--c:#10B981">
-      <div class="card-head">
-        <span class="card-num">02</span>
-        <span class="card-status">● live</span>
-      </div>
-      <div class="card-name">Feed B</div>
-      <div class="pills">
-        <span class="pill pill-accent">Real-time</span>
-        <span class="pill">Nationwide</span>
-      </div>
-      <div class="card-link">feed-b.<wbr>example.test<span class="arr">→</span></div>
-    </a>
+      <a class="card r r6" href="https://feed-b.example.test" style="--c:#10B981" data-svc="feed-b-crawler" data-key="feed-b">
+        <span class="stat"></span>
+        <div class="card-name">Feed B</div>
+        <div class="pills">
+          <span class="pill">Nationwide</span>
+        </div>
+        <div class="card-link">feed-b.<wbr>example.test<span class="arr">→</span></div>
+      </a>
 
-    <a class="card r r5" href="https://feed-c.example.test" style="--c:#6366F1">
-      <div class="card-head">
-        <span class="card-num">03</span>
-        <span class="card-status">● live</span>
-      </div>
-      <div class="card-name">Feed C</div>
-      <div class="pills">
-        <span class="pill pill-accent">~465 items</span>
-        <span class="pill">Alerts</span>
-        <span class="pill">1 min</span>
-      </div>
-      <div class="card-link">feed-c.<wbr>example.test<span class="arr">→</span></div>
-    </a>
+      <a class="card r r7" href="https://feed-c.example.test" style="--c:#6366F1" data-svc="feed-c-crawler" data-key="feed-c">
+        <span class="stat"></span>
+        <div class="card-name">Feed C</div>
+        <div class="pills">
+          <span class="pill pill-accent">~465 items</span>
+          <span class="pill">Alerts</span>
+          <span class="pill">1 min</span>
+        </div>
+        <div class="card-link">feed-c.<wbr>example.test<span class="arr">→</span></div>
+      </a>
 
-    <a class="card r r6" href="https://feed-d.example.test" style="--c:#EF4444">
-      <div class="card-head">
-        <span class="card-num">04</span>
-        <span class="card-status">● live</span>
-      </div>
-      <div class="card-name">FEED D</div>
-      <div class="pills">
-        <span class="pill pill-accent">~258 items</span>
-        <span class="pill">Alerts</span>
-        <span class="pill">1 min</span>
-      </div>
-      <div class="card-link">feed-d.<wbr>example.test<span class="arr">→</span></div>
-    </a>
+      <a class="card r r8" href="https://feed-d.example.test" style="--c:#EF4444" data-svc="feed-d-crawler" data-key="feed-d">
+        <span class="stat"></span>
+        <div class="card-name">FEED D</div>
+        <div class="pills">
+          <span class="pill pill-accent">~258 items</span>
+          <span class="pill">Alerts</span>
+          <span class="pill">1 min</span>
+        </div>
+        <div class="card-link">feed-d.<wbr>example.test<span class="arr">→</span></div>
+      </a>
 
-    <a class="card r r7" href="https://feed-e.example.test" style="--c:#84CC16">
-      <div class="card-head">
-        <span class="card-num">05</span>
-        <span class="card-status">● live</span>
-      </div>
-      <div class="card-name">Feed E</div>
-      <div class="pills">
-        <span class="pill pill-accent">Real-time</span>
-        <span class="pill">Nationwide</span>
-      </div>
-      <div class="card-link">feed-e.<wbr>example.test<span class="arr">→</span></div>
-    </a>
+      <a class="card r r9" href="https://feed-e.example.test" style="--c:#84CC16" data-svc="feed-e-crawler" data-key="feed-e">
+        <span class="stat"></span>
+        <div class="card-name">Feed E</div>
+        <div class="pills">
+          <span class="pill">Nationwide</span>
+        </div>
+        <div class="card-link">feed-e.<wbr>example.test<span class="arr">→</span></div>
+      </a>
 
-    <a class="card r r8" href="https://feed-f.example.test" style="--c:#F59E0B">
-      <div class="card-head">
-        <span class="card-num">06</span>
-        <span class="card-status">● live</span>
-      </div>
-      <div class="card-name">feed-f</div>
-      <div class="pills">
-        <span class="pill pill-accent">Real-time</span>
-        <span class="pill">Nationwide</span>
-      </div>
-      <div class="card-link">feed-f.<wbr>example.test<span class="arr">→</span></div>
-    </a>
+      <a class="card r r10" href="https://feed-f.example.test" style="--c:#F59E0B" data-svc="feed-f-crawler" data-key="feed-f feed-f">
+        <span class="stat"></span>
+        <div class="card-name">feed-f</div>
+        <div class="pills">
+          <span class="pill">Nationwide</span>
+        </div>
+        <div class="card-link">feed-f.<wbr>example.test<span class="arr">→</span></div>
+      </a>
 
-    <a class="card r r9" href="https://feed-g.example.test" style="--c:#06B6D4">
-      <div class="card-head">
-        <span class="card-num">07</span>
-        <span class="card-status">● live</span>
-      </div>
-      <div class="card-name">Feed G</div>
-      <div class="pills">
-        <span class="pill pill-accent">Real-time</span>
-        <span class="pill">Nationwide</span>
-      </div>
-      <div class="card-link">feed-g.<wbr>example.test<span class="arr">→</span></div>
-    </a>
+      <a class="card r r11" href="https://feed-g.example.test" style="--c:#06B6D4" data-svc="feed-g-crawler" data-key="feed-g">
+        <span class="stat"></span>
+        <div class="card-name">Feed G</div>
+        <div class="pills">
+          <span class="pill">Nationwide</span>
+        </div>
+        <div class="card-link">feed-g.<wbr>example.test<span class="arr">→</span></div>
+      </a>
 
-    <a class="card r r10" href="https://home.example.test" style="--c:#A855F7">
-      <div class="card-head">
-        <span class="card-num">08</span>
-        <span class="card-status">● live</span>
-      </div>
-      <div class="card-name">Home</div>
-      <div class="pills">
-        <span class="pill pill-accent">3D planner</span>
-        <span class="pill">Furniture</span>
-      </div>
-      <div class="card-link">home.<wbr>example.test<span class="arr">→</span></div>
-    </a>
+    </div>
+  </section>
 
-    <a class="card r r11" href="https://auth.example.test" style="--c:#64748B">
-      <div class="card-head">
-        <span class="card-num">09</span>
-        <span class="card-status">● live</span>
-      </div>
-      <div class="card-name">Auth</div>
-      <div class="pills">
-        <span class="pill pill-accent">SSO</span>
-        <span class="pill">Login</span>
-      </div>
-      <div class="card-link">auth.<wbr>example.test<span class="arr">→</span></div>
-    </a>
+  <section class="sect-wrap">
+    <div class="sect r r12">
+      <span class="sect-label">Tools</span>
+      <span class="sect-meta">the rest of the fleet</span>
+    </div>
+    <div class="grid">
 
-  </div>
+      <a class="card r r13" href="https://home.example.test" style="--c:#A855F7" data-svc="home-app" data-key="home planner furniture 3d">
+        <span class="stat"></span>
+        <div class="card-name">Home</div>
+        <div class="pills">
+          <span class="pill pill-accent">3D planner</span>
+          <span class="pill">Furniture</span>
+        </div>
+        <div class="card-link">home.<wbr>example.test<span class="arr">→</span></div>
+      </a>
 
-  <footer class="r r12">
+      <a class="card r r14" href="https://auth.example.test" style="--c:#64748B" data-svc="osmosis-auth" data-key="auth sso login">
+        <span class="stat"></span>
+        <div class="card-name">Auth</div>
+        <div class="pills">
+          <span class="pill pill-accent">SSO</span>
+          <span class="pill">Login</span>
+        </div>
+        <div class="card-link">auth.<wbr>example.test<span class="arr">→</span></div>
+      </a>
+
+    </div>
+  </section>
+
+  <footer class="r r15">
     <span class="footer-set">Set in Inter.</span>
     <span>© osmosis · MMXXVI</span>
   </footer>
 
 </main>
 
-<nav class="dock r r13" aria-label="Quick links">
-  <a class="dock-btn" href="https://coder.example.test"         style="--c:#8B5CF6">Coder</a>
-  <a class="dock-btn" href="https://health.example.test"        style="--c:#14B8A6">Health</a>
-  <a class="dock-btn" href="https://transport.example.test"     style="--c:#0EA5E9">Transport</a>
-  <a class="dock-btn" href="https://coder.example.test/session" style="--c:#EC4899">Session</a>
+<nav class="dock r r16" aria-label="Quick links">
+  <a class="dock-btn" href="https://coder.example.test"         style="--c:#8B5CF6" data-key="coder ide workspace vscode">Coder</a>
+  <a class="dock-btn" href="https://health.example.test"        style="--c:#14B8A6" data-key="health monitoring status ci cd deploy">Health</a>
+  <a class="dock-btn" href="https://transport.example.test"     style="--c:#0EA5E9" data-key="transport heuvelstad bus departures">Transport</a>
+  <a class="dock-btn" href="https://coder.example.test/session" style="--c:#EC4899" data-key="session remote control claude">Session</a>
 </nav>
+
+<script>
+/* ── keyboard launcher ──
+   Autofocus on a real keyboard (not touch, where it would spring the on-screen
+   keyboard unbidden). Type to filter every launchable across the grid and dock;
+   the best match is pre-selected, ↑↓ walk them, Enter opens. ⌘/Ctrl-K or “/”
+   refocuses from anywhere; Esc clears. */
+(function () {
+  var input = document.getElementById('q');
+  var items = Array.prototype.slice.call(document.querySelectorAll('a.card, a.dock-btn'));
+  var matches = [], active = -1;
+
+  function keyOf(el) { return (el.getAttribute('data-key') || el.textContent).toLowerCase(); }
+  function score(key, q) {
+    if (key.indexOf(q) === 0) return 3;                                   // whole-key prefix
+    if (key.split(/[^a-z0-9]+/).some(function (w) { return w.indexOf(q) === 0; })) return 2; // word prefix
+    return 1;                                                             // substring
+  }
+  function mark() {
+    items.forEach(function (el) { el.classList.toggle('active', matches[active] === el); });
+    if (active >= 0) matches[active].scrollIntoView({ block: 'nearest' });
+  }
+  function apply(raw) {
+    var q = raw.trim().toLowerCase();
+    if (!q) { items.forEach(function (el) { el.classList.remove('dimmed', 'active'); }); matches = []; active = -1; return; }
+    var hit = items.filter(function (el) { return keyOf(el).indexOf(q) !== -1; });
+    hit.sort(function (a, b) { return score(keyOf(b), q) - score(keyOf(a), q); });
+    matches = hit; active = hit.length ? 0 : -1;
+    items.forEach(function (el) { el.classList.toggle('dimmed', hit.indexOf(el) === -1); });
+    mark();
+  }
+  function move(d) { if (matches.length) { active = (active + d + matches.length) % matches.length; mark(); } }
+  function focusSearch() { input.focus(); input.select(); }
+
+  input.addEventListener('input', function (e) { apply(e.target.value); });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && active >= 0) { e.preventDefault(); window.location.href = matches[active].href; }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+    else if (e.key === 'ArrowUp')   { e.preventDefault(); move(-1); }
+    else if (e.key === 'Escape')    { input.value = ''; apply(''); input.blur(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); focusSearch(); }
+    else if (e.key === '/' && document.activeElement !== input) { e.preventDefault(); focusSearch(); }
+  });
+
+  try {
+    if (!/Mac|iPhone|iPad/.test(navigator.platform)) document.getElementById('cmdk').textContent = 'Ctrl K';
+    if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) focusSearch();
+  } catch (e) {}
+})();
+
+/* ── live fleet health ──
+   Light each card by its real status from vps-health, and flip the header pill
+   red the moment anything is down. A blocked or failed fetch changes nothing:
+   dots stay hidden and the pill keeps its default text. */
+(function () {
+  var API = 'https://health.example.test/api/fleet';
+  var run = document.getElementById('run'), runtxt = document.getElementById('runtxt');
+  function paint(d) {
+    if (!d || !d.services) return;
+    var up = {};
+    d.services.forEach(function (s) { up[s.id] = s.up; });
+    document.querySelectorAll('.card[data-svc]').forEach(function (c) {
+      var id = c.getAttribute('data-svc');
+      if (!(id in up)) return;
+      c.classList.remove('up', 'down');
+      c.classList.add(up[id] ? 'up' : 'down');
+    });
+    var down = d.down | 0;
+    if (down > 0) { run.classList.add('warn'); runtxt.textContent = down + (down > 1 ? ' services down' : ' service down'); }
+    else { run.classList.remove('warn'); runtxt.textContent = 'all systems up'; }
+  }
+  function pull() {
+    fetch(API, { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(paint)
+      .catch(function () {});
+  }
+  pull();
+  setInterval(pull, 40000);
+})();
+</script>
 
 <!-- Build-version badge: white chip pinned bottom-left; green if this tab is on
      the latest build, red if a newer build is published (stale cache). Fetches
