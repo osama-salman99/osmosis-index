@@ -259,9 +259,13 @@
      2×2 the labels imply — Coder/Health over Transport/Session. */
   .dock {
     position: fixed;
-    left: 50%;
+    /* Centre with left:0/right:0 + margin auto, NOT translateX(-50%): the dock
+       also carries the .r reveal class, whose entrance animates `transform`,
+       which would clobber a centring translate and shove the dock off-screen. */
+    left: 0;
+    right: 0;
+    margin: 0 auto;
     bottom: clamp(12px, 3vw, 22px);
-    transform: translateX(-50%);
     z-index: 900;
     display: flex;
     flex-wrap: wrap;
