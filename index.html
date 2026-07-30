@@ -381,6 +381,12 @@
     main { padding-bottom: 178px; }
   }
 
+  /* When the fleet is small enough that the dock is dissolved into blocks
+     (see the live-health script), reclaim the floor space the fixed dock
+     reserved. Higher specificity than the base + mobile `main` rules, so it
+     wins in both without !important. */
+  body.no-dock main { padding-bottom: clamp(20px, 4vw, 44px); }
+
   /* ── reveal ── */
   @media (prefers-reduced-motion: no-preference) {
     .r {
@@ -484,7 +490,14 @@
    refocuses from anywhere; Esc clears. */
 (function () {
   var input = document.getElementById('q');
-  var items = Array.prototype.slice.call(document.querySelectorAll('a.card, a.dock-btn'));
+  // Queried live, not cached: the launchable set changes after load — disabled
+  // services are hidden and the dock may dissolve into cards — and a stale list
+  // would search removed elements and miss the new ones. Hidden (display:none)
+  // cards are excluded so a switched-off service is never a match.
+  function items() {
+    return Array.prototype.slice.call(document.querySelectorAll('a.card, a.dock-btn'))
+      .filter(function (el) { return el.style.display !== 'none'; });
+  }
   var matches = [], active = -1;
 
   function keyOf(el) { return (el.getAttribute('data-key') || el.textContent).toLowerCase(); }
@@ -494,16 +507,16 @@
     return 1;                                                             // substring
   }
   function mark() {
-    items.forEach(function (el) { el.classList.toggle('active', matches[active] === el); });
+    items().forEach(function (el) { el.classList.toggle('active', matches[active] === el); });
     if (active >= 0) matches[active].scrollIntoView({ block: 'nearest' });
   }
   function apply(raw) {
     var q = raw.trim().toLowerCase();
-    if (!q) { items.forEach(function (el) { el.classList.remove('dimmed', 'active'); }); matches = []; active = -1; return; }
-    var hit = items.filter(function (el) { return keyOf(el).indexOf(q) !== -1; });
+    if (!q) { items().forEach(function (el) { el.classList.remove('dimmed', 'active'); }); matches = []; active = -1; return; }
+    var hit = items().filter(function (el) { return keyOf(el).indexOf(q) !== -1; });
     hit.sort(function (a, b) { return score(keyOf(b), q) - score(keyOf(a), q); });
     matches = hit; active = hit.length ? 0 : -1;
-    items.forEach(function (el) { el.classList.toggle('dimmed', hit.indexOf(el) === -1); });
+    items().forEach(function (el) { el.classList.toggle('dimmed', hit.indexOf(el) === -1); });
     mark();
   }
   function move(d) { if (matches.length) { active = (active + d + matches.length) % matches.length; mark(); } }
@@ -562,6 +575,49 @@
       .then(paint)
       .catch(function () {});
   }
+
+  // A floating dock over one short row of cards reads worse than just showing
+  // everything as blocks. When two or fewer service cards remain, dissolve the
+  // dock: each quick-link becomes a card in the grid (keeping its colour and
+  // gaining a live health dot where it maps to a real service), and the fixed
+  // dock — plus the floor space it reserved — goes away.
+  var DOCK_SVC = {
+    'health.example.test': 'vps-health',
+    'transport.example.test': 'transport-service',
+    'coder.example.test/session': 'remote-control-server'
+  };
+  function collapseDockIfSparse() {
+    var dock = document.querySelector('.dock');
+    var grid = document.querySelector('.grid');
+    if (!dock || !grid) return;
+    var visible = Array.prototype.filter.call(
+      document.querySelectorAll('.grid .card'),
+      function (c) { return c.style.display !== 'none'; });
+    if (visible.length > 2) return;
+    Array.prototype.forEach.call(dock.querySelectorAll('.dock-btn'), function (b) {
+      var href = b.getAttribute('href');
+      var u = new URL(href);
+      var hostPath = u.host + (u.pathname !== '/' ? u.pathname : '');
+      var name = b.textContent.trim();
+      var a = document.createElement('a');
+      a.className = 'card';
+      a.href = href;
+      a.style.setProperty('--c', b.style.getPropertyValue('--c'));
+      a.setAttribute('data-key', b.getAttribute('data-key') || name.toLowerCase());
+      var svc = DOCK_SVC[hostPath];
+      if (svc) a.setAttribute('data-svc', svc);
+      a.innerHTML =
+        '<span class="stat"></span>' +
+        '<div class="card-name"></div>' +
+        '<div class="card-link"><span class="host"></span><span class="arr">→</span></div>';
+      a.querySelector('.card-name').textContent = name;
+      a.querySelector('.host').textContent = hostPath; // textContent = no HTML injection
+      grid.appendChild(a);
+    });
+    dock.remove();
+    document.body.classList.add('no-dock');
+  }
+
   // Learn the enabled set first, then poll only those until the next reload.
   fetch(SERVICES, { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
@@ -577,7 +633,7 @@
       }
     })
     .catch(function () {})
-    .then(function () { pull(); setInterval(pull, 40000); });
+    .then(function () { collapseDockIfSparse(); pull(); setInterval(pull, 40000); });
 })();
 </script>
 
