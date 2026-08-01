@@ -24,6 +24,34 @@
     --shadow:  0 1px 3px rgba(0,0,0,.05), 0 4px 20px rgba(0,0,0,.05);
     --ok:      #10B981;
     --bad:     #EF4444;
+    --accent:  #2563EB;   /* wordmark + focus ring; the per-card hue is --c */
+    --chip:    rgba(0,0,0,.04);  /* pill / kbd resting surface */
+    color-scheme: light dark;
+  }
+
+  /* Dark theme: the launcher was light-only, a glaring white slab on a dark-mode
+     phone at night (transport is theme-aware — this closes that inconsistency).
+     Everything keys off the :root vars, so dark is mostly a var swap; the few
+     hardcoded light-only surfaces (pill/kbd chips, the version badge) get spot
+     overrides below. The floating dock is already a dark frosted bar and reads
+     fine on both, so it is left alone. */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:      #0B1220;
+      --surface: #161F30;
+      --ink:     #E6EBF4;
+      --soft:    #9AA7BC;
+      --dim:     #6B7A93;
+      --border:  #2A3646;
+      --shadow:  0 1px 3px rgba(0,0,0,.4), 0 8px 28px rgba(0,0,0,.45);
+      --ok:      #34D399;
+      --bad:     #F87171;
+      --accent:  #60A5FA;
+      --chip:    rgba(255,255,255,.06);
+    }
+    /* Down-dot halo tuned for a dark surface. */
+    .card.up .stat   { box-shadow: 0 0 0 3px rgba(52,211,153,.20); }
+    .card.down .stat { box-shadow: 0 0 0 3px rgba(248,113,113,.22); }
   }
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -105,7 +133,7 @@
     line-height: .88;
     color: var(--ink);
   }
-  .wordmark .o { color: #2563EB; }
+  .wordmark .o { color: var(--accent); }
   .tagline {
     font-size: clamp(13px, 1.6vw, 16px);
     font-weight: 400;
@@ -150,7 +178,7 @@
   .cmd-k {
     font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
     color: var(--soft);
-    background: rgba(0,0,0,.04);
+    background: var(--chip);
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 4px 6px;
@@ -257,7 +285,7 @@
     font-size: 10px;
     font-weight: 600;
     color: var(--soft);
-    background: rgba(0,0,0,.04);
+    background: var(--chip);
     border: 1px solid var(--border);
     border-radius: 99px;
     padding: 2px 8px;
@@ -538,6 +566,9 @@
   try {
     if (!/Mac|iPhone|iPad/.test(navigator.platform)) document.getElementById('cmdk').textContent = 'Ctrl K';
     if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) focusSearch();
+    // On a narrow phone the full placeholder ("…type a name, ↵ to open") is clipped
+    // mid-word; the ⌘K hint is already hidden below 560px, so shorten it there too.
+    if (window.matchMedia && window.matchMedia('(max-width: 560px)').matches) input.placeholder = 'Jump to a service…';
   } catch (e) {}
 })();
 
@@ -613,7 +644,17 @@
         '<div class="card-name"></div>' +
         '<div class="card-link"><span class="host"></span><span class="arr">→</span></div>';
       a.querySelector('.card-name').textContent = name;
-      a.querySelector('.host').textContent = hostPath; // textContent = no HTML injection
+      // Break the URL only at the domain/path boundary (a <wbr>), not mid-word:
+      // .card-link's overflow-wrap:break-word would otherwise split "…work/session"
+      // into "…work/sessi" + "on". Built from DOM nodes so it stays injection-safe.
+      var hostEl = a.querySelector('.host'), slash = hostPath.indexOf('/');
+      if (slash > -1) {
+        hostEl.appendChild(document.createTextNode(hostPath.slice(0, slash)));
+        hostEl.appendChild(document.createElement('wbr'));
+        hostEl.appendChild(document.createTextNode(hostPath.slice(slash)));
+      } else {
+        hostEl.textContent = hostPath;
+      }
       grid.appendChild(a);
     });
     dock.remove();
@@ -642,7 +683,7 @@
 <!-- Build-version badge: white chip pinned bottom-left; green if this tab is on
      the latest build, red if a newer build is published (stale cache). Fetches
      version.json with a cache-buster so the CDN edge cache can't mask a deploy. -->
-<style>#osmosis-ver{position:fixed;left:0;bottom:0;z-index:2147483000;padding:2px 5px;border-top-right-radius:4px;background:#fff;border-top:1px solid rgba(0,0,0,.12);border-right:1px solid rgba(0,0,0,.12);box-shadow:0 -1px 3px rgba(0,0,0,.06);font:600 10px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em;color:#1a7f37;user-select:none;pointer-events:none}#osmosis-ver.stale{color:#d1242f}</style>
+<style>#osmosis-ver{position:fixed;left:0;bottom:0;z-index:2147483000;padding:2px 5px;border-top-right-radius:4px;background:#fff;border-top:1px solid rgba(0,0,0,.12);border-right:1px solid rgba(0,0,0,.12);box-shadow:0 -1px 3px rgba(0,0,0,.06);font:600 10px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em;color:#1a7f37;user-select:none;pointer-events:none}#osmosis-ver.stale{color:#d1242f}@media (prefers-color-scheme:dark){#osmosis-ver{background:#0F172A;border-top-color:rgba(255,255,255,.14);border-right-color:rgba(255,255,255,.14);color:#3FB950}#osmosis-ver.stale{color:#F87171}}</style>
 <div id="osmosis-ver">__OSMOSIS_VERSION__</div>
 <script>
 (function(){var el=document.getElementById('osmosis-ver');var BAKED=el.textContent.trim();el.title='Version '+BAKED;function check(){fetch('/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d||!d.version)return;var stale=d.version!==BAKED;el.classList.toggle('stale',stale);el.title=stale?('Running '+d.version+'; this tab has cached '+BAKED+'. Reload to update.'):('Version '+BAKED+' (latest)');}).catch(function(){});}check();setInterval(check,60000);})();
