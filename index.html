@@ -320,7 +320,12 @@
   @media (max-width: 430px) { .card-link { font-size: 10px; } }
 
   /* Search dimming: non-matches fade so the live match reads clearly. */
-  .card.dimmed { opacity: .32; filter: saturate(.55); }
+  /* !important so a filtered-out card actually dims even while its entrance
+     `up` animation (fill:forwards, to{opacity:1}) is still running/filled —
+     animations beat normal author rules, so without !important the two tall
+     cards whose animation hadn't finished stayed bright and broke type-to-jump.
+     Mirrors .card.active{opacity:1 !important} just below. */
+  .card.dimmed { opacity: .32 !important; filter: saturate(.55); }
   .dock-btn.dimmed { opacity: .38; }
 
   /* ── footer ── */
