@@ -118,6 +118,11 @@
   /* Any service down flips the whole indicator red — the one-glance answer. */
   .running.warn { color: #B91C1C; background: rgba(220,38,38,.09); border-color: rgba(220,38,38,.22); }
   .running.warn .dot { background: var(--bad); }
+  /* Can't reach the monitor at all (vps-health down, offline, CORS blocked): not
+     "up" (green) and not a known outage (red). A muted, still dot so a persistent
+     failure stops masquerading as the pulsing-green "checking…" resting state. */
+  .running.stale { color: var(--soft); }
+  .running.stale .dot { background: var(--soft); animation: none; }
   @keyframes glow {
     0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,.5); }
     55%     { box-shadow: 0 0 0 6px rgba(16,185,129,0); }
@@ -174,7 +179,7 @@
     font-weight: 500;
     color: var(--ink);
   }
-  .cmd-in::placeholder { color: var(--dim); font-weight: 400; }
+  .cmd-in::placeholder { color: var(--soft); font-weight: 400; }  /* --soft clears WCAG AA; --dim did not */
   .cmd-k {
     font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
     color: var(--soft);
@@ -606,11 +611,20 @@
     if (down > 0) { run.classList.add('warn'); runtxt.textContent = down + (down > 1 ? ' services down' : ' service down'); }
     else { run.classList.remove('warn'); runtxt.textContent = 'all systems up'; }
   }
+  function unresolved() {
+    run.classList.remove('warn');
+    run.classList.add('stale');
+    runtxt.textContent = 'status unavailable';
+  }
   function pull() {
     fetch(FLEET, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(paint)
-      .catch(function () {});
+      .then(function (d) {
+        if (!d || !d.services) { unresolved(); return; }
+        run.classList.remove('stale');
+        paint(d);
+      })
+      .catch(unresolved);
   }
 
   // A floating dock over one short row of cards reads worse than just showing
