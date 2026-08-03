@@ -40,7 +40,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Publish the tarball's SHA-256 so a deployer can check what it installs. A deployer
+          # picking the file ending in .tar.gz still gets the tarball, not this companion.
+          sha256sum osmosis-index.tar.gz | awk '{print $1}' > osmosis-index.tar.gz.sha256
           gh release create "${{ steps.art.outputs.tag }}" \
             osmosis-index.tar.gz \
+            osmosis-index.tar.gz.sha256 \
             --title "${{ steps.art.outputs.tag }}" \
             --generate-notes
