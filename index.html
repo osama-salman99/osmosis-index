@@ -270,13 +270,16 @@
     border-radius: 50%;
     display: none;
   }
-  .card.up .stat, .card.down .stat { display: block; }
+  .card.up .stat, .card.down .stat, .card.unmon .stat { display: block; }
   .card.up .stat   { background: var(--ok);  box-shadow: 0 0 0 3px rgba(16,185,129,.16); }
   .card.down .stat { background: var(--bad); box-shadow: 0 0 0 3px rgba(239,68,68,.18); animation: blip 1.4s ease infinite; }
+  /* Not monitored (Coder is not a vps-health service). A muted dot rather than a
+     missing one: an empty corner next to six green ones reads as an oversight. */
+  .card.unmon .stat { background: var(--dim); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dim) 18%, transparent); }
   @keyframes blip { 50% { box-shadow: 0 0 0 6px rgba(239,68,68,0); } }
 
   .card-name {
-    font-size: clamp(20px, 3.2vw, 28px);
+    font-size: clamp(19px, 3vw, 26px);
     font-weight: 800;
     letter-spacing: -.025em;
     line-height: 1;
@@ -285,44 +288,16 @@
     padding-right: 16px;   /* clear the status dot */
   }
 
-  .pills { display: flex; flex-wrap: wrap; gap: 5px; }
-  .pill {
-    font-size: 10px;
-    font-weight: 600;
+  /* One line, every card, no exceptions. This replaced a mix of 0-or-2 pills and
+     a wrapping URL, which made every block a different height — cards built in
+     the markup had pills, cards promoted from the dock did not. */
+  .card-desc {
+    font-size: 12px;
+    font-weight: 500;
     color: var(--soft);
-    background: var(--chip);
-    border: 1px solid var(--border);
-    border-radius: 99px;
-    padding: 2px 8px;
-    letter-spacing: .02em;
-    white-space: nowrap;
-  }
-  .pill-accent {
-    background: color-mix(in srgb, var(--c, #2563EB) 10%, transparent);
-    border-color: color-mix(in srgb, var(--c, #2563EB) 25%, transparent);
-    color: var(--c, #2563EB);
-  }
-
-  .card-link {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--c, #2563EB);
     letter-spacing: .01em;
-    margin-top: auto;         /* pin links to the card floor across unequal heights */
-    /* Inline flow keeps the arrow welded to the end of the URL; the URL breaks at
-       the <wbr> if it cannot fit, and the arrow has no whitespace before it so it
-       never gets stranded on its own line. */
-    overflow-wrap: break-word;
+    line-height: 1.35;
   }
-  .card-link .arr {
-    display: inline;
-    position: relative;
-    left: 0;
-    margin-left: 5px;
-    transition: left 160ms ease;
-  }
-  .card:hover .arr, .card:focus-visible .arr, .card.active .arr { left: 4px; }
-  @media (max-width: 430px) { .card-link { font-size: 10px; } }
 
   /* Search dimming: non-matches fade so the live match reads clearly. */
   /* !important so a filtered-out card actually dims even while its entrance
@@ -486,21 +461,13 @@
       <a class="card r r5" href="https://home.example.test" style="--c:#A855F7" data-svc="home-app" data-key="home planner furniture 3d">
         <span class="stat"></span>
         <div class="card-name">Home</div>
-        <div class="pills">
-          <span class="pill pill-accent">3D planner</span>
-          <span class="pill">Furniture</span>
-        </div>
-        <div class="card-link">home.<wbr>example.test<span class="arr">→</span></div>
+        <div class="card-desc">3D floor planner</div>
       </a>
 
       <a class="card r r6" href="https://auth.example.test" style="--c:#64748B" data-svc="osmosis-auth" data-key="auth sso login">
         <span class="stat"></span>
         <div class="card-name">Auth</div>
-        <div class="pills">
-          <span class="pill pill-accent">SSO</span>
-          <span class="pill">Login</span>
-        </div>
-        <div class="card-link">auth.<wbr>example.test<span class="arr">→</span></div>
+        <div class="card-desc">Single sign-on</div>
       </a>
 
     </div>
@@ -514,11 +481,11 @@
 </main>
 
 <nav class="dock r r8" aria-label="Quick links">
-  <a class="dock-btn" href="https://coder.example.test"         style="--c:#8B5CF6" data-key="coder ide workspace vscode">Coder</a>
-  <a class="dock-btn" href="https://health.example.test"        style="--c:#14B8A6" data-key="health monitoring status ci cd deploy">Health</a>
-  <a class="dock-btn" href="https://transport.example.test"     style="--c:#0EA5E9" data-key="transport heuvelstad bus departures">Transport</a>
-  <a class="dock-btn" href="https://coder.example.test/session" style="--c:#EC4899" data-key="session remote control claude">Session</a>
-  <a class="dock-btn" href="https://almanac.example.test"           style="--c:#B57BFF" data-key="almanac dates facts">Almanac</a>
+  <a class="dock-btn" href="https://coder.example.test"         style="--c:#8B5CF6" data-desc="Dev workspace"   data-key="coder ide workspace vscode">Coder</a>
+  <a class="dock-btn" href="https://health.example.test"        style="--c:#14B8A6" data-desc="Fleet monitor"   data-key="health monitoring status ci cd deploy">Health</a>
+  <a class="dock-btn" href="https://transport.example.test"     style="--c:#0EA5E9" data-desc="Departure board" data-key="transport heuvelstad bus departures">Transport</a>
+  <a class="dock-btn" href="https://coder.example.test/session" style="--c:#EC4899" data-desc="Remote control"  data-key="session remote control claude">Session</a>
+  <a class="dock-btn" href="https://almanac.example.test"           style="--c:#B57BFF" data-desc="Dates and facts"  data-key="almanac dates facts">Almanac</a>
 </nav>
 
 <script>
@@ -658,22 +625,17 @@
       a.setAttribute('data-key', b.getAttribute('data-key') || name.toLowerCase());
       var svc = DOCK_SVC[hostPath];
       if (svc) a.setAttribute('data-svc', svc);
+      // No mapped service means nothing polls it (Coder), so mark it monitored-not
+      // rather than leaving the one card in the grid with a bare corner.
+      else a.classList.add('unmon');
+      // Same anatomy as a markup card — name + one descriptor line — so a promoted
+      // card is indistinguishable from a built-in one.
       a.innerHTML =
         '<span class="stat"></span>' +
         '<div class="card-name"></div>' +
-        '<div class="card-link"><span class="host"></span><span class="arr">→</span></div>';
+        '<div class="card-desc"></div>';
       a.querySelector('.card-name').textContent = name;
-      // Break the URL only at the domain/path boundary (a <wbr>), not mid-word:
-      // .card-link's overflow-wrap:break-word would otherwise split "…work/session"
-      // into "…work/sessi" + "on". Built from DOM nodes so it stays injection-safe.
-      var hostEl = a.querySelector('.host'), slash = hostPath.indexOf('/');
-      if (slash > -1) {
-        hostEl.appendChild(document.createTextNode(hostPath.slice(0, slash)));
-        hostEl.appendChild(document.createElement('wbr'));
-        hostEl.appendChild(document.createTextNode(hostPath.slice(slash)));
-      } else {
-        hostEl.textContent = hostPath;
-      }
+      a.querySelector('.card-desc').textContent = b.getAttribute('data-desc') || '';
       grid.appendChild(a);
     });
     dock.remove();
