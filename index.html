@@ -2,672 +2,396 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>osmosis</title>
 <meta name="description" content="Personal tools by osmosis.">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+
+<!-- Add to Home Screen: this is a launcher, so on a phone it should open like
+     one — no browser chrome, dark from the first frame, matching status bar. -->
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#120E1A">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="osmosis">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;500;800&display=swap" rel="stylesheet">
 <style>
+  /* ── Atmosphere ─────────────────────────────────────────────────────────
+     A page seen a dozen times a day should be somewhere pleasant to land. Each
+     service is a coloured light behind the glass rather than a coloured box on
+     top of it; the tiles are nearly invisible until the light behind them moves,
+     and the whole field drifts slowly enough that you notice it only if you stop.
+     The restraint is the point — one idea, executed quietly.
+
+     Most of those visits happen on a phone, so the touch build is not the
+     desktop one shrunk: it drops hover (which never fires), turns the resting
+     light up to compensate, presses under the thumb, gives up backdrop blur to
+     save the battery, and puts the fleet count in the grid instead of the
+     footer. Every such departure is marked "Touch:" below. */
   :root {
-    --bg:      #F8FAFC;
-    --surface: #FFFFFF;
-    --ink:     #0F172A;
-    --soft:    #64748B;
-    --dim:     #94A3B8;
-    --border:  #E2E8F0;
-    --radius:  14px;
-    --shadow:  0 1px 3px rgba(0,0,0,.05), 0 4px 20px rgba(0,0,0,.05);
-    --ok:      #10B981;
-    --bad:     #EF4444;
-    --accent:  #2563EB;   /* wordmark + focus ring; the per-card hue is --c */
-    --chip:    rgba(0,0,0,.04);  /* pill / kbd resting surface */
-    color-scheme: light dark;
+    --night: #120E1A;
+    --text:  #F1EDF7;
+    --soft:  #A79FBC;
+    --coder: #7C5CFF; --session: #FF4D9D; --health: #12B5A5;
+    --transport: #2E9BFF; --media: #FFA426; --home: #55C157; --almanac: #FF5A3C;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  html { background: var(--night); }
+  body {
+    background: var(--night); color: var(--text);
+    font-family: 'Manrope', system-ui, sans-serif;
+    position: relative; overflow-x: hidden;
+    /* Touch: dvh, so hiding the iOS address bar doesn't leave the layout short
+       by exactly the height of the address bar. env() keeps the content clear
+       of the notch and the home indicator under viewport-fit=cover. */
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex; flex-direction: column;
+    padding:
+      calc(clamp(22px, 5vw, 56px) + env(safe-area-inset-top))
+      calc(clamp(16px, 4vw, 44px) + env(safe-area-inset-right))
+      calc(clamp(26px, 5vw, 48px) + env(safe-area-inset-bottom))
+      calc(clamp(16px, 4vw, 44px) + env(safe-area-inset-left));
+    -webkit-tap-highlight-color: transparent;
   }
 
-  /* Dark theme: the launcher was light-only, a glaring white slab on a dark-mode
-     phone at night (transport is theme-aware — this closes that inconsistency).
-     Everything keys off the :root vars, so dark is mostly a var swap; the few
-     hardcoded light-only surfaces (pill/kbd chips, the version badge) get spot
-     overrides below. The floating dock is already a dark frosted bar and reads
-     fine on both, so it is left alone. */
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg:      #0B1220;
-      --surface: #161F30;
-      --ink:     #E6EBF4;
-      --soft:    #9AA7BC;
-      --dim:     #6B7A93;
-      --border:  #2A3646;
-      --shadow:  0 1px 3px rgba(0,0,0,.4), 0 8px 28px rgba(0,0,0,.45);
-      --ok:      #34D399;
-      --bad:     #F87171;
-      --accent:  #60A5FA;
-      --chip:    rgba(255,255,255,.06);
-    }
-    /* Down-dot halo tuned for a dark surface. */
-    .card.up .stat   { box-shadow: 0 0 0 3px rgba(52,211,153,.20); }
-    .card.down .stat { box-shadow: 0 0 0 3px rgba(248,113,113,.22); }
+  /* The light field. Seven sources, one per service, in their own colours. */
+  .field {
+    position: fixed; inset: -25%; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(28% 34% at 18% 22%, color-mix(in srgb, var(--coder) 52%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 30% at 78% 16%, color-mix(in srgb, var(--session) 46%, transparent) 0%, transparent 70%),
+      radial-gradient(30% 32% at 88% 62%, color-mix(in srgb, var(--health) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 30% at 52% 84%, color-mix(in srgb, var(--transport) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(24% 26% at 12% 74%, color-mix(in srgb, var(--media) 40%, transparent) 0%, transparent 70%),
+      radial-gradient(24% 28% at 62% 46%, color-mix(in srgb, var(--home) 34%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 34% 52%, color-mix(in srgb, var(--almanac) 34%, transparent) 0%, transparent 70%);
+    filter: blur(46px) saturate(125%);
+    opacity: .5;
+    will-change: transform;
+    animation: drift 48s ease-in-out infinite alternate;
   }
+  @keyframes drift {
+    from { transform: translate3d(-2%, -1%, 0) scale(1.02); }
+    to   { transform: translate3d(3%, 2%, 0) scale(1.1); }
+  }
+  /* Nothing should animate in a tab you are not looking at. */
+  .field.rest { animation-play-state: paused; }
 
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  .wrap { position: relative; z-index: 1; max-width: 940px; width: 100%; margin: 0 auto; }
 
-  html, body {
-    background: var(--bg);
-    color: var(--ink);
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    font-size: 14px;
-    line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
-  }
+  header { margin-bottom: clamp(22px, 4vw, 40px); }
+  .mark { font-size: clamp(26px, 5vw, 40px); font-weight: 800; letter-spacing: -.035em; margin: 0; }
+  .tag { margin: 6px 0 0; font-size: clamp(13px, 2vw, 15px); font-weight: 300; color: var(--soft); }
 
-  /* ── layout ── */
-  main {
-    max-width: 1060px;
-    margin: 0 auto;
-    padding: clamp(16px, 4vw, 56px) clamp(18px, 5vw, 64px) clamp(16px, 3vw, 40px);
-    /* Leave room under the footer for the floating dock so it never covers it
-       when the page scrolls (mostly a phone concern; the dock is fixed). */
-    padding-bottom: clamp(96px, 15vw, 120px);
-    display: flex;
-    flex-direction: column;
-    gap: clamp(20px, 3vw, 34px);
-  }
+  .tiles { display: grid; gap: clamp(10px, 1.8vw, 14px); grid-template-columns: repeat(2, 1fr); }
+  @media (min-width: 760px) { .tiles { grid-template-columns: repeat(3, 1fr); } }
+  /* Two double-width tiles fill a 3-column grid exactly. In two columns they
+     would leave a hole, so the span only applies once there are three. */
+  @media (min-width: 760px) { .tile.wide { grid-column: span 2; } }
+  .tile.span2 { grid-column: span 2; }
 
-  /* ── top rail ── */
-  .rail {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .rail-name {
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--dim);
-  }
-  .running {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #059669;
-    background: rgba(5,150,105,.08);
-    border: 1px solid rgba(5,150,105,.18);
-    border-radius: 99px;
-    padding: 4px 12px 4px 8px;
-    letter-spacing: .03em;
-    white-space: nowrap;
-    transition: color 240ms ease, background 240ms ease, border-color 240ms ease;
-  }
-  .running .dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #10B981;
-    flex-shrink: 0;
-    animation: glow 2.4s ease infinite;
-  }
-  /* Any service down flips the whole indicator red — the one-glance answer. */
-  .running.warn { color: #B91C1C; background: rgba(220,38,38,.09); border-color: rgba(220,38,38,.22); }
-  .running.warn .dot { background: var(--bad); }
-  /* Can't reach the monitor at all (vps-health down, offline, CORS blocked): not
-     "up" (green) and not a known outage (red). A muted, still dot so a persistent
-     failure stops masquerading as the pulsing-green "checking…" resting state. */
-  .running.stale { color: var(--soft); }
-  .running.stale .dot { background: var(--soft); animation: none; }
-  @keyframes glow {
-    0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,.5); }
-    55%     { box-shadow: 0 0 0 6px rgba(16,185,129,0); }
-  }
-
-  /* ── hero ── */
-  .hero { display: flex; flex-direction: column; gap: clamp(8px, 1.2vw, 14px); }
-  .wordmark {
-    margin: 0;                 /* it's the page <h1> now — drop the default heading margin */
-    font-size: clamp(52px, 13vw, 108px);
-    font-weight: 900;
-    letter-spacing: -.04em;
-    line-height: .88;
-    color: var(--ink);
-  }
-  .wordmark .o { color: var(--accent); }
-  .tagline {
-    font-size: clamp(13px, 1.6vw, 16px);
-    font-weight: 400;
-    color: var(--soft);
-    max-width: 46ch;
-    line-height: 1.55;
-  }
-
-  /* ── command bar ──
-     The primary way in when you open this many times a day: it autofocuses on a
-     real keyboard, type a couple of letters and hit Enter to jump. ⌘K / “/” from
-     anywhere refocuses it; ↑↓ walk the matches. */
-  .cmd {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 0 14px;
-    height: 50px;
-    box-shadow: var(--shadow);
-    transition: border-color 160ms ease, box-shadow 160ms ease;
-  }
-  .cmd:focus-within {
-    border-color: color-mix(in srgb, #2563EB 45%, var(--border));
-    box-shadow: 0 0 0 4px rgba(37,99,235,.10);
-  }
-  .cmd-i { width: 18px; height: 18px; color: var(--dim); flex-shrink: 0; }
-  .cmd-in {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    font-family: inherit;
-    font-size: 15px;
-    font-weight: 500;
-    color: var(--ink);
-  }
-  .cmd-in::placeholder { color: var(--soft); font-weight: 400; }  /* --soft clears WCAG AA; --dim did not */
-  .cmd-k {
-    font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-    color: var(--soft);
-    background: var(--chip);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 4px 6px;
-    flex-shrink: 0;
-    letter-spacing: .02em;
-  }
-  @media (max-width: 560px) { .cmd-k { display: none; } }
-
-  /* ── section header ── */
-  .sect-wrap { display: flex; flex-direction: column; gap: clamp(11px, 1.6vw, 16px); }
-  .sect { display: flex; align-items: baseline; gap: 12px; }
-  .sect-label {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    color: var(--soft);
-    white-space: nowrap;
-  }
-  .sect-meta {
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: .02em;
-    color: var(--dim);
-    white-space: nowrap;
-  }
-  .sect::after { content: ''; flex: 1; height: 1px; background: var(--border); align-self: center; }
-
-  /* ── grid ── */
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: clamp(10px, 1.8vw, 18px);
-  }
-  @media (min-width: 780px) { .grid { grid-template-columns: repeat(4, 1fr); } }
-
-  /* ── cards ── */
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: clamp(16px, 2vw, 22px);
-    padding-left: clamp(22px, 2.4vw, 28px);
-    text-decoration: none;
-    color: inherit;
-    display: flex;
-    flex-direction: column;
-    gap: clamp(9px, 1.2vw, 12px);
-    position: relative;
-    overflow: hidden;
-    transition: transform 180ms ease, box-shadow 180ms ease,
-                border-color 180ms ease, background 180ms ease, opacity 160ms ease;
-  }
-  /* Identity edge: a full-height spine in the service's own colour. Also the
-     signature interaction — it widens and the card warms to that hue on contact. */
-  .card::before {
-    content: '';
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 4px;
-    background: var(--c, #2563EB);
-    border-radius: var(--radius) 0 0 var(--radius);
-    transition: width 180ms ease;
-  }
-  .card:hover, .card:focus-visible, .card.active {
-    transform: translateY(-3px);
-    background: color-mix(in srgb, var(--c, #2563EB) 7%, var(--surface));
-    border-color: color-mix(in srgb, var(--c, #2563EB) 42%, var(--border));
-    box-shadow: 0 14px 32px color-mix(in srgb, var(--c, #2563EB) 26%, transparent),
-                0 1px 4px rgba(15,23,42,.06);
-  }
-  .card:hover::before, .card:focus-visible::before, .card.active::before { width: 7px; }
-  .card:focus-visible { outline: 2px solid var(--c, #2563EB); outline-offset: 3px; }
-
-  /* Live health dot — hidden until the fleet feed answers, so a failed/blocked
-     fetch just leaves clean cards rather than a row of “unknown” greys. */
-  .card .stat {
-    position: absolute;
-    top: clamp(15px, 2vw, 20px);
-    right: clamp(15px, 2vw, 20px);
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    display: none;
-  }
-  .card.up .stat, .card.down .stat, .card.unmon .stat { display: block; }
-  .card.up .stat   { background: var(--ok);  box-shadow: 0 0 0 3px rgba(16,185,129,.16); }
-  .card.down .stat { background: var(--bad); box-shadow: 0 0 0 3px rgba(239,68,68,.18); animation: blip 1.4s ease infinite; }
-  /* Not monitored (Coder is not a vps-health service). A muted dot rather than a
-     missing one: an empty corner next to six green ones reads as an oversight. */
-  .card.unmon .stat { background: var(--dim); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dim) 18%, transparent); }
-  @keyframes blip { 50% { box-shadow: 0 0 0 6px rgba(239,68,68,0); } }
-
-  .card-name {
-    font-size: clamp(19px, 3vw, 26px);
-    font-weight: 800;
-    letter-spacing: -.025em;
-    line-height: 1;
-    color: var(--ink);
-    padding-top: 2px;
-    padding-right: 16px;   /* clear the status dot */
-  }
-
-  /* One line, every card, no exceptions. This replaced a mix of 0-or-2 pills and
-     a wrapping URL, which made every block a different height — cards built in
-     the markup had pills, cards promoted from the dock did not. */
-  .card-desc {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--soft);
-    letter-spacing: .01em;
-    line-height: 1.35;
-  }
-
-  /* Search dimming: non-matches fade so the live match reads clearly. */
-  /* !important so a filtered-out card actually dims even while its entrance
-     `up` animation (fill:forwards, to{opacity:1}) is still running/filled —
-     animations beat normal author rules, so without !important the two tall
-     cards whose animation hadn't finished stayed bright and broke type-to-jump.
-     Mirrors .card.active{opacity:1 !important} just below. */
-  .card.dimmed { opacity: .32 !important; filter: saturate(.55); }
-  .dock-btn.dimmed { opacity: .38; }
-
-  /* ── footer ── */
-  footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding-top: clamp(10px, 2vw, 20px);
-    border-top: 1px solid var(--border);
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--dim);
-    letter-spacing: .04em;
-    flex-wrap: wrap;
-  }
-  .footer-set { display: none; }
-  @media (min-width: 480px) { .footer-set { display: block; } }
-
-  /* ── floating dock ──
-     The four services you actually open, pinned to the viewport floor. A dark
-     frosted command bar so each service's colour reads instead of washing out.
-     Content-width row of four on desktop; wraps to a 2×2 on a phone. */
-  .dock {
-    position: fixed;
-    /* Centre with left:0/right:0 + margin auto, NOT translateX(-50%): the dock
-       also carries the .r reveal class, whose entrance animates `transform`,
-       which would clobber a centring translate and shove the dock off-screen. */
-    left: 0;
-    right: 0;
-    margin: 0 auto;
-    bottom: clamp(14px, 3vw, 24px);
-    z-index: 900;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 5px;
-    padding: 6px;
-    width: min(94vw, 500px);
-    background: rgba(15,23,42,.84);
-    -webkit-backdrop-filter: blur(16px) saturate(1.6);
-    backdrop-filter: blur(16px) saturate(1.6);
+  .tile {
+    position: relative; isolation: isolate; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    min-height: clamp(112px, 17vw, 150px);
+    padding: clamp(14px, 2.4vw, 20px);
+    border-radius: 20px; text-decoration: none; color: inherit;
+    background: rgba(255,255,255,.045);
     border: 1px solid rgba(255,255,255,.10);
-    border-radius: 16px;
-    box-shadow: 0 16px 40px rgba(15,23,42,.30), 0 2px 8px rgba(15,23,42,.18);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    touch-action: manipulation;
+    transition: border-color 320ms ease, background 320ms ease, transform 320ms cubic-bezier(.2,.8,.3,1);
   }
-  .dock-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    flex: 1 1 0;                       /* equal tiles that fill the bar */
-    text-decoration: none;
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: .01em;
-    color: #E2E8F0;
-    padding: 12px 14px;
-    border-radius: 11px;
-    background: rgba(255,255,255,.06); /* a resting surface so the tiles use the space */
-    transition: background 160ms ease, color 160ms ease, opacity 160ms ease;
-    white-space: nowrap;
+  /* Its own light, held behind the glass and turned up when you reach for it. */
+  .tile::before {
+    content: ''; position: absolute; z-index: -1; inset: -40%;
+    background: radial-gradient(50% 50% at 30% 110%, var(--c) 0%, transparent 68%);
+    opacity: .18; transition: opacity 320ms ease;
   }
-  .dock-btn::before {
-    content: '';
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    background: var(--c);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent);
-    transition: box-shadow 160ms ease, background 160ms ease;
+  .tile:hover, .tile:focus-visible {
+    border-color: color-mix(in srgb, var(--c) 60%, transparent);
+    background: rgba(255,255,255,.075);
+    transform: translateY(-2px);
+    outline: none;
   }
-  .dock-btn:hover, .dock-btn:focus-visible, .dock-btn.active { background: var(--c); color: #fff; }
-  .dock-btn:hover::before, .dock-btn:focus-visible::before, .dock-btn.active::before {
-    background: #fff;
-    box-shadow: 0 0 0 3px rgba(255,255,255,.35);
+  .tile:hover::before, .tile:focus-visible::before { opacity: .55; }
+
+  /* Touch: a finger has no hover, so the press has to carry all the feedback —
+     the tile sinks and its light comes up under the thumb. */
+  .tile:active {
+    transform: scale(.982);
+    border-color: color-mix(in srgb, var(--c) 60%, transparent);
+    transition-duration: 90ms;
   }
-  .dock-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  @media (max-width: 430px) {
-    .dock { width: min(94vw, 360px); }
-    /* Left-align, don't centre: centring each cell puts the dots at different
-       x-positions because the labels differ in width, so the 2×2 reads ragged.
-       Flex-start lines every dot up into two clean columns. */
-    .dock-btn { flex: 1 1 calc(50% - 2.5px); justify-content: flex-start; padding-left: 22px; }
-    main { padding-bottom: 178px; }
+  .tile:active::before { opacity: .6; transition-duration: 90ms; }
+
+  @media (hover: none) {
+    /* Touch: with no hover state to reveal them, the lights sit higher at rest.
+       Otherwise a phone only ever sees the dimmest version of the design. */
+    .tile::before { opacity: .3; }
+    .tile { background: rgba(255,255,255,.055); border-color: rgba(255,255,255,.13); }
+    /* Touch: seven backdrop-filtered layers stacked over an animating backdrop
+       is the one genuinely expensive thing on this page — it re-composites the
+       blur every frame and shows up as jank and battery on a phone. The field
+       behind is already soft, so opaque glass costs almost nothing visually. */
+    .tile { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(28,22,40,.42); }
+    .tile:active { background: rgba(38,30,54,.52); }
   }
 
-  /* When the fleet is small enough that the dock is dissolved into blocks
-     (see the live-health script), reclaim the floor space the fixed dock
-     reserved. Higher specificity than the base + mobile `main` rules, so it
-     wins in both without !important. */
-  body.no-dock main { padding-bottom: clamp(20px, 4vw, 44px); }
-
-  /* ── reveal ── */
-  @media (prefers-reduced-motion: no-preference) {
-    .r {
-      opacity: 0;
-      transform: translateY(10px);
-      animation: up 560ms cubic-bezier(.22,.7,.2,1) forwards;
-    }
-    .r1  { animation-delay:  40ms; }
-    .r2  { animation-delay: 100ms; }
-    .r3  { animation-delay: 160ms; }
-    .r4  { animation-delay: 210ms; }
-    .r5  { animation-delay: 260ms; }
-    .r6  { animation-delay: 300ms; }
-    .r7  { animation-delay: 340ms; }
-    .r8  { animation-delay: 380ms; }
-    .r9  { animation-delay: 420ms; }
-    .r10 { animation-delay: 460ms; }
-    .r11 { animation-delay: 500ms; }
-    .r12 { animation-delay: 540ms; }
-    .r13 { animation-delay: 580ms; }
-    .r14 { animation-delay: 620ms; }
-    .r15 { animation-delay: 680ms; }
-    .r16 { animation-delay: 740ms; }
-    @keyframes up { to { opacity: 1; transform: none; } }
+  .label {
+    font-size: 10px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--soft); margin-bottom: auto;
+    display: flex; align-items: center; gap: 7px;
   }
-  /* A search match must never stay invisible mid-animation. */
-  .card.active, .dock-btn.active { opacity: 1 !important; }
+  .pip { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.25); flex: none; }
+  /* Coder isn't a service the fleet watches, so its lamp sits unlit in its own
+     colour — not watched, rather than not answering. */
+  .tile:not(.up):not(.down) .pip { background: color-mix(in srgb, var(--c) 45%, transparent); }
+  .tile.up .pip   { background: var(--c); box-shadow: 0 0 8px var(--c); }
+  .tile.down .pip { background: #FF5A3C; box-shadow: 0 0 8px #FF5A3C; }
+
+  .t-name { font-size: clamp(19px, 3vw, 26px); font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+  .t-desc { font-size: clamp(11.5px, 1.6vw, 13px); font-weight: 300; color: var(--soft); margin-top: 2px; }
+
+  /* Touch: the fleet count moves into the grid as a real cell. It fills what
+     would otherwise be a hole in a two-column layout, and it puts the status
+     where the thumb already is instead of in a footer below the fold. Tap it
+     to check again now. */
+  .count {
+    display: none;
+    font: inherit; text-align: left; color: inherit;
+    cursor: pointer; appearance: none;
+  }
+  @media (max-width: 759px) { .count { display: flex; } }
+  .count .num { font-size: 26px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+  .count.warn .num { color: #FF8A6B; }
+  .count .sub { font-size: 11.5px; font-weight: 300; color: var(--soft); margin-top: 3px; }
+
+  footer {
+    position: relative; z-index: 1; max-width: 940px; width: 100%;
+    margin: clamp(22px, 4vw, 36px) auto 0;
+    display: flex; justify-content: space-between; gap: 12px;
+    font-size: 12px; font-weight: 300; color: var(--soft);
+  }
+  /* On a phone the count tile already says this. */
+  @media (max-width: 759px) { #state { display: none; } }
+
+  /* ── Phone geometry ──────────────────────────────────────────────────────
+     Last in the sheet on purpose: every rule here overrides a base declaration
+     of equal specificity above, so it has to come after them to win. */
+
+  /* Touch: a phone is tall and holds only eight tiles, so left alone the grid
+     ends a third of the way up the screen with the footer stranded in the
+     middle of it. The rows share out whatever height is going instead — the
+     page fills the screen and every target grows with it. */
+  @media (max-width: 759px) {
+    .wrap { flex: 1; display: flex; flex-direction: column; }
+    .tiles { flex: 1; grid-auto-rows: 1fr; }
+  }
+  /* On a wide screen the tiles keep their size and the composition centres
+     instead. Auto margins rather than justify-content, so a short window
+     scrolls to the top of the page instead of clipping it. */
+  @media (min-width: 760px) {
+    .wrap { margin-block: auto; }
+  }
+  /* Touch: a phone turned sideways has width but no height. Four columns turns
+     the same eight cells into two rows, which fits without scrolling. */
+  @media (max-width: 759px) and (max-height: 560px) {
+    .tiles { grid-template-columns: repeat(4, 1fr); }
+    .tile { min-height: 74px; padding: 11px 12px; border-radius: 16px; }
+    .t-name { font-size: 17px; }
+    .t-desc { font-size: 11px; }
+    .count .num { font-size: 21px; }
+    header { margin-bottom: 14px; }
+    footer { margin-top: 14px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .field { animation: none; }
+    .tile { transition: border-color 320ms ease; }
+    .tile:hover, .tile:focus-visible, .tile:active { transform: none; }
+  }
 </style>
 </head>
 <body>
-<main>
 
-  <div class="rail r r1">
-    <span class="rail-name">example · test</span>
-    <span class="running" id="run"><span class="dot"></span><span id="runtxt">checking…</span></span>
-  </div>
+<div class="field" id="field"></div>
 
-  <header class="hero r r2">
-    <h1 class="wordmark"><span class="o">o</span>smosis</h1>
-    <p class="tagline">A small fleet of personal tools I keep running.</p>
+<div class="wrap">
+  <header>
+    <h1 class="mark">osmosis</h1>
+    <p class="tag">Seven things I keep running.</p>
   </header>
+  <div class="tiles" id="tiles"></div>
+</div>
 
-  <div class="cmd r r3" role="search">
-    <svg class="cmd-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path>
-    </svg>
-    <input id="q" class="cmd-in" type="text" autocomplete="off" spellcheck="false"
-           placeholder="Jump to a service — type a name, ↵ to open" aria-label="Search services">
-    <kbd class="cmd-k" id="cmdk">⌘K</kbd>
-  </div>
-
-  <section class="sect-wrap">
-    <div class="sect r r4">
-      <span class="sect-label">Tools</span>
-      <span class="sect-meta">the fleet</span>
-    </div>
-    <div class="grid">
-
-      <a class="card r r5" href="https://home.example.test" style="--c:#A855F7" data-svc="home-app" data-key="home planner furniture 3d">
-        <span class="stat"></span>
-        <div class="card-name">Home</div>
-        <div class="card-desc">3D floor planner</div>
-      </a>
-
-      <!-- Auth deliberately has no tile: you never navigate to auth.example.test
-           on purpose, you get bounced there. A tile is somewhere you'd type the
-           URL for unprompted. -->
-      <a class="card r r6" href="https://media.example.test" style="--c:#F59E0B" data-svc="media-app" data-key="media photos video library pictures">
-        <span class="stat"></span>
-        <div class="card-name">Media</div>
-        <div class="card-desc">Photos &amp; video</div>
-      </a>
-
-    </div>
-  </section>
-
-  <footer class="r r7">
-    <span class="footer-set">Set in Inter.</span>
-    <span>© osmosis · MMXXVI</span>
-  </footer>
-
-</main>
-
-<nav class="dock r r8" aria-label="Quick links">
-  <a class="dock-btn" href="https://coder.example.test"         style="--c:#8B5CF6" data-desc="Dev workspace"   data-key="coder ide workspace vscode">Coder</a>
-  <a class="dock-btn" href="https://health.example.test"        style="--c:#14B8A6" data-desc="Fleet monitor"   data-key="health monitoring status ci cd deploy">Health</a>
-  <a class="dock-btn" href="https://transport.example.test"     style="--c:#0EA5E9" data-desc="Departure board" data-key="transport heuvelstad bus departures">Transport</a>
-  <a class="dock-btn" href="https://session.example.test" style="--c:#EC4899" data-desc="Remote control"  data-key="session remote control claude">Session</a>
-  <a class="dock-btn" href="https://almanac.example.test"           style="--c:#B57BFF" data-desc="Dates and facts"  data-key="almanac dates facts">Almanac</a>
-</nav>
+<footer>
+  <span id="state">Checking…</span>
+  <span>One VPS</span>
+</footer>
 
 <script>
-/* ── keyboard launcher ──
-   Autofocus on a real keyboard (not touch, where it would spring the on-screen
-   keyboard unbidden). Type to filter every launchable across the grid and dock;
-   the best match is pre-selected, ↑↓ walk them, Enter opens. ⌘/Ctrl-K or “/”
-   refocuses from anywhere; Esc clears. */
 (function () {
-  var input = document.getElementById('q');
-  // Queried live, not cached: the launchable set changes after load — disabled
-  // services are hidden and the dock may dissolve into cards — and a stale list
-  // would search removed elements and miss the new ones. Hidden (display:none)
-  // cards are excluded so a switched-off service is never a match.
-  function items() {
-    return Array.prototype.slice.call(document.querySelectorAll('a.card, a.dock-btn'))
-      .filter(function (el) { return el.style.display !== 'none'; });
-  }
-  var matches = [], active = -1;
+  var SERVICES_API = 'https://health.example.test/api/services';
+  var FLEET_API    = 'https://health.example.test/api/fleet';
 
-  function keyOf(el) { return (el.getAttribute('data-key') || el.textContent).toLowerCase(); }
-  function score(key, q) {
-    if (key.indexOf(q) === 0) return 3;                                   // whole-key prefix
-    if (key.split(/[^a-z0-9]+/).some(function (w) { return w.indexOf(q) === 0; })) return 2; // word prefix
-    return 1;                                                             // substring
-  }
-  function mark() {
-    items().forEach(function (el) { el.classList.toggle('active', matches[active] === el); });
-    if (active >= 0) matches[active].scrollIntoView({ block: 'nearest' });
-  }
-  function apply(raw) {
-    var q = raw.trim().toLowerCase();
-    if (!q) { items().forEach(function (el) { el.classList.remove('dimmed', 'active'); }); matches = []; active = -1; return; }
-    var hit = items().filter(function (el) { return keyOf(el).indexOf(q) !== -1; });
-    hit.sort(function (a, b) { return score(keyOf(b), q) - score(keyOf(a), q); });
-    matches = hit; active = hit.length ? 0 : -1;
-    items().forEach(function (el) { el.classList.toggle('dimmed', hit.indexOf(el) === -1); });
-    mark();
-  }
-  function move(d) { if (matches.length) { active = (active + d + matches.length) % matches.length; mark(); } }
-  function focusSearch() { input.focus(); input.select(); }
+  // svc is the deployer's id for the unit behind the tile. Coder has none: it is
+  // the workspace this all runs in, not a service the fleet watches.
+  var SERVICES = [
+    { key: 'coder',     svc: null,                 name: 'Coder',     desc: 'Dev workspace',            label: 'Build',    wide: true },
+    { key: 'session',   svc: 'session-controller', name: 'Session',   desc: 'Claude sessions',          label: 'Drive' },
+    { key: 'health',    svc: 'vps-health',         name: 'Health',    desc: 'Fleet status and deploys', label: 'Watch' },
+    { key: 'transport', svc: 'transport-service',  name: 'Transport', desc: 'Departures from Heuvelstad',  label: 'Leave' },
+    { key: 'media',     svc: 'media-app',          name: 'Media',     desc: 'Photos and video',         label: 'Keep' },
+    { key: 'home',      svc: 'home-app',           name: 'Home',      desc: 'Floor plan and furniture', label: 'Plan' },
+    { key: 'almanac',       svc: 'almanac-app',        name: 'Almanac',       desc: 'Dates and facts',         label: 'Remember', wide: true }
+  ];
 
-  input.addEventListener('input', function (e) { apply(e.target.value); });
-  input.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && active >= 0) { e.preventDefault(); window.location.href = matches[active].href; }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
-    else if (e.key === 'ArrowUp')   { e.preventDefault(); move(-1); }
-    else if (e.key === 'Escape')    { input.value = ''; apply(''); input.blur(); }
-  });
-  document.addEventListener('keydown', function (e) {
-    if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); focusSearch(); }
-    else if (e.key === '/' && document.activeElement !== input) { e.preventDefault(); focusSearch(); }
+  var tiles = document.getElementById('tiles');
+  var state = document.getElementById('state');
+
+  SERVICES.forEach(function (s) {
+    var a = document.createElement('a');
+    a.className = 'tile' + (s.wide ? ' wide' : '');
+    a.href = 'https://' + s.key + '.example.test';
+    a.dataset.key = s.key;
+    if (s.svc) a.dataset.svc = s.svc;
+    a.style.setProperty('--c', 'var(--' + s.key + ')');
+    a.innerHTML =
+      '<span class="label"><span class="pip"></span>' + s.label + '</span>' +
+      '<span class="t-name">' + s.name + '</span>' +
+      '<span class="t-desc">' + s.desc + '</span>';
+    tiles.appendChild(a);
   });
 
-  try {
-    if (!/Mac|iPhone|iPad/.test(navigator.platform)) document.getElementById('cmdk').textContent = 'Ctrl K';
-    if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) focusSearch();
-    // On a narrow phone the full placeholder ("…type a name, ↵ to open") is clipped
-    // mid-word; the ⌘K hint is already hidden below 560px, so shorten it there too.
-    if (window.matchMedia && window.matchMedia('(max-width: 560px)').matches) input.placeholder = 'Jump to a service…';
-  } catch (e) {}
-})();
+  var count = document.createElement('button');
+  count.className = 'tile count';
+  count.type = 'button';
+  count.style.setProperty('--c', 'var(--health)');
+  count.innerHTML =
+    '<span class="label"><span class="pip"></span>Fleet</span>' +
+    '<span class="num" id="count-num">—</span>' +
+    '<span class="sub" id="count-sub">checking…</span>';
+  tiles.appendChild(count);
 
-/* ── live fleet health ──
-   On entry we ask the deployer which services are enabled (/api/services) and
-   lock that set in for the life of the page. From then on we poll /api/fleet and
-   only ever light, count, or judge those enabled services — a unit switched off
-   on purpose is neither shown as down nor allowed to redden the pill. The enabled
-   set is fetched once, not on every poll; a reload picks up any change. A blocked
-   or failed fetch changes nothing: dots stay hidden and the pill keeps its text. */
-(function () {
-  var SERVICES = 'https://health.example.test/api/services';
-  var FLEET    = 'https://health.example.test/api/fleet';
-  var run = document.getElementById('run'), runtxt = document.getElementById('runtxt');
-  var enabled = null; // set of enabled ids, learned once on load; null = not yet known
+  var num = document.getElementById('count-num');
+  var sub = document.getElementById('count-sub');
+
+  // A hidden tile changes how many cells the grid has to fill, so the count
+  // stretches to two columns whenever it would otherwise leave a hole beside it.
+  function refit() {
+    var visible = SERVICES.filter(function (s) {
+      var t = tiles.querySelector('[data-key="' + s.key + '"]');
+      return t && t.style.display !== 'none';
+    }).length;
+    count.classList.toggle('span2', (visible + 1) % 2 !== 0);
+    // The three-column spans only work out to whole rows with all seven present.
+    if (visible !== SERVICES.length) {
+      tiles.querySelectorAll('.wide').forEach(function (t) { t.classList.remove('wide'); });
+    }
+  }
+  refit();
+
+  // Only ever light, count, or judge services the deployer says are enabled: a
+  // unit switched off on purpose is not "down". Learned once; a reload picks up
+  // any change. A blocked or failed fetch changes nothing.
+  var enabled = null;
 
   function paint(d) {
     if (!d || !d.services) return;
     var svcs = enabled ? d.services.filter(function (s) { return enabled[s.id]; }) : d.services;
-    var up = {};
+    var up = {}, total = 0, live = 0;
     svcs.forEach(function (s) { up[s.id] = s.up; });
-    document.querySelectorAll('.card[data-svc]').forEach(function (c) {
-      var id = c.getAttribute('data-svc');
-      if (!(id in up)) return;
-      c.classList.remove('up', 'down');
-      c.classList.add(up[id] ? 'up' : 'down');
+
+    SERVICES.forEach(function (s) {
+      if (!s.svc || !(s.svc in up)) return;
+      var t = tiles.querySelector('[data-key="' + s.key + '"]');
+      if (!t || t.style.display === 'none') return;
+      total++; if (up[s.svc]) live++;
+      t.classList.toggle('up', up[s.svc]);
+      t.classList.toggle('down', !up[s.svc]);
     });
-    var down = 0;
-    svcs.forEach(function (s) { if (!s.up) down++; });
-    if (down > 0) { run.classList.add('warn'); runtxt.textContent = down + (down > 1 ? ' services down' : ' service down'); }
-    else { run.classList.remove('warn'); runtxt.textContent = 'all systems up'; }
+
+    var down = total - live;
+    state.textContent = down === 0
+      ? 'Everything responding'
+      : down + (down > 1 ? ' services' : ' service') + ' not responding';
+    num.textContent = live + '/' + total;
+    sub.textContent = down === 0 ? 'all responding' : down + ' not responding';
+    count.classList.toggle('warn', down > 0);
+    count.classList.add('up');
   }
+
   function unresolved() {
-    run.classList.remove('warn');
-    run.classList.add('stale');
-    runtxt.textContent = 'status unavailable';
+    state.textContent = 'Status unavailable';
+    num.textContent = '—';
+    sub.textContent = 'status unavailable';
+    count.classList.remove('up', 'warn');
   }
+
+  var pulling = false;
   function pull() {
-    fetch(FLEET, { cache: 'no-store' })
+    if (pulling) return;
+    pulling = true;
+    fetch(FLEET_API, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (!d || !d.services) { unresolved(); return; }
-        run.classList.remove('stale');
-        paint(d);
-      })
-      .catch(unresolved);
+      .then(function (d) { d && d.services ? paint(d) : unresolved(); })
+      .catch(unresolved)
+      .then(function () { pulling = false; });
   }
 
-  // A floating dock over one short row of cards reads worse than just showing
-  // everything as blocks. When two or fewer service cards remain, dissolve the
-  // dock: each quick-link becomes a card in the grid (keeping its colour and
-  // gaining a live health dot where it maps to a real service), and the fixed
-  // dock — plus the floor space it reserved — goes away.
-  var DOCK_SVC = {
-    'health.example.test': 'vps-health',
-    'transport.example.test': 'transport-service',
-    'session.example.test': 'session-controller',
-    'almanac.example.test': 'almanac-app'
-  };
-  function collapseDockIfSparse() {
-    var dock = document.querySelector('.dock');
-    var grid = document.querySelector('.grid');
-    if (!dock || !grid) return;
-    var visible = Array.prototype.filter.call(
-      document.querySelectorAll('.grid .card'),
-      function (c) { return c.style.display !== 'none'; });
-    if (visible.length > 2) return;
-    Array.prototype.forEach.call(dock.querySelectorAll('.dock-btn'), function (b) {
-      var href = b.getAttribute('href');
-      var u = new URL(href);
-      var hostPath = u.host + (u.pathname !== '/' ? u.pathname : '');
-      var name = b.textContent.trim();
-      var a = document.createElement('a');
-      a.className = 'card';
-      a.href = href;
-      a.style.setProperty('--c', b.style.getPropertyValue('--c'));
-      a.setAttribute('data-key', b.getAttribute('data-key') || name.toLowerCase());
-      var svc = DOCK_SVC[hostPath];
-      if (svc) a.setAttribute('data-svc', svc);
-      // No mapped service means nothing polls it (Coder), so mark it monitored-not
-      // rather than leaving the one card in the grid with a bare corner.
-      else a.classList.add('unmon');
-      // Same anatomy as a markup card — name + one descriptor line — so a promoted
-      // card is indistinguishable from a built-in one.
-      a.innerHTML =
-        '<span class="stat"></span>' +
-        '<div class="card-name"></div>' +
-        '<div class="card-desc"></div>';
-      a.querySelector('.card-name').textContent = name;
-      a.querySelector('.card-desc').textContent = b.getAttribute('data-desc') || '';
-      grid.appendChild(a);
-    });
-    dock.remove();
-    document.body.classList.add('no-dock');
-  }
-
-  // Learn the enabled set first, then poll only those until the next reload.
-  fetch(SERVICES, { cache: 'no-store' })
+  fetch(SERVICES_API, { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (d) {
       if (d && d.services) {
         enabled = {};
         d.services.forEach(function (s) { if (s.enabled) enabled[s.id] = true; });
-        // Show only enabled services: a card whose service is switched off drops out.
-        document.querySelectorAll('.card[data-svc]').forEach(function (c) {
-          var id = c.getAttribute('data-svc');
-          if (id && !enabled[id]) c.style.display = 'none';
+        SERVICES.forEach(function (s) {
+          if (!s.svc || enabled[s.svc]) return;
+          var t = tiles.querySelector('[data-key="' + s.key + '"]');
+          if (t) t.style.display = 'none';
         });
+        refit();
       }
     })
     .catch(function () {})
-    .then(function () { collapseDockIfSparse(); pull(); setInterval(pull, 40000); });
+    .then(pull);
+
+  setInterval(function () { if (!document.hidden) pull(); }, 40000);
+
+  // Coming back to the tab is exactly when a stale reading matters, and on a
+  // phone it is most of how the page gets opened. Check immediately instead of
+  // showing whatever was true up to forty seconds ago, and let the drift resume.
+  var field = document.getElementById('field');
+  document.addEventListener('visibilitychange', function () {
+    field.classList.toggle('rest', document.hidden);
+    if (!document.hidden) pull();
+  });
+
+  count.addEventListener('click', function () {
+    sub.textContent = 'checking…';
+    pull();
+  });
 })();
 </script>
 
-<!-- Build-version badge: white chip pinned bottom-left; green if this tab is on
+<!-- Build-version badge: chip pinned bottom-left; green if this tab is on
      the latest build, red if a newer build is published (stale cache). Fetches
      version.json with a cache-buster so the CDN edge cache can't mask a deploy. -->
 <style>#osmosis-ver{position:fixed;left:0;bottom:0;z-index:2147483000;padding:2px 5px;border-top-right-radius:4px;background:#fff;border-top:1px solid rgba(0,0,0,.12);border-right:1px solid rgba(0,0,0,.12);box-shadow:0 -1px 3px rgba(0,0,0,.06);font:600 10px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em;color:#1a7f37;user-select:none;pointer-events:none}#osmosis-ver.stale{color:#d1242f}@media (prefers-color-scheme:dark){#osmosis-ver{background:#0F172A;border-top-color:rgba(255,255,255,.14);border-right-color:rgba(255,255,255,.14);color:#3FB950}#osmosis-ver.stale{color:#F87171}}</style>
+<!-- This page is dark whatever the OS says, so the badge has to be too — the
+     shared block above only goes dark under prefers-color-scheme. -->
+<style>#osmosis-ver{background:#1A1426;border-top-color:rgba(255,255,255,.14);border-right-color:rgba(255,255,255,.14);color:#3FB950;box-shadow:none;margin-bottom:env(safe-area-inset-bottom)}#osmosis-ver.stale{color:#F87171}</style>
 <div id="osmosis-ver">__OSMOSIS_VERSION__</div>
 <script>
 (function(){var el=document.getElementById('osmosis-ver');var BAKED=el.textContent.trim();el.title='Version '+BAKED;function check(){fetch('/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d||!d.version)return;var stale=d.version!==BAKED;el.classList.toggle('stale',stale);el.title=stale?('Running '+d.version+'; this tab has cached '+BAKED+'. Reload to update.'):('Version '+BAKED+' (latest)');}).catch(function(){});}check();setInterval(check,60000);})();
