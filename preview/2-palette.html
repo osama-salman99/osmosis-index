@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Palette — osmosis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ── Palette ────────────────────────────────────────────────────────────
+     You open this page knowing where you are going. So the page is the search
+     field: no hero, no grid to scan, no reading. Type two letters and press
+     return, or hit the number. Daylight-legible because most of those twelve
+     frequent visits happen with a window behind you. */
+  :root {
+    --ground: #E9EAEE;
+    --sheet:  #FFFFFF;
+    --ink:    #14161C;
+    --soft:   #6C7280;
+    --line:   #E5E7EC;
+    --coder: #7C5CFF; --session: #FF4D9D; --health: #12B5A5;
+    --transport: #2E9BFF; --media: #FFA426; --home: #55C157; --almanac: #FF5A3C;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--ground);
+    background-image: radial-gradient(90% 60% at 50% -10%, #F6F7F9 0%, #E9EAEE 60%);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: clamp(20px, 8vh, 96px) 16px 40px;
+  }
+  .stage { width: 100%; max-width: 620px; }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500;
+    letter-spacing: .22em; text-transform: uppercase; color: var(--soft);
+    margin: 0 0 14px 4px;
+  }
+
+  .sheet {
+    background: var(--sheet); border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(20,22,28,.06), 0 12px 28px -12px rgba(20,22,28,.18),
+                0 40px 70px -40px rgba(20,22,28,.35);
+    overflow: hidden;
+  }
+
+  .q { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+  .q svg { flex: none; color: var(--soft); }
+  #q {
+    flex: 1; border: 0; outline: none; background: none;
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 17px; color: var(--ink);
+  }
+  #q::placeholder { color: #A2A8B2; }
+  .hint {
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--soft);
+    border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; white-space: nowrap;
+  }
+
+  .list { padding: 6px; max-height: 62vh; overflow-y: auto; }
+  .item {
+    display: flex; align-items: center; gap: 13px;
+    padding: 10px 12px; border-radius: 10px;
+    text-decoration: none; color: inherit; position: relative;
+  }
+  .item.on { background: color-mix(in srgb, var(--c) 9%, transparent); }
+  .item.on::before {
+    content: ''; position: absolute; left: 0; top: 9px; bottom: 9px;
+    width: 3px; border-radius: 0 3px 3px 0; background: var(--c);
+  }
+  .chip {
+    position: relative; flex: none;
+    width: 34px; height: 34px; border-radius: 9px;
+    display: grid; place-items: center; color: #fff;
+    background: var(--c);
+    box-shadow: 0 2px 6px -1px color-mix(in srgb, var(--c) 55%, transparent);
+  }
+  /* Status lives on the chip corner: present when it matters, silent otherwise. */
+  .dot {
+    position: absolute; right: -2px; bottom: -2px;
+    width: 9px; height: 9px; border-radius: 50%;
+    border: 2px solid var(--sheet); background: #C4C9D1; display: none;
+  }
+  .item.up .dot   { display: block; background: #17B26A; }
+  .item.down .dot { display: block; background: #E5484D; }
+
+  .txt { min-width: 0; flex: 1; }
+  .name { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+  .desc { font-size: 12.5px; color: var(--soft); }
+  .num {
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--soft);
+    border: 1px solid var(--line); border-radius: 5px; padding: 2px 7px;
+  }
+  .item.on .num { border-color: color-mix(in srgb, var(--c) 45%, var(--line)); color: var(--c); }
+  .go {
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--c);
+    opacity: 0; white-space: nowrap;
+  }
+  .item.on .go { opacity: 1; }
+
+  .empty { padding: 22px 14px; color: var(--soft); font-size: 14px; }
+
+  .bar {
+    display: flex; gap: 16px; flex-wrap: wrap;
+    padding: 11px 18px; border-top: 1px solid var(--line); background: #FBFBFC;
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--soft);
+  }
+  .bar a { color: var(--soft); }
+
+  @media (max-width: 460px) {
+    .go, .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <p class="eyebrow">osmosis · seven services</p>
+
+  <div class="sheet">
+    <div class="q">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+      </svg>
+      <input id="q" type="text" placeholder="Where to?" autocomplete="off" spellcheck="false" aria-label="Search services">
+      <span class="hint">1–7 to jump</span>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="bar">
+      <span>↑↓ move</span><span>↵ open</span><span>esc clear</span>
+      <span style="margin-left:auto"><a href="./">← all six</a></span>
+    </div>
+  </div>
+
+</div>
+
+<script src="./fleet.js"></script>
+<script>
+  var ICONS = {
+    coder:     '<path d="M9 7 4 12l5 5"/><path d="m15 7 5 5-5 5"/>',
+    session:   '<circle cx="12" cy="12" r="2.4"/><path d="M7.6 7.6a6.4 6.4 0 0 0 0 8.8"/><path d="M16.4 7.6a6.4 6.4 0 0 1 0 8.8"/>',
+    health:    '<path d="M3 12h4l2.4-6 4 12L16 12h5"/>',
+    transport: '<rect x="6" y="4" width="12" height="12" rx="3"/><path d="M6 11h12"/><path d="m9.5 20 1.2-3M14.5 20l-1.2-3"/>',
+    media:     '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.6 9.6v4.8l4-2.4z"/>',
+    home:      '<path d="M4 11 12 4.5 20 11"/><path d="M6.6 9.6V19.5h10.8V9.6"/>',
+    almanac:       '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.4"/><circle cx="12" cy="12" r="1"/>'
+  };
+
+  var SERVICES = [
+    { key: 'coder',     name: 'Coder',     desc: 'Dev workspace',            host: 'coder.example.test' },
+    { key: 'session',   name: 'Session',   desc: 'Claude sessions',          host: 'session.example.test' },
+    { key: 'health',    name: 'Health',    desc: 'Fleet status and deploys', host: 'health.example.test' },
+    { key: 'transport', name: 'Transport', desc: 'Departures from Heuvelstad',  host: 'transport.example.test' },
+    { key: 'media',     name: 'Media',     desc: 'Photos and video',         host: 'media.example.test' },
+    { key: 'home',      name: 'Home',      desc: 'Floor plan and furniture', host: 'home.example.test' },
+    { key: 'almanac',       name: 'Almanac',       desc: 'Dates and facts',         host: 'almanac.example.test' }
+  ];
+
+  var list = document.getElementById('list');
+  var q = document.getElementById('q');
+  var sel = 0;
+
+  SERVICES.forEach(function (s, i) {
+    var a = document.createElement('a');
+    a.className = 'item';
+    a.href = 'https://' + s.host;
+    a.dataset.key = s.key;
+    a.style.setProperty('--c', 'var(--' + s.key + ')');
+    a.innerHTML =
+      '<span class="chip"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + ICONS[s.key] + '</svg>' +
+        '<span class="dot"></span></span>' +
+      '<span class="txt"><span class="name">' + s.name + '</span>' +
+      '<span class="desc">' + s.desc + '</span></span>' +
+      '<span class="go">open ↵</span>' +
+      '<span class="num">' + (i + 1) + '</span>';
+    list.appendChild(a);
+  });
+
+  var all = Array.prototype.slice.call(list.children);
+
+  function shown() { return all.filter(function (a) { return a.style.display !== 'none'; }); }
+
+  function paint() {
+    var v = shown();
+    if (sel >= v.length) sel = v.length - 1;
+    if (sel < 0) sel = 0;
+    all.forEach(function (a) { a.classList.remove('on'); });
+    if (v[sel]) v[sel].classList.add('on');
+  }
+
+  function filter() {
+    var term = q.value.trim().toLowerCase();
+    all.forEach(function (a, i) {
+      var s = SERVICES[i];
+      var hay = (s.name + ' ' + s.desc + ' ' + s.host).toLowerCase();
+      a.style.display = (!term || hay.indexOf(term) !== -1) ? '' : 'none';
+    });
+    sel = 0;
+    paint();
+    var v = shown();
+    var e = document.getElementById('none');
+    if (!v.length && !e) {
+      var d = document.createElement('div');
+      d.id = 'none'; d.className = 'empty';
+      d.textContent = 'Nothing matches “' + q.value.trim() + '”.';
+      list.appendChild(d);
+    } else if (v.length && e) { e.remove(); }
+  }
+
+  q.addEventListener('input', filter);
+
+  document.addEventListener('keydown', function (e) {
+    // Digits jump straight there — the fastest path for a page you know by heart.
+    if (!q.value && /^[1-7]$/.test(e.key)) {
+      e.preventDefault();
+      window.location.href = all[Number(e.key) - 1].href;
+      return;
+    }
+    if (e.key === 'ArrowDown') { e.preventDefault(); sel++; paint(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); sel--; paint(); }
+    else if (e.key === 'Enter') {
+      var v = shown();
+      if (v[sel]) { e.preventDefault(); window.location.href = v[sel].href; }
+    } else if (e.key === 'Escape') { q.value = ''; filter(); }
+    else if (document.activeElement !== q && e.key.length === 1) { q.focus(); }
+  });
+
+  // Only grab focus where there is a real keyboard; on a phone this would throw
+  // the on-screen keyboard up over the list you came to tap.
+  if (window.matchMedia('(pointer: fine)').matches) q.focus();
+  paint();
+
+  window.fleetStatus(function (by) {
+    all.forEach(function (a) {
+      var id = window.FLEET_SVC[a.dataset.key];
+      if (!id || !(id in by)) return;
+      a.classList.toggle('up', by[id]);
+      a.classList.toggle('down', !by[id]);
+    });
+  });
+</script>
+</body>
+</html>

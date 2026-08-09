@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marquee — osmosis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* ── Marquee ────────────────────────────────────────────────────────────
+     There are only seven of them and you already know their names, so the names
+     are the entire design: no cards, no icons, no containers. Each line is a
+     target the width of the screen — the biggest possible click area, which is
+     also the easiest possible thumb target. Colour arrives only on the row you
+     are pointing at, so the page is calm until you touch it. */
+  :root {
+    --paper: #F1EFFB;
+    --ink:   #131120;
+    --soft:  #6A6683;
+    --rule:  #DEDAF0;
+    --coder: #6C43FF; --session: #F4257F; --health: #00A390;
+    --transport: #1580EE; --media: #E58200; --home: #3EA845; --almanac: #F04A22;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  header {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+    padding: clamp(16px, 3vw, 26px) clamp(18px, 4vw, 44px);
+  }
+  .mark {
+    font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800;
+    font-size: clamp(15px, 2.2vw, 19px); letter-spacing: -.02em;
+  }
+  .count { font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
+
+  main { flex: 1; border-top: 1px solid var(--rule); }
+
+  .line {
+    position: relative; display: flex; align-items: center; justify-content: space-between;
+    gap: 18px; padding: clamp(9px, 1.6vw, 16px) clamp(18px, 4vw, 44px);
+    text-decoration: none; color: inherit;
+    border-bottom: 1px solid var(--rule);
+    overflow: hidden; isolation: isolate;
+  }
+  /* The wipe: colour sweeps in from the left edge, the way a highlighter would. */
+  .line::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    background: var(--c);
+    transform: scaleX(0); transform-origin: left center;
+    transition: transform 340ms cubic-bezier(.16,.84,.28,1);
+  }
+  .line:hover::before, .line:focus-visible::before, .line:active::before { transform: scaleX(1); }
+  .line:focus-visible { outline: none; }
+
+  .name {
+    font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800;
+    font-size: clamp(35px, 7vw, 78px); line-height: .95; letter-spacing: -.035em;
+    transition: color 200ms ease 40ms;
+  }
+  .meta {
+    text-align: right; flex: none;
+    transition: color 200ms ease 40ms;
+  }
+  .desc { font-size: clamp(12px, 1.5vw, 14px); }
+  .host { font-size: 11px; color: var(--soft); transition: color 200ms ease 40ms; }
+  .state { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--soft); }
+  .line.down .state { color: #D92D20; font-weight: 500; }
+
+  .line:hover .name, .line:focus-visible .name,
+  .line:hover .meta, .line:focus-visible .meta,
+  .line:hover .host, .line:focus-visible .host,
+  .line:hover .state, .line:focus-visible .state { color: #fff; }
+
+  footer {
+    padding: clamp(14px, 2.5vw, 22px) clamp(18px, 4vw, 44px);
+    display: flex; justify-content: space-between; gap: 12px;
+    font-size: 12px; color: var(--soft);
+  }
+  footer a { color: var(--ink); }
+
+  @media (max-width: 560px) {
+    .desc, .state { display: none; }
+    .host { font-size: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .line::before { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="mark">example.test</div>
+  <div class="count" id="count">checking…</div>
+</header>
+
+<main id="main"></main>
+
+<footer>
+  <span>Everything I keep running, on one VPS.</span>
+  <a href="./">← all six</a>
+</footer>
+
+<script src="./fleet.js"></script>
+<script>
+  var SERVICES = [
+    { key: 'coder',     name: 'Coder',     desc: 'Dev workspace',            host: 'coder.example.test' },
+    { key: 'session',   name: 'Session',   desc: 'Claude sessions',          host: 'session.example.test' },
+    { key: 'health',    name: 'Health',    desc: 'Fleet status and deploys', host: 'health.example.test' },
+    { key: 'transport', name: 'Transport', desc: 'Departures from Heuvelstad',  host: 'transport.example.test' },
+    { key: 'media',     name: 'Media',     desc: 'Photos and video',         host: 'media.example.test' },
+    { key: 'home',      name: 'Home',      desc: 'Floor plan and furniture', host: 'home.example.test' },
+    { key: 'almanac',       name: 'Almanac',       desc: 'Dates and facts',         host: 'almanac.example.test' }
+  ];
+
+  var main = document.getElementById('main');
+  SERVICES.forEach(function (s) {
+    var a = document.createElement('a');
+    a.className = 'line';
+    a.href = 'https://' + s.host;
+    a.dataset.key = s.key;
+    a.style.setProperty('--c', 'var(--' + s.key + ')');
+    a.innerHTML =
+      '<span class="name">' + s.name + '</span>' +
+      '<span class="meta"><span class="desc">' + s.desc + '</span><br>' +
+      '<span class="host">' + s.host + '</span> <span class="state"></span></span>';
+    main.appendChild(a);
+  });
+
+  window.fleetStatus(function (by) {
+    var up = 0, total = 0;
+    SERVICES.forEach(function (s) {
+      var id = window.FLEET_SVC[s.key];
+      if (!id || !(id in by)) return;
+      total++; if (by[id]) up++;
+      var line = main.querySelector('[data-key="' + s.key + '"]');
+      line.classList.toggle('down', !by[id]);
+      line.querySelector('.state').textContent = by[id] ? '' : 'down';
+    });
+    document.getElementById('count').textContent =
+      up === total ? 'all responding' : (total - up) + ' not responding';
+  });
+</script>
+</body>
+</html>

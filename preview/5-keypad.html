@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Keypad — osmosis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;800&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* ── Keypad ─────────────────────────────────────────────────────────────
+     Most of those frequent visits happen one-handed on a phone, so this one
+     is designed for the thumb before the eye: seven caps big enough to hit
+     without aiming, each a fixed colour and position you learn by muscle memory.
+     The keys have a real lip and really depress — the press is the feedback, so
+     nothing else on the page needs to move. */
+  :root {
+    --chassis: #DCDDD8;
+    --chassis-2: #CFD1CB;
+    --ink: #21231F;
+    --soft: #6E7268;
+    --coder: #6C43FF;      --coder-d: #4A24CC;
+    --session: #F4257F;    --session-d: #C40D5E;
+    --health: #00A390;     --health-d: #007A6C;
+    --transport: #1580EE;  --transport-d: #0A5DB4;
+    --media: #E58200;      --media-d: #B05F00;
+    --home: #3EA845;       --home-d: #2A7C30;
+    --almanac: #F04A22;        --almanac-d: #BE3211;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--chassis);
+    background-image: linear-gradient(170deg, var(--chassis) 0%, var(--chassis-2) 100%);
+    color: var(--ink);
+    font-family: 'Outfit', system-ui, sans-serif;
+    min-height: 100vh;
+    padding: clamp(16px, 4vw, 40px);
+    display: flex; flex-direction: column;
+  }
+  .wrap { width: 100%; max-width: 860px; margin: 0 auto; flex: 1; display: flex; flex-direction: column; }
+
+  header {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
+    margin-bottom: clamp(14px, 3vw, 22px);
+  }
+  .mark { font-size: clamp(17px, 3vw, 21px); font-weight: 800; letter-spacing: -.02em; }
+  .sub { font-family: 'Roboto Mono', monospace; font-size: 11px; color: var(--soft); }
+
+  .pad {
+    display: grid; gap: clamp(10px, 2.2vw, 14px);
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (min-width: 620px) { .pad { grid-template-columns: repeat(4, 1fr); } }
+
+  .key {
+    position: relative; display: flex; flex-direction: column; justify-content: space-between;
+    aspect-ratio: 1 / 1;
+    padding: clamp(12px, 2.6vw, 16px);
+    border-radius: 18px; text-decoration: none;
+    background: var(--c); color: #fff;
+    /* The lip is a hard shadow, not a blur — that is what makes it read as a cap
+       with a side, rather than a rectangle floating above the page. */
+    box-shadow: 0 6px 0 var(--d), 0 10px 18px -8px rgba(20,22,18,.5);
+    transform: translateY(0);
+    transition: transform 90ms cubic-bezier(.2,.8,.4,1), box-shadow 90ms cubic-bezier(.2,.8,.4,1);
+  }
+  /* An inner top highlight: light catching the moulded edge of the cap. */
+  .key::after {
+    content: ''; position: absolute; inset: 1px 1px auto; height: 45%;
+    border-radius: 17px 17px 40% 40%;
+    background: linear-gradient(180deg, rgba(255,255,255,.19), rgba(255,255,255,0));
+    pointer-events: none;
+  }
+  .key:hover  { transform: translateY(-1px); box-shadow: 0 7px 0 var(--d), 0 14px 22px -8px rgba(20,22,18,.5); }
+  .key:active { transform: translateY(5px);  box-shadow: 0 1px 0 var(--d), 0 3px 8px -4px rgba(20,22,18,.5); }
+  .key:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+  .key svg { opacity: .95; }
+  .key-name { font-size: clamp(16px, 3.4vw, 21px); font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+  .key-desc { font-size: clamp(10px, 2vw, 12px); font-weight: 500; opacity: .82; margin-top: 3px; line-height: 1.2; }
+
+  .dot {
+    position: absolute; top: 13px; right: 13px;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: rgba(255,255,255,.35);
+  }
+  .key.up .dot   { background: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.22); }
+  .key.down .dot { background: #22231F; box-shadow: 0 0 0 3px rgba(0,0,0,.18); }
+
+  /* The eighth cell is not a key — it is the readout, recessed into the chassis
+     so it never invites a press. */
+  .readout {
+    display: flex; flex-direction: column; justify-content: flex-end;
+    aspect-ratio: 1 / 1; padding: clamp(12px, 2.6vw, 16px);
+    border-radius: 18px;
+    background: #C6C8C2;
+    box-shadow: inset 0 2px 5px rgba(20,22,18,.22), inset 0 -1px 0 rgba(255,255,255,.5);
+    font-family: 'Roboto Mono', monospace;
+  }
+  .readout b { display: block; font-size: clamp(20px, 4vw, 26px); font-weight: 500; color: var(--ink); }
+  .readout span { font-size: 10px; color: var(--soft); letter-spacing: .1em; text-transform: uppercase; }
+
+  footer {
+    margin-top: auto; padding-top: clamp(16px, 3vw, 24px);
+    display: flex; justify-content: space-between; gap: 12px;
+    font-family: 'Roboto Mono', monospace; font-size: 11px; color: var(--soft);
+  }
+  footer a { color: var(--ink); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .key, .key:hover, .key:active { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="mark">osmosis</span>
+    <span class="sub" id="sub">seven services</span>
+  </header>
+
+  <div class="pad" id="pad"></div>
+
+  <footer>
+    <span>Tap anywhere on a cap.</span>
+    <a href="./">← all six</a>
+  </footer>
+
+</div>
+
+<script src="./fleet.js"></script>
+<script>
+  var ICONS = {
+    coder:     '<path d="M9 7 4 12l5 5"/><path d="m15 7 5 5-5 5"/>',
+    session:   '<circle cx="12" cy="12" r="2.4"/><path d="M7.6 7.6a6.4 6.4 0 0 0 0 8.8"/><path d="M16.4 7.6a6.4 6.4 0 0 1 0 8.8"/>',
+    health:    '<path d="M3 12h4l2.4-6 4 12L16 12h5"/>',
+    transport: '<rect x="6" y="4" width="12" height="12" rx="3"/><path d="M6 11h12"/><path d="m9.5 20 1.2-3M14.5 20l-1.2-3"/>',
+    media:     '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.6 9.6v4.8l4-2.4z"/>',
+    home:      '<path d="M4 11 12 4.5 20 11"/><path d="M6.6 9.6V19.5h10.8V9.6"/>',
+    almanac:       '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.4"/><circle cx="12" cy="12" r="1"/>'
+  };
+
+  var SERVICES = [
+    { key: 'coder',     name: 'Coder',     desc: 'Dev workspace',      host: 'coder.example.test' },
+    { key: 'session',   name: 'Session',   desc: 'Claude sessions',    host: 'session.example.test' },
+    { key: 'health',    name: 'Health',    desc: 'Fleet status',       host: 'health.example.test' },
+    { key: 'transport', name: 'Transport', desc: 'Heuvelstad departures', host: 'transport.example.test' },
+    { key: 'media',     name: 'Media',     desc: 'Photos and video',   host: 'media.example.test' },
+    { key: 'home',      name: 'Home',      desc: 'Floor plan',         host: 'home.example.test' },
+    { key: 'almanac',       name: 'Almanac',       desc: 'Dates and facts',   host: 'almanac.example.test' }
+  ];
+
+  var pad = document.getElementById('pad');
+  SERVICES.forEach(function (s) {
+    var a = document.createElement('a');
+    a.className = 'key';
+    a.href = 'https://' + s.host;
+    a.dataset.key = s.key;
+    a.style.setProperty('--c', 'var(--' + s.key + ')');
+    a.style.setProperty('--d', 'var(--' + s.key + '-d)');
+    a.innerHTML =
+      '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[s.key] + '</svg>' +
+      '<span><span class="key-name">' + s.name + '</span>' +
+      '<span class="key-desc">' + s.desc + '</span></span>' +
+      '<span class="dot"></span>';
+    pad.appendChild(a);
+  });
+
+  var readout = document.createElement('div');
+  readout.className = 'readout';
+  readout.innerHTML = '<b id="ro">—</b><span>responding</span>';
+  pad.appendChild(readout);
+
+  window.fleetStatus(function (by) {
+    var up = 0, total = 0;
+    SERVICES.forEach(function (s) {
+      var id = window.FLEET_SVC[s.key];
+      if (!id || !(id in by)) return;
+      total++; if (by[id]) up++;
+      var k = pad.querySelector('[data-key="' + s.key + '"]');
+      k.classList.toggle('up', by[id]);
+      k.classList.toggle('down', !by[id]);
+    });
+    document.getElementById('ro').textContent = up + '/' + total;
+    document.getElementById('sub').textContent =
+      up === total ? 'all responding' : (total - up) + ' down';
+  });
+</script>
+</body>
+</html>
