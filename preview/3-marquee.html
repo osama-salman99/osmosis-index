@@ -41,9 +41,14 @@
   }
   .count { font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
 
-  main { flex: 1; border-top: 1px solid var(--rule); }
-
+  main {
+    flex: 1; border-top: 1px solid var(--rule);
+    display: flex; flex-direction: column;
+  }
   .line {
+    /* Share the height out evenly: no scroll on any screen, and each row grows
+       to the biggest target the viewport can give it. */
+    flex: 1 1 0; min-height: 58px;
     position: relative; display: flex; align-items: center; justify-content: space-between;
     gap: 18px; padding: clamp(9px, 1.6vw, 16px) clamp(18px, 4vw, 44px);
     text-decoration: none; color: inherit;
@@ -69,8 +74,8 @@
     text-align: right; flex: none;
     transition: color 200ms ease 40ms;
   }
-  .desc { font-size: clamp(12px, 1.5vw, 14px); }
-  .host { font-size: 11px; color: var(--soft); transition: color 200ms ease 40ms; }
+  .desc { display: block; font-size: clamp(12px, 1.5vw, 14px); }
+  .host { display: inline-block; font-size: 11px; color: var(--soft); transition: color 200ms ease 40ms; }
   .state { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--soft); }
   .line.down .state { color: #D92D20; font-weight: 500; }
 
@@ -130,7 +135,7 @@
     a.style.setProperty('--c', 'var(--' + s.key + ')');
     a.innerHTML =
       '<span class="name">' + s.name + '</span>' +
-      '<span class="meta"><span class="desc">' + s.desc + '</span><br>' +
+      '<span class="meta"><span class="desc">' + s.desc + '</span>' +
       '<span class="host">' + s.host + '</span> <span class="state"></span></span>';
     main.appendChild(a);
   });

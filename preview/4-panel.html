@@ -60,10 +60,27 @@
   @keyframes sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
   .grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+    display: grid; grid-template-columns: repeat(2, 1fr);
     gap: 1px; background: var(--etch);
     border: 1px solid var(--etch); border-radius: 0 0 8px 8px; overflow: hidden;
   }
+  @media (min-width: 700px)  { .grid { grid-template-columns: repeat(3, 1fr); } .summary { grid-column: span 2; } }
+  @media (min-width: 1000px) { .grid { grid-template-columns: repeat(4, 1fr); } .summary { grid-column: span 1; } }
+
+  /* Not a link and never lit — it reports on the panel rather than joining it. */
+  .summary {
+    background: #1C2126; padding: 14px 15px 13px;
+    display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .summary b {
+    display: block; font-family: 'Space Mono', monospace; font-size: 22px;
+    font-weight: 700; color: var(--mint); line-height: 1;
+  }
+  .summary span {
+    font-family: 'Space Mono', monospace; font-size: 10px; color: var(--label);
+    letter-spacing: .1em; text-transform: uppercase; margin-top: 5px;
+  }
+
   .mod {
     background: var(--panel); padding: 14px 15px 13px;
     text-decoration: none; color: inherit; display: block;
@@ -114,7 +131,6 @@
   <div class="strip">
     <span class="brand">osmosis</span>
     <span class="reads">
-      <span class="read ok">responding <b id="upc">—</b></span>
       <span class="read">checked <b id="ago">—</b></span>
       <span class="read">local <b id="clock">—</b></span>
     </span>
@@ -156,6 +172,11 @@
       '<span class="mod-state">' + (s.key === 'coder' ? 'not polled' : '—') + '</span></div>';
     grid.appendChild(a);
   });
+
+  var summary = document.createElement('div');
+  summary.className = 'summary';
+  summary.innerHTML = '<b id="upc">—</b><span>responding</span>';
+  grid.appendChild(summary);
 
   var last = null;
 
