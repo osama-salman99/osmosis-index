@@ -63,17 +63,19 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* The light field. Seven sources, one per service, in their own colours. */
+  /* The light field. Seven sources, one per service, in their own colours and
+     roughly under their own tile — so the glow behind the glass belongs to the
+     thing sitting on it. */
   .field {
     position: fixed; inset: -25%; z-index: 0; pointer-events: none;
     background:
-      radial-gradient(28% 34% at 18% 22%, color-mix(in srgb, var(--coder) 52%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 30% at 78% 16%, color-mix(in srgb, var(--session) 46%, transparent) 0%, transparent 70%),
-      radial-gradient(30% 32% at 88% 62%, color-mix(in srgb, var(--health) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 30% at 52% 84%, color-mix(in srgb, var(--transport) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(24% 26% at 12% 74%, color-mix(in srgb, var(--media) 40%, transparent) 0%, transparent 70%),
-      radial-gradient(24% 28% at 62% 46%, color-mix(in srgb, var(--home) 34%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 34% 52%, color-mix(in srgb, var(--almanac) 34%, transparent) 0%, transparent 70%);
+      radial-gradient(28% 32% at 24% 22%, color-mix(in srgb, var(--home) 46%, transparent) 0%, transparent 70%),
+      radial-gradient(28% 32% at 76% 20%, color-mix(in srgb, var(--media) 46%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 16% 52%, color-mix(in srgb, var(--almanac) 42%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 50% 50%, color-mix(in srgb, var(--transport) 40%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 84% 52%, color-mix(in srgb, var(--session) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(28% 32% at 24% 82%, color-mix(in srgb, var(--coder) 50%, transparent) 0%, transparent 70%),
+      radial-gradient(28% 32% at 76% 84%, color-mix(in srgb, var(--health) 44%, transparent) 0%, transparent 70%);
     filter: blur(46px) saturate(125%);
     opacity: .5;
     will-change: transform;
@@ -92,12 +94,19 @@
   .mark { font-size: clamp(26px, 5vw, 40px); font-weight: 800; letter-spacing: -.035em; margin: 0; }
   .tag { margin: 6px 0 0; font-size: clamp(13px, 2vw, 15px); font-weight: 300; color: var(--soft); }
 
-  .tiles { display: grid; gap: clamp(10px, 1.8vw, 14px); grid-template-columns: repeat(2, 1fr); }
-  @media (min-width: 760px) { .tiles { grid-template-columns: repeat(3, 1fr); } }
-  /* Two double-width tiles fill a 3-column grid exactly. In two columns they
-     would leave a hole, so the span only applies once there are three. */
-  @media (min-width: 760px) { .tile.wide { grid-column: span 2; } }
-  .tile.span2 { grid-column: span 2; }
+  /* Six columns so the rows can be uneven: two halves, then three thirds, then
+     two halves again. Sixths divide both ways, so the phone keeps the same
+     composition as the desktop rather than falling back to a plain grid. */
+  .tiles { display: grid; gap: clamp(10px, 1.8vw, 14px); grid-template-columns: repeat(6, 1fr); }
+  .tile.s3 { grid-column: span 3; }
+  .tile.s2 { grid-column: span 2; }
+  .tile.s6 { grid-column: span 6; }
+  /* If a service is switched off the rhythm no longer divides, so the grid
+     falls back to plain equal cells. */
+  .tiles.plain { grid-template-columns: repeat(2, 1fr); grid-template-rows: none; }
+  @media (min-width: 760px) { .tiles.plain { grid-template-columns: repeat(3, 1fr); } }
+  .tiles.plain .tile { grid-column: auto; }
+  .tiles.plain .count.span2 { grid-column: span 2; }
 
   .tile {
     position: relative; isolation: isolate; overflow: hidden;
@@ -163,19 +172,20 @@
   .t-name { font-size: clamp(19px, 3vw, 26px); font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
   .t-desc { font-size: clamp(11.5px, 1.6vw, 13px); font-weight: 300; color: var(--soft); margin-top: 2px; }
 
-  /* Touch: the fleet count moves into the grid as a real cell. It fills what
-     would otherwise be a hole in a two-column layout, and it puts the status
-     where the thumb already is instead of in a footer below the fold. Tap it
-     to check again now. */
+  /* Touch: the fleet count moves into the grid as a full-width bar under the
+     tiles, so the status sits where the thumb already is instead of in a
+     footer below the fold. Tap it to check again now. */
   .count {
     display: none;
     font: inherit; text-align: left; color: inherit;
     cursor: pointer; appearance: none;
+    flex-direction: row; align-items: center; gap: 10px;
+    min-height: 0; padding: 13px clamp(14px, 2.4vw, 20px);
   }
-  @media (max-width: 759px) { .count { display: flex; } }
-  .count .num { font-size: 26px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+  .count .label { margin-bottom: 0; }
+  .count .num { font-size: 17px; font-weight: 800; letter-spacing: -.03em; }
   .count.warn .num { color: #FF8A6B; }
-  .count .sub { font-size: 11.5px; font-weight: 300; color: var(--soft); margin-top: 3px; }
+  .count .sub { font-size: 11.5px; font-weight: 300; color: var(--soft); margin-left: auto; }
 
   footer {
     position: relative; z-index: 1; max-width: 940px; width: 100%;
@@ -183,37 +193,58 @@
     display: flex; justify-content: space-between; gap: 12px;
     font-size: 12px; font-weight: 300; color: var(--soft);
   }
-  /* On a phone the count tile already says this. */
-  @media (max-width: 759px) { #state { display: none; } }
+  /* On a tall phone the count bar already says this. */
+  @media (max-width: 759px) and (min-height: 561px) { #state { display: none; } }
 
   /* ── Phone geometry ──────────────────────────────────────────────────────
      Last in the sheet on purpose: every rule here overrides a base declaration
      of equal specificity above, so it has to come after them to win. */
 
-  /* Touch: a phone is tall and holds only eight tiles, so left alone the grid
-     ends a third of the way up the screen with the footer stranded in the
-     middle of it. The rows share out whatever height is going instead — the
-     page fills the screen and every target grows with it. */
-  @media (max-width: 759px) {
+  /* Touch: a phone is tall and holds seven tiles, so left alone the grid ends a
+     third of the way up the screen with the footer stranded in the middle of
+     it. The rows take the height instead — and unevenly, in the same ratio the
+     row widths use, so the two-across rows carry the weight and the three
+     thirds read as a lighter band between them. */
+  @media (max-width: 759px) and (min-height: 561px) {
     .wrap { flex: 1; display: flex; flex-direction: column; }
-    .tiles { flex: 1; grid-auto-rows: 1fr; }
+    .tiles { flex: 1; grid-template-rows: 1fr .66fr 1fr auto; }
+    .tiles.plain { grid-template-rows: none; grid-auto-rows: 1fr; }
+    .count { display: flex; }
+    /* Tiles this tall need type to match, or the name looks marooned at the
+       bottom of an empty card. */
+    .tiles:not(.plain) .s3 .t-name { font-size: clamp(22px, 6.4vw, 30px); }
+    .tiles:not(.plain) .s3 .t-desc { font-size: 12.5px; }
   }
+
+  /* A third of a phone's width is not a tile, it is a chip: the three-across
+     row drops its description and tightens its type so the names still fit and
+     the row reads as one lighter band rather than three cramped tiles. */
+  @media (max-width: 600px) {
+    .tiles:not(.plain) .s2 { padding: 12px 11px; border-radius: 16px; }
+    .tiles:not(.plain) .s2 .t-desc { display: none; }
+    .tiles:not(.plain) .s2 .t-name { font-size: clamp(13px, 4.2vw, 20px); letter-spacing: -.04em; }
+    .tiles:not(.plain) .s2 .label { font-size: 9px; letter-spacing: .14em; gap: 5px; }
+  }
+
   /* On a wide screen the tiles keep their size and the composition centres
      instead. Auto margins rather than justify-content, so a short window
      scrolls to the top of the page instead of clipping it. */
   @media (min-width: 760px) {
     .wrap { margin-block: auto; }
   }
-  /* Touch: a phone turned sideways has width but no height. Four columns turns
-     the same eight cells into two rows, which fits without scrolling. */
+
+  /* Touch: a phone turned sideways has width but no height. The rows already
+     divide the width three ways; here they just get short, and the status goes
+     back to the footer so the three rows fit without scrolling. */
   @media (max-width: 759px) and (max-height: 560px) {
-    .tiles { grid-template-columns: repeat(4, 1fr); }
-    .tile { min-height: 74px; padding: 11px 12px; border-radius: 16px; }
-    .t-name { font-size: 17px; }
-    .t-desc { font-size: 11px; }
-    .count .num { font-size: 21px; }
-    header { margin-bottom: 14px; }
-    footer { margin-top: 14px; }
+    body { padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+    .tile { min-height: 64px; padding: 10px 12px; border-radius: 14px; }
+    .mark { font-size: 24px; }
+    .tag { font-size: 12px; }
+    .t-name { font-size: 16px; }
+    .t-desc { font-size: 10.5px; }
+    header { margin-bottom: 12px; }
+    footer { margin-top: 12px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -247,14 +278,15 @@
 
   // svc is the deployer's id for the unit behind the tile. Coder has none: it is
   // the workspace this all runs in, not a service the fleet watches.
+  // Three rows: two halves, three thirds, two halves. span is in sixths.
   var SERVICES = [
-    { key: 'coder',     svc: null,                 name: 'Coder',     desc: 'Dev workspace',            label: 'Build',    wide: true },
-    { key: 'session',   svc: 'session-controller', name: 'Session',   desc: 'Claude sessions',          label: 'Drive' },
-    { key: 'health',    svc: 'vps-health',         name: 'Health',    desc: 'Fleet status and deploys', label: 'Watch' },
-    { key: 'transport', svc: 'transport-service',  name: 'Transport', desc: 'Departures from Heuvelstad',  label: 'Leave' },
-    { key: 'media',     svc: 'media-app',          name: 'Media',     desc: 'Photos and video',         label: 'Keep' },
-    { key: 'home',      svc: 'home-app',           name: 'Home',      desc: 'Floor plan and furniture', label: 'Plan' },
-    { key: 'almanac',       svc: 'almanac-app',        name: 'Almanac',       desc: 'Dates and facts',         label: 'Remember', wide: true }
+    { key: 'home',      svc: 'home-app',           name: 'Home',      desc: 'Floor plan and furniture', label: 'Plan',     span: 3 },
+    { key: 'media',     svc: 'media-app',          name: 'Media',     desc: 'Photos and video',         label: 'Keep',     span: 3 },
+    { key: 'almanac',       svc: 'almanac-app',        name: 'Almanac',       desc: 'Dates and facts',         label: 'Remember', span: 2 },
+    { key: 'transport', svc: 'transport-service',  name: 'Transport', desc: 'Departures from Heuvelstad',  label: 'Leave',    span: 2 },
+    { key: 'session',   svc: 'session-controller', name: 'Session',   desc: 'Claude sessions',          label: 'Drive',    span: 2 },
+    { key: 'coder',     svc: null,                 name: 'Coder',     desc: 'Dev workspace',            label: 'Build',    span: 3 },
+    { key: 'health',    svc: 'vps-health',         name: 'Health',    desc: 'Fleet status and deploys', label: 'Watch',    span: 3 }
   ];
 
   var tiles = document.getElementById('tiles');
@@ -262,7 +294,7 @@
 
   SERVICES.forEach(function (s) {
     var a = document.createElement('a');
-    a.className = 'tile' + (s.wide ? ' wide' : '');
+    a.className = 'tile s' + s.span;
     a.href = 'https://' + s.key + '.example.test';
     a.dataset.key = s.key;
     if (s.svc) a.dataset.svc = s.svc;
@@ -275,30 +307,29 @@
   });
 
   var count = document.createElement('button');
-  count.className = 'tile count';
+  count.className = 'tile count s6';
   count.type = 'button';
   count.style.setProperty('--c', 'var(--health)');
   count.innerHTML =
     '<span class="label"><span class="pip"></span>Fleet</span>' +
-    '<span class="num" id="count-num">—</span>' +
-    '<span class="sub" id="count-sub">checking…</span>';
+    '<span class="sub" id="count-sub">checking…</span>' +
+    '<span class="num" id="count-num">—</span>';
   tiles.appendChild(count);
 
   var num = document.getElementById('count-num');
   var sub = document.getElementById('count-sub');
 
-  // A hidden tile changes how many cells the grid has to fill, so the count
-  // stretches to two columns whenever it would otherwise leave a hole beside it.
+  // The 2/3/2 rhythm only divides with all seven present. Switch one off and the
+  // grid falls back to plain equal cells, with the count stretching to two
+  // columns whenever it would otherwise leave a hole beside it.
   function refit() {
     var visible = SERVICES.filter(function (s) {
       var t = tiles.querySelector('[data-key="' + s.key + '"]');
       return t && t.style.display !== 'none';
     }).length;
-    count.classList.toggle('span2', (visible + 1) % 2 !== 0);
-    // The three-column spans only work out to whole rows with all seven present.
-    if (visible !== SERVICES.length) {
-      tiles.querySelectorAll('.wide').forEach(function (t) { t.classList.remove('wide'); });
-    }
+    var plain = visible !== SERVICES.length;
+    tiles.classList.toggle('plain', plain);
+    count.classList.toggle('span2', plain && (visible + 1) % 2 !== 0);
   }
   refit();
 
