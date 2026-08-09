@@ -94,11 +94,12 @@
   .mark { font-size: clamp(26px, 5vw, 40px); font-weight: 800; letter-spacing: -.035em; margin: 0; }
   .tag { margin: 6px 0 0; font-size: clamp(13px, 2vw, 15px); font-weight: 300; color: var(--soft); }
 
-  /* Six columns so the rows can be uneven: two halves, then three thirds, then
-     two halves again. Sixths divide both ways, so the phone keeps the same
-     composition as the desktop rather than falling back to a plain grid. */
+  /* Six columns so the rows can be uneven: two thirds against one, then three
+     thirds, then one against two thirds — the wide tile changing sides across
+     the middle row. Sixths divide on a phone as well as a desktop, so the
+     composition survives instead of falling back to a plain grid. */
   .tiles { display: grid; gap: clamp(10px, 1.8vw, 14px); grid-template-columns: repeat(6, 1fr); }
-  .tile.s3 { grid-column: span 3; }
+  .tile.s4 { grid-column: span 4; }
   .tile.s2 { grid-column: span 2; }
   .tile.s6 { grid-column: span 6; }
   /* If a service is switched off the rhythm no longer divides, so the grid
@@ -212,18 +213,22 @@
     .count { display: flex; }
     /* Tiles this tall need type to match, or the name looks marooned at the
        bottom of an empty card. */
-    .tiles:not(.plain) .s3 .t-name { font-size: clamp(22px, 6.4vw, 30px); }
-    .tiles:not(.plain) .s3 .t-desc { font-size: 12.5px; }
+    .tiles:not(.plain) .s4 .t-name { font-size: clamp(22px, 6.4vw, 30px); }
+    .tiles:not(.plain) .s4 .t-desc { font-size: 12.5px; }
+    .tiles:not(.plain) .s2:not(.chip) .t-name { font-size: clamp(17px, 4.8vw, 23px); }
+    .tiles:not(.plain) .s2:not(.chip) .t-desc { font-size: 11px; }
   }
 
   /* A third of a phone's width is not a tile, it is a chip: the three-across
      row drops its description and tightens its type so the names still fit and
-     the row reads as one lighter band rather than three cramped tiles. */
+     the row reads as one lighter band rather than three cramped tiles. The
+     narrow partners in the outer rows keep their description — they are the
+     same width but tall enough to wrap it. */
   @media (max-width: 600px) {
     .tiles:not(.plain) .s2 { padding: 12px 11px; border-radius: 16px; }
-    .tiles:not(.plain) .s2 .t-desc { display: none; }
-    .tiles:not(.plain) .s2 .t-name { font-size: clamp(13px, 4.2vw, 20px); letter-spacing: -.04em; }
     .tiles:not(.plain) .s2 .label { font-size: 9px; letter-spacing: .14em; gap: 5px; }
+    .tiles:not(.plain) .chip .t-desc { display: none; }
+    .tiles:not(.plain) .chip .t-name { font-size: clamp(13px, 4.2vw, 20px); letter-spacing: -.04em; }
   }
 
   /* On a wide screen the tiles keep their size and the composition centres
@@ -278,15 +283,17 @@
 
   // svc is the deployer's id for the unit behind the tile. Coder has none: it is
   // the workspace this all runs in, not a service the fleet watches.
-  // Three rows: two halves, three thirds, two halves. span is in sixths.
+  // Three rows of six columns: 4+2, then 2+2+2, then 2+4 — the wide tile
+  // swapping sides across the middle row. chip marks the three-across row,
+  // which is too narrow for a description on a phone.
   var SERVICES = [
-    { key: 'home',      svc: 'home-app',           name: 'Home',      desc: 'Floor plan and furniture', label: 'Plan',     span: 3 },
-    { key: 'media',     svc: 'media-app',          name: 'Media',     desc: 'Photos and video',         label: 'Keep',     span: 3 },
-    { key: 'almanac',       svc: 'almanac-app',        name: 'Almanac',       desc: 'Dates and facts',         label: 'Remember', span: 2 },
-    { key: 'transport', svc: 'transport-service',  name: 'Transport', desc: 'Departures from Heuvelstad',  label: 'Leave',    span: 2 },
-    { key: 'session',   svc: 'session-controller', name: 'Session',   desc: 'Claude sessions',          label: 'Drive',    span: 2 },
-    { key: 'coder',     svc: null,                 name: 'Coder',     desc: 'Dev workspace',            label: 'Build',    span: 3 },
-    { key: 'health',    svc: 'vps-health',         name: 'Health',    desc: 'Fleet status and deploys', label: 'Watch',    span: 3 }
+    { key: 'home',      svc: 'home-app',           name: 'Home',      desc: 'Floor plan and furniture', label: 'Plan',     span: 4 },
+    { key: 'media',     svc: 'media-app',          name: 'Media',     desc: 'Photos and video',         label: 'Keep',     span: 2 },
+    { key: 'almanac',       svc: 'almanac-app',        name: 'Almanac',       desc: 'Dates and facts',         label: 'Remember', span: 2, chip: true },
+    { key: 'transport', svc: 'transport-service',  name: 'Transport', desc: 'Departures from Heuvelstad',  label: 'Leave',    span: 2, chip: true },
+    { key: 'session',   svc: 'session-controller', name: 'Session',   desc: 'Claude sessions',          label: 'Drive',    span: 2, chip: true },
+    { key: 'coder',     svc: null,                 name: 'Coder',     desc: 'Dev workspace',            label: 'Build',    span: 2 },
+    { key: 'health',    svc: 'vps-health',         name: 'Health',    desc: 'Fleet status and deploys', label: 'Watch',    span: 4 }
   ];
 
   var tiles = document.getElementById('tiles');
@@ -294,7 +301,7 @@
 
   SERVICES.forEach(function (s) {
     var a = document.createElement('a');
-    a.className = 'tile s' + s.span;
+    a.className = 'tile s' + s.span + (s.chip ? ' chip' : '');
     a.href = 'https://' + s.key + '.example.test';
     a.dataset.key = s.key;
     if (s.svc) a.dataset.svc = s.svc;
