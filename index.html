@@ -33,7 +33,7 @@
      Most of those visits happen on a phone, so the touch build is not the
      desktop one shrunk: it drops hover (which never fires), turns the resting
      light up to compensate, presses under the thumb, gives up backdrop blur to
-     save the battery, and lets the seven tiles fill the screen on their own.
+     save the battery, and lets the eight tiles fill the screen on their own.
      Every such departure is marked "Touch:" below. */
   :root {
     --night: #120E1A;
@@ -41,6 +41,7 @@
     --soft:  #A79FBC;
     --coder: #7C5CFF; --session: #FF4D9D; --health: #12B5A5;
     --transport: #2E9BFF; --media: #FFA426; --home: #55C157; --almanac: #FF5A3C;
+    --orders: #C08A45;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -63,19 +64,20 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* The light field. Seven sources, one per service, in their own colours and
-     roughly under their own tile — so the glow behind the glass belongs to the
-     thing sitting on it. */
+  /* The light field. One source per service, in its own colour and roughly under
+     its own tile — so the glow behind the glass belongs to the thing sitting on
+     it. */
   .field {
     position: fixed; inset: -25%; z-index: 0; pointer-events: none;
     background:
-      radial-gradient(28% 32% at 24% 22%, color-mix(in srgb, var(--home) 46%, transparent) 0%, transparent 70%),
-      radial-gradient(28% 32% at 76% 20%, color-mix(in srgb, var(--media) 46%, transparent) 0%, transparent 70%),
+      radial-gradient(28% 32% at 24% 20%, color-mix(in srgb, var(--home) 46%, transparent) 0%, transparent 70%),
+      radial-gradient(28% 32% at 76% 18%, color-mix(in srgb, var(--media) 46%, transparent) 0%, transparent 70%),
       radial-gradient(22% 26% at 16% 52%, color-mix(in srgb, var(--almanac) 42%, transparent) 0%, transparent 70%),
       radial-gradient(22% 26% at 50% 50%, color-mix(in srgb, var(--transport) 40%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 84% 52%, color-mix(in srgb, var(--session) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(28% 32% at 24% 82%, color-mix(in srgb, var(--coder) 50%, transparent) 0%, transparent 70%),
-      radial-gradient(28% 32% at 76% 84%, color-mix(in srgb, var(--health) 44%, transparent) 0%, transparent 70%);
+      radial-gradient(22% 26% at 84% 52%, color-mix(in srgb, var(--orders) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 16% 82%, color-mix(in srgb, var(--coder) 50%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 50% 84%, color-mix(in srgb, var(--session) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 84% 82%, color-mix(in srgb, var(--health) 44%, transparent) 0%, transparent 70%);
     filter: blur(46px) saturate(125%);
     opacity: .5;
     will-change: transform;
@@ -94,10 +96,12 @@
   .mark { font-size: clamp(26px, 5vw, 40px); font-weight: 800; letter-spacing: -.035em; margin: 0; }
   .tag { margin: 6px 0 0; font-size: clamp(13px, 2vw, 15px); font-weight: 300; color: var(--soft); }
 
-  /* Six columns so the rows can be uneven: two thirds against one, then three
-     thirds, then one against two thirds — the wide tile changing sides across
-     the middle row. Sixths divide on a phone as well as a desktop, so the
-     composition survives instead of falling back to a plain grid. */
+  /* Six columns so the rows can be uneven: two thirds against one, then two rows
+     of three thirds. Eight tiles fill eighteen sixths exactly one way — a single
+     wide tile and seven narrow — so Home anchors the top and the rest fall into
+     two bands beneath it: the things you check, then the machinery. Sixths divide
+     on a phone as well as a desktop, so the composition survives instead of
+     falling back to a plain grid. */
   .tiles { display: grid; gap: clamp(10px, 1.8vw, 14px); grid-template-columns: repeat(6, 1fr); }
   .tile.s4 { grid-column: span 4; }
   .tile.s2 { grid-column: span 2; }
@@ -148,7 +152,7 @@
        Otherwise a phone only ever sees the dimmest version of the design. */
     .tile::before { opacity: .3; }
     .tile { background: rgba(255,255,255,.055); border-color: rgba(255,255,255,.13); }
-    /* Touch: seven backdrop-filtered layers stacked over an animating backdrop
+    /* Touch: eight backdrop-filtered layers stacked over an animating backdrop
        is the one genuinely expensive thing on this page — it re-composites the
        blur every frame and shows up as jank and battery on a phone. The field
        behind is already soft, so opaque glass costs almost nothing visually. */
@@ -182,14 +186,14 @@
      Last in the sheet on purpose: every rule here overrides a base declaration
      of equal specificity above, so it has to come after them to win. */
 
-  /* Touch: a phone is tall and holds seven tiles, so left alone the grid ends a
+  /* Touch: a phone is tall and holds eight tiles, so left alone the grid ends a
      third of the way up the screen with the footer stranded in the middle of
      it. The rows take the height instead — and unevenly, in the same ratio the
-     row widths use, so the two-across rows carry the weight and the three
-     thirds read as a lighter band between them. */
+     row widths use, so the row carrying the wide tile takes the weight and the
+     two bands of thirds read lighter beneath it. */
   @media (max-width: 759px) and (min-height: 561px) {
     .wrap { flex: 1; display: flex; flex-direction: column; }
-    .tiles { flex: 1; grid-template-rows: 1fr .66fr 1fr; }
+    .tiles { flex: 1; grid-template-rows: 1.15fr .8fr .8fr; }
     .tiles.plain { grid-template-rows: none; grid-auto-rows: 1fr; }
     /* Tiles this tall need type to match, or the name looks marooned at the
        bottom of an empty card. */
@@ -246,7 +250,7 @@
 <div class="wrap">
   <header>
     <h1 class="mark">osmosis</h1>
-    <p class="tag">Seven things I keep running.</p>
+    <p class="tag">Eight things I keep running.</p>
   </header>
   <div class="tiles" id="tiles"></div>
 </div>
@@ -263,17 +267,18 @@
 
   // svc is the deployer's id for the unit behind the tile. Coder has none: it is
   // the workspace this all runs in, not a service the fleet watches.
-  // Three rows of six columns: 4+2, then 2+2+2, then 2+4 — the wide tile
-  // swapping sides across the middle row. chip marks the three-across row,
-  // which is too narrow for a description on a phone.
+  // Three rows of six columns: 4+2, then 2+2+2 twice. The middle band is the
+  // things you look at, the bottom band is the machinery that runs them. chip
+  // marks a three-across tile, too narrow for a description on a phone.
   var SERVICES = [
     { key: 'home',      svc: 'home-app',           name: 'Home',      desc: 'Floor plan and furniture', label: 'Live',     span: 4 },
     { key: 'media',     svc: 'media-app',          name: 'Media',     desc: 'Photos and video',         label: 'Keep',     span: 2 },
     { key: 'almanac',       svc: 'almanac-app',        name: 'Almanac',       desc: 'Dates and facts',         label: 'Remember', span: 2, chip: true },
     { key: 'transport', svc: 'transport-service',  name: 'Transport', desc: 'Departures from Heuvelstad',  label: 'Commute',  span: 2, chip: true },
+    { key: 'orders',    svc: 'orders-app',         name: 'Orders',    desc: 'What is on its way',       label: 'Track',    span: 2, chip: true },
+    { key: 'coder',     svc: null,                 name: 'Coder',     desc: 'Dev workspace',            label: 'Build',    span: 2, chip: true },
     { key: 'session',   svc: 'session-controller', name: 'Session',   desc: 'Claude sessions',          label: 'Control',  span: 2, chip: true },
-    { key: 'coder',     svc: null,                 name: 'Coder',     desc: 'Dev workspace',            label: 'Build',    span: 2 },
-    { key: 'health',    svc: 'vps-health',         name: 'Health',    desc: 'Fleet status and deploys', label: 'Monitor',  span: 4 }
+    { key: 'health',    svc: 'vps-health',         name: 'Health',    desc: 'Fleet status and deploys', label: 'Monitor',  span: 2, chip: true }
   ];
 
   var tiles = document.getElementById('tiles');
@@ -293,8 +298,8 @@
     tiles.appendChild(a);
   });
 
-  // The 4+2 / 2+2+2 / 2+4 rhythm only divides with all seven present. Switch one
-  // off and the grid falls back to plain equal cells.
+  // The 4+2 / 2+2+2 / 2+2+2 rhythm only divides with every tile present. Switch
+  // one off and the grid falls back to plain equal cells.
   function refit() {
     var visible = SERVICES.filter(function (s) {
       var t = tiles.querySelector('[data-key="' + s.key + '"]');
