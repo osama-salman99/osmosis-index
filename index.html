@@ -33,7 +33,7 @@
      Most of those visits happen on a phone, so the touch build is not the
      desktop one shrunk: it drops hover (which never fires), turns the resting
      light up to compensate, presses under the thumb, gives up backdrop blur to
-     save the battery, and lets the nine tiles fill the screen on their own.
+     save the battery, and lets the ten tiles fill the screen on their own.
      Every such departure is marked "Touch:" below. */
   :root {
     --night: #120E1A;
@@ -41,7 +41,7 @@
     --soft:  #A79FBC;
     --coder: #7C5CFF; --session: #FF4D9D; --health: #12B5A5;
     --transport: #2E9BFF; --media: #FFA426; --home: #55C157; --almanac: #FF5A3C;
-    --orders: #C08A45; --sorter: #F2CE3D;
+    --orders: #C08A45; --sorter: #F2CE3D; --milestones: #C462FF;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -78,7 +78,8 @@
       radial-gradient(22% 26% at 84% 52%, color-mix(in srgb, var(--session) 44%, transparent) 0%, transparent 70%),
       radial-gradient(22% 26% at 16% 82%, color-mix(in srgb, var(--coder) 50%, transparent) 0%, transparent 70%),
       radial-gradient(22% 26% at 50% 84%, color-mix(in srgb, var(--orders) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 84% 82%, color-mix(in srgb, var(--health) 44%, transparent) 0%, transparent 70%);
+      radial-gradient(22% 26% at 84% 82%, color-mix(in srgb, var(--health) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(40% 18% at 50% 88%, color-mix(in srgb, var(--milestones) 44%, transparent) 0%, transparent 70%);
     filter: blur(46px) saturate(125%);
     opacity: .5;
     will-change: transform;
@@ -97,12 +98,14 @@
   .mark { font-size: clamp(26px, 5vw, 40px); font-weight: 800; letter-spacing: -.035em; margin: 0; }
   .tag { margin: 6px 0 0; font-size: clamp(13px, 2vw, 15px); font-weight: 300; color: var(--soft); }
 
-  /* Six columns, so a row can be two thirds against one or three thirds. Nine
-     tiles fill eighteen sixths only as nine thirds, so the page is three even
-     rows, in the chosen order (2026-10-10). The s4 wide tile stays available for when the count changes
-     again. Sixths divide on a phone as well as a desktop, so the composition
+  /* Six columns, so a row can be two thirds against one or three thirds. The
+     first nine tiles are three rows of thirds, in the chosen order
+     (2026-10-10); Milestones, the tenth, sits under them as one wide row of its
+     own. The s4 wide tile stays available for when
+     the count changes again. Sixths divide on a phone as well as a desktop, so the composition
      survives instead of falling back to a plain grid. */
   .tiles { display: grid; gap: clamp(10px, 1.8vw, 14px); grid-template-columns: repeat(6, 1fr); }
+  .tile.s6 { grid-column: span 6; }
   .tile.s4 { grid-column: span 4; }
   .tile.s2 { grid-column: span 2; }
   /* If a service is switched off the rhythm no longer divides, so the grid
@@ -152,7 +155,7 @@
        Otherwise a phone only ever sees the dimmest version of the design. */
     .tile::before { opacity: .3; }
     .tile { background: rgba(255,255,255,.055); border-color: rgba(255,255,255,.13); }
-    /* Touch: nine backdrop-filtered layers stacked over an animating backdrop
+    /* Touch: ten backdrop-filtered layers stacked over an animating backdrop
        is the one genuinely expensive thing on this page — it re-composites the
        blur every frame and shows up as jank and battery on a phone. The field
        behind is already soft, so opaque glass costs almost nothing visually. */
@@ -186,18 +189,18 @@
      Last in the sheet on purpose: every rule here overrides a base declaration
      of equal specificity above, so it has to come after them to win. */
 
-  /* Touch: a phone is tall and holds nine tiles, so left alone the grid ends a
+  /* Touch: a phone is tall and holds ten tiles, so left alone the grid ends a
      third of the way up the screen with the footer stranded in the middle of
-     it. The rows take the height instead, evenly, since the three bands are all
-     the same shape. */
+     it. The rows take the height instead: the three bands evenly, the wide row
+     beneath them a little lighter, since it holds one tile rather than three. */
   @media (max-width: 759px) and (min-height: 561px) {
     .wrap { flex: 1; display: flex; flex-direction: column; }
-    .tiles { flex: 1; grid-template-rows: 1fr 1fr 1fr; }
+    .tiles { flex: 1; grid-template-rows: 1fr 1fr 1fr .8fr; }
     .tiles.plain { grid-template-rows: none; grid-auto-rows: 1fr; }
     /* Tiles this tall need type to match, or the name looks marooned at the
        bottom of an empty card. */
-    .tiles:not(.plain) .s4 .t-name { font-size: clamp(22px, 6.4vw, 30px); }
-    .tiles:not(.plain) .s4 .t-desc { font-size: 12.5px; }
+    .tiles:not(.plain) :is(.s4, .s6) .t-name { font-size: clamp(22px, 6.4vw, 30px); }
+    .tiles:not(.plain) :is(.s4, .s6) .t-desc { font-size: 12.5px; }
     .tiles:not(.plain) .s2:not(.chip) .t-name { font-size: clamp(17px, 4.8vw, 23px); }
     .tiles:not(.plain) .s2:not(.chip) .t-desc { font-size: 11px; }
   }
@@ -249,7 +252,7 @@
 <div class="wrap">
   <header>
     <h1 class="mark">osmosis</h1>
-    <p class="tag">Nine things I keep running.</p>
+    <p class="tag">Ten things I keep running.</p>
   </header>
   <div class="tiles" id="tiles"></div>
 </div>
@@ -267,8 +270,9 @@
   // svc is the deployer's id for the unit behind the tile. Coder has none: it is
   // the workspace this all runs in, not a service the fleet watches.
   // Three rows of six columns, 2+2+2 each, in the chosen order
-  // (2026-10-10). The glows in .field follow the same slots. chip marks a three-across tile,
-  // too narrow for a description on a phone.
+  // (2026-10-10), then Milestones as one wide row (2026-10-13). The glows in
+  // .field follow the same slots. chip marks a three-across tile, too narrow
+  // for a description on a phone.
   var SERVICES = [
     { key: 'home',      svc: 'home-app',           name: 'Home',      desc: 'Floor plan and furniture', label: 'Live',     span: 2, chip: true },
     { key: 'almanac',       svc: 'almanac-app',        name: 'Almanac',       desc: 'Dates and facts',         label: 'Remember', span: 2, chip: true },
@@ -278,7 +282,8 @@
     { key: 'session',   svc: 'session-controller', name: 'Session',   desc: 'Claude sessions',          label: 'Control',  span: 2, chip: true },
     { key: 'coder',     svc: null,                 name: 'Coder',     desc: 'Dev workspace',            label: 'Build',    span: 2, chip: true },
     { key: 'orders',    svc: 'orders-app',         name: 'Orders',    desc: 'What is on its way',       label: 'Track',    span: 2, chip: true },
-    { key: 'health',    svc: 'vps-health',         name: 'Health',    desc: 'Fleet status and deploys', label: 'Monitor',  span: 2, chip: true }
+    { key: 'health',    svc: 'vps-health',         name: 'Health',    desc: 'Fleet status and deploys', label: 'Monitor',  span: 2, chip: true },
+    { key: 'milestones', svc: 'milestones',        name: 'Milestones', desc: 'The big things ahead',    label: 'Plan',     span: 6 }
   ];
 
   var tiles = document.getElementById('tiles');
@@ -298,7 +303,7 @@
     tiles.appendChild(a);
   });
 
-  // The three-band rhythm only divides with every tile present. Switch
+  // The bands' rhythm only divides with every tile present. Switch
   // one off and the grid falls back to plain equal cells.
   function refit() {
     var visible = SERVICES.filter(function (s) {
