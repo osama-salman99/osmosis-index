@@ -12,8 +12,9 @@
 <!-- Add to Home Screen: this is a launcher, so on a phone it should open like
      one — no browser chrome, dark from the first frame, matching status bar. -->
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#120E1A">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#F5F1FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#120E1A" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="osmosis">
@@ -42,6 +43,32 @@
     --coder: #7C5CFF; --session: #FF4D9D; --health: #12B5A5;
     --transport: #2E9BFF; --media: #FFA426; --home: #55C157; --almanac: #FF5A3C;
     --orders: #C08A45; --sorter: #F2CE3D; --milestones: #C462FF;
+    /* Glass and the lines and faint fills on it: white light on the night, ink
+       on the morning, so one stylesheet serves both. */
+    --lift: 255,255,255;
+    --glass: rgba(255,255,255,.045);
+    --glass-hi: rgba(255,255,255,.075);
+    --glass-touch: rgba(28,22,40,.42);
+    --glass-touch-hi: rgba(38,30,54,.52);
+    --field-opacity: .5;
+    --glow: 1;   /* how strongly each tile's own light shows through its glass */
+    color-scheme: light dark;
+  }
+  /* When the phone is set to light, the same room by day: a pale lilac floor,
+     white glass, ink for text and lines, and every service's light, quieter. */
+  @media (prefers-color-scheme: light) {
+    :root {
+      --night: #F5F1FA;
+      --text:  #1E1729;
+      --soft:  #625A73;
+      --lift: 50,25,80;
+      --glass: rgba(255,255,255,.36);
+      --glass-hi: rgba(255,255,255,.55);
+      --glass-touch: rgba(255,255,255,.42);
+      --glass-touch-hi: rgba(255,255,255,.6);
+      --field-opacity: .55;
+      --glow: 2;
+    }
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -81,7 +108,7 @@
       radial-gradient(22% 26% at 84% 82%, color-mix(in srgb, var(--health) 44%, transparent) 0%, transparent 70%),
       radial-gradient(40% 18% at 50% 88%, color-mix(in srgb, var(--milestones) 44%, transparent) 0%, transparent 70%);
     filter: blur(46px) saturate(125%);
-    opacity: .5;
+    opacity: var(--field-opacity);
     will-change: transform;
     animation: drift 48s ease-in-out infinite alternate;
   }
@@ -120,8 +147,8 @@
     min-height: clamp(112px, 17vw, 150px);
     padding: clamp(14px, 2.4vw, 20px);
     border-radius: 20px; text-decoration: none; color: inherit;
-    background: rgba(255,255,255,.045);
-    border: 1px solid rgba(255,255,255,.10);
+    background: var(--glass);
+    border: 1px solid rgba(var(--lift),.10);
     -webkit-backdrop-filter: blur(18px) saturate(160%);
     backdrop-filter: blur(18px) saturate(160%);
     touch-action: manipulation;
@@ -131,55 +158,55 @@
   .tile::before {
     content: ''; position: absolute; z-index: -1; inset: -40%;
     background: radial-gradient(50% 50% at 30% 110%, var(--c) 0%, transparent 68%);
-    opacity: .18; transition: opacity 320ms ease;
+    opacity: calc(.18 * var(--glow)); transition: opacity 320ms ease;
   }
   .tile:focus-visible {
     border-color: color-mix(in srgb, var(--c) 60%, transparent);
-    background: rgba(255,255,255,.075);
+    background: var(--glass-hi);
     transform: translateY(-2px);
     outline: none;
   }
   @media (hover: hover) and (pointer: fine) {
       .tile:hover {
         border-color: color-mix(in srgb, var(--c) 60%, transparent);
-        background: rgba(255,255,255,.075);
+        background: var(--glass-hi);
         transform: translateY(-2px);
         outline: none;
       }
   }
   .tile:active {
     border-color: color-mix(in srgb, var(--c) 60%, transparent);
-    background: rgba(255,255,255,.075);
+    background: var(--glass-hi);
     transform: translateY(-2px);
     outline: none;
       transition-duration: 60ms;
   }
-  .tile:focus-visible::before { opacity: .55; }
+  .tile:focus-visible::before { opacity: calc(.55 * var(--glow)); }
   @media (hover: hover) and (pointer: fine) {
-      .tile:hover::before { opacity: .55; }
+      .tile:hover::before { opacity: calc(.55 * var(--glow)); }
   }
 
   /* Touch: a finger has no hover, so the press has to carry all the feedback —
      the tile sinks and its light comes up under the thumb. */
-  .tile:active::before { opacity: .55; transition-duration: 60ms; }
+  .tile:active::before { opacity: calc(.55 * var(--glow)); transition-duration: 60ms; }
   .tile:active {
     transform: scale(.982);
     border-color: color-mix(in srgb, var(--c) 60%, transparent);
     transition-duration: 90ms;
   }
-  .tile:active::before { opacity: .6; transition-duration: 90ms; }
+  .tile:active::before { opacity: calc(.6 * var(--glow)); transition-duration: 90ms; }
 
   @media (hover: none) {
     /* Touch: with no hover state to reveal them, the lights sit higher at rest.
        Otherwise a phone only ever sees the dimmest version of the design. */
-    .tile::before { opacity: .3; }
-    .tile { background: rgba(255,255,255,.055); border-color: rgba(255,255,255,.13); }
+    .tile::before { opacity: calc(.3 * var(--glow)); }
+    .tile { background: var(--glass); border-color: rgba(var(--lift),.13); }
     /* Touch: ten backdrop-filtered layers stacked over an animating backdrop
        is the one genuinely expensive thing on this page — it re-composites the
        blur every frame and shows up as jank and battery on a phone. The field
        behind is already soft, so opaque glass costs almost nothing visually. */
-    .tile { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(28,22,40,.42); }
-    .tile:active { background: rgba(38,30,54,.52); }
+    .tile { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-touch); }
+    .tile:active { background: var(--glass-touch-hi); }
   }
 
   .label {
@@ -187,7 +214,7 @@
     color: var(--soft); margin-bottom: auto;
     display: flex; align-items: center; gap: 7px;
   }
-  .pip { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.25); flex: none; }
+  .pip { width: 6px; height: 6px; border-radius: 50%; background: rgba(var(--lift),.25); flex: none; }
   /* Coder isn't a service the fleet watches, so its lamp sits unlit in its own
      colour — not watched, rather than not answering. */
   .tile:not(.up):not(.down) .pip { background: color-mix(in srgb, var(--c) 45%, transparent); }
@@ -412,8 +439,8 @@
      the latest build, red if a newer build is published (stale cache). Fetches
      version.json with a cache-buster so the CDN edge cache can't mask a deploy. -->
 <style>#osmosis-ver{position:fixed;left:0;bottom:0;z-index:2147483000;padding:2px 5px;border-top-right-radius:4px;background:#fff;border-top:1px solid rgba(0,0,0,.12);border-right:1px solid rgba(0,0,0,.12);box-shadow:0 -1px 3px rgba(0,0,0,.06);font:600 10px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em;color:#1a7f37;user-select:none;pointer-events:none}#osmosis-ver.stale{color:#d1242f}@media (prefers-color-scheme:dark){#osmosis-ver{background:#0F172A;border-top-color:rgba(255,255,255,.14);border-right-color:rgba(255,255,255,.14);color:#3FB950}#osmosis-ver.stale{color:#F87171}}</style>
-<!-- This page is dark whatever the OS says, so the badge has to be too — the
-     shared block above only goes dark under prefers-color-scheme. -->
+<!-- The badge stays dark in both modes, like every other example.test page's;
+     the shared block above would turn it white on a light phone. -->
 <style>#osmosis-ver{background:#1A1426;border-top-color:rgba(255,255,255,.14);border-right-color:rgba(255,255,255,.14);color:#3FB950;box-shadow:none;margin-bottom:env(safe-area-inset-bottom)}#osmosis-ver.stale{color:#F87171}@media (display-mode:standalone){#osmosis-ver{padding:4px 8px 16px 24px;margin-bottom:0;border-bottom-left-radius:24px}}</style>
 <div id="osmosis-ver">__OSMOSIS_VERSION__</div>
 <script>
