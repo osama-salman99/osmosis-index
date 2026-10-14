@@ -222,7 +222,7 @@
   .tile.down .pip { background: #FF5A3C; box-shadow: 0 0 8px #FF5A3C; }
 
   .t-name { font-size: clamp(19px, 3vw, 26px); font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
-  .t-desc { font-size: clamp(11.5px, 1.6vw, 13px); font-weight: 300; color: var(--soft); margin-top: 2px; }
+  .t-desc { font-size: clamp(11.5px, 1.6vw, 13px); font-weight: 300; color: var(--soft); margin-top: 8px; line-height: 1.3; }
 
   footer {
     position: relative; z-index: 1; max-width: 940px; width: 100%;
@@ -325,15 +325,15 @@
   // for a description on a phone.
   var SERVICES = [
     { key: 'home',      svc: 'home-app',           name: 'Home',      desc: 'Floor plan and furniture', label: 'Live',     span: 2, chip: true },
-    { key: 'almanac',       svc: 'almanac-app',        name: 'Almanac',       desc: 'Dates and facts',         label: 'Remember', span: 2, chip: true },
+    { key: 'almanac',       svc: 'almanac-app',        name: 'Almanac',       desc: 'Dates and facts', label: 'Remember', span: 2, chip: true },
     { key: 'media',     svc: 'media-app',          name: 'Media',     desc: 'Photos and video',         label: 'Keep',     span: 2, chip: true },
-    { key: 'sorter',    svc: 'mail-sorter',        name: 'Mail',      desc: 'Labels new Gmail senders', label: 'Sort',     span: 2, chip: true },
-    { key: 'transport', svc: 'transport-service',  name: 'Transport', desc: 'Departures from Heuvelstad',  label: 'Commute',  span: 2, chip: true },
-    { key: 'session',   svc: 'session-controller', name: 'Session',   desc: 'Claude sessions',          label: 'Control',  span: 2, chip: true },
+    { key: 'sorter',    svc: 'mail-sorter',        name: 'Mail',      desc: 'Sorts Gmail into labels',  label: 'Sort',     span: 2, chip: true },
+    { key: 'transport', svc: 'transport-service',  name: 'Transport', desc: 'Trams and buses from Dorp',label: 'Commute',  span: 2, chip: true },
+    { key: 'session',   svc: 'session-controller', name: 'Session',   desc: 'Start and resume Claude',  label: 'Control',  span: 2, chip: true },
     { key: 'coder',     svc: null,                 name: 'Coder',     desc: 'Dev workspace',            label: 'Build',    span: 2, chip: true },
-    { key: 'orders',    svc: 'orders-app',         name: 'Orders',    desc: 'What is on its way',       label: 'Track',    span: 2, chip: true },
+    { key: 'orders',    svc: 'orders-app',         name: 'Orders',    desc: 'Parcels on their way',     label: 'Track',    span: 2, chip: true },
     { key: 'health',    svc: 'vps-health',         name: 'Health',    desc: 'Fleet status and deploys', label: 'Monitor',  span: 2, chip: true },
-    { key: 'milestones', svc: 'milestones',        name: 'Milestones', desc: 'The big things ahead',    label: 'Plan',     span: 6 }
+    { key: 'milestones', svc: 'milestones',        name: 'Milestones', desc: 'Big to-dos, step by step', label: 'Plan',     span: 6 }
   ];
 
   var tiles = document.getElementById('tiles');
