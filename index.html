@@ -34,14 +34,14 @@
      Most of those visits happen on a phone, so the touch build is not the
      desktop one shrunk: it drops hover (which never fires), turns the resting
      light up to compensate, presses under the thumb, gives up backdrop blur to
-     save the battery, and lets the eleven tiles fill the screen on their own.
+     save the battery, and lets the tiles fill the screen on their own.
      Every such departure is marked "Touch:" below. */
   :root {
     --night: #120E1A;
     --text:  #F1EDF7;
     --soft:  #A79FBC;
     --coder: #7C5CFF; --session: #FF4D9D; --health: #12B5A5;
-    --transport: #2E9BFF; --media: #FFA426; --home: #55C157; --almanac: #FF5A3C;
+    --transport: #2E9BFF; --media: #FFA426; --home: #55C157;
     --orders: #C08A45; --sorter: #F2CE3D; --milestones: #C462FF; --cart: #A8E02A;
     /* Glass and the lines and faint fills on it: white light on the night, ink
        on the morning, so one stylesheet serves both. */
@@ -97,15 +97,14 @@
   .field {
     position: fixed; inset: -25%; z-index: 0; pointer-events: none;
     background:
-      radial-gradient(22% 26% at 16% 20%, color-mix(in srgb, var(--home) 46%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 50% 18%, color-mix(in srgb, var(--almanac) 42%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 84% 20%, color-mix(in srgb, var(--media) 46%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 16% 52%, color-mix(in srgb, var(--sorter) 36%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 50% 50%, color-mix(in srgb, var(--transport) 40%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 84% 52%, color-mix(in srgb, var(--session) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 16% 82%, color-mix(in srgb, var(--coder) 50%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 50% 84%, color-mix(in srgb, var(--orders) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 84% 82%, color-mix(in srgb, var(--health) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 16% 18%, color-mix(in srgb, var(--home) 46%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 50% 16%, color-mix(in srgb, var(--media) 46%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 84% 18%, color-mix(in srgb, var(--sorter) 36%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 16% 44%, color-mix(in srgb, var(--transport) 40%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 50% 42%, color-mix(in srgb, var(--session) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 84% 44%, color-mix(in srgb, var(--coder) 50%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 20% at 30% 66%, color-mix(in srgb, var(--orders) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 20% at 70% 66%, color-mix(in srgb, var(--health) 44%, transparent) 0%, transparent 70%),
       radial-gradient(26% 18% at 30% 88%, color-mix(in srgb, var(--milestones) 44%, transparent) 0%, transparent 70%),
       radial-gradient(26% 18% at 70% 88%, color-mix(in srgb, var(--cart) 38%, transparent) 0%, transparent 70%);
     filter: blur(46px) saturate(125%);
@@ -124,13 +123,12 @@
 
   header { margin-bottom: clamp(22px, 4vw, 40px); }
   .mark { font-size: clamp(26px, 5vw, 40px); font-weight: 800; letter-spacing: -.035em; margin: 0; }
-  .tag { margin: 6px 0 0; font-size: clamp(13px, 2vw, 15px); font-weight: 300; color: var(--soft); }
 
-  /* Six columns, so a row can be two thirds against one or three thirds. The
-     first nine tiles are three rows of thirds, in the chosen order
-     (2026-10-10); Milestones and Cart, the tenth and eleventh, share a fourth row
-     as halves (Milestones alone until Cart arrived, 2026-10-15). The s4 wide tile stays available for when
-     the count changes again. Sixths divide on a phone as well as a desktop, so the composition
+  /* Six columns, so a row can be thirds or halves. In the chosen order
+     (2026-10-10): two rows of thirds, then Orders and Health as halves, then
+     Milestones and Cart as halves (Cart 2026-10-15; Almanac retired 2026-10-16, which
+     turned the third row of thirds into halves). The s4 wide tile stays available
+     for when the count changes again. Sixths divide on a phone as well as a desktop, so the composition
      survives instead of falling back to a plain grid. */
   .tiles { display: grid; gap: clamp(10px, 1.8vw, 14px); grid-template-columns: repeat(6, 1fr); }
   .tile.s6 { grid-column: span 6; }
@@ -203,7 +201,7 @@
        Otherwise a phone only ever sees the dimmest version of the design. */
     .tile::before { opacity: calc(.3 * var(--glow)); }
     .tile { background: var(--glass); border-color: rgba(var(--lift),.13); }
-    /* Touch: eleven backdrop-filtered layers stacked over an animating backdrop
+    /* Touch: ten backdrop-filtered layers stacked over an animating backdrop
        is the one genuinely expensive thing on this page — it re-composites the
        blur every frame and shows up as jank and battery on a phone. The field
        behind is already soft, so opaque glass costs almost nothing visually. */
@@ -237,13 +235,12 @@
      Last in the sheet on purpose: every rule here overrides a base declaration
      of equal specificity above, so it has to come after them to win. */
 
-  /* Touch: a phone is tall and holds eleven tiles, so left alone the grid ends a
+  /* Touch: a phone is tall and holds ten tiles, so left alone the grid ends a
      third of the way up the screen with the footer stranded in the middle of
-     it. The rows take the height instead: the three bands evenly, the wide row
-     beneath them a little lighter, since it holds one tile rather than three. */
+     it. The four rows take the height instead, evenly. */
   @media (max-width: 759px) and (min-height: 561px) {
     .wrap { flex: 1; display: flex; flex-direction: column; }
-    .tiles { flex: 1; grid-template-rows: 1fr 1fr 1fr .8fr; }
+    .tiles { flex: 1; grid-template-rows: repeat(4, 1fr); }
     .tiles.plain { grid-template-rows: none; grid-auto-rows: 1fr; }
     /* Tiles this tall need type to match, or the name looks marooned at the
        bottom of an empty card. */
@@ -279,7 +276,6 @@
     body { padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
     .tile { min-height: 64px; padding: 10px 12px; border-radius: 14px; }
     .mark { font-size: 24px; }
-    .tag { font-size: 12px; }
     .t-name { font-size: 16px; }
     .t-desc { font-size: 10.5px; }
     header { margin-bottom: 12px; }
@@ -304,7 +300,6 @@
 <div class="wrap">
   <header>
     <h1 class="mark">osmosis</h1>
-    <p class="tag">Eleven things I keep running.</p>
   </header>
   <div class="tiles" id="tiles"></div>
 </div>
@@ -321,20 +316,19 @@
 
   // svc is the deployer's id for the unit behind the tile. Coder has none: it is
   // the workspace this all runs in, not a service the fleet watches.
-  // Three rows of six columns, 2+2+2 each, in the chosen order
-  // (2026-10-10), then Milestones and Cart as two halves (2026-10-15). The glows in
+  // Six columns: two rows of thirds in the chosen order (2026-10-10),
+  // then Orders and Health, then Milestones and Cart, as halves. The glows in
   // .field follow the same slots. chip marks a three-across tile, too narrow
   // for a description on a phone.
   var SERVICES = [
     { key: 'home',      svc: 'home-app',           name: 'Home',      desc: 'Floor plan and furniture', label: 'Live',     span: 2, chip: true },
-    { key: 'almanac',       svc: 'almanac-app',        name: 'Almanac',       desc: 'Dates and facts', label: 'Remember', span: 2, chip: true },
     { key: 'media',     svc: 'media-app',          name: 'Media',     desc: 'Photos and video',         label: 'Keep',     span: 2, chip: true },
     { key: 'sorter',    svc: 'mail-sorter',        name: 'Mail',      desc: 'Sorts Gmail into labels',  label: 'Sort',     span: 2, chip: true },
     { key: 'transport', svc: 'transport-service',  name: 'Transport', desc: 'Trams and buses from Dorp',label: 'Commute',  span: 2, chip: true },
     { key: 'session',   svc: 'session-controller', name: 'Session',   desc: 'Start and resume Claude',  label: 'Control',  span: 2, chip: true },
     { key: 'coder',     svc: null,                 name: 'Coder',     desc: 'Dev workspace',            label: 'Build',    span: 2, chip: true },
-    { key: 'orders',    svc: 'orders-app',         name: 'Orders',    desc: 'Parcels on their way',     label: 'Track',    span: 2, chip: true },
-    { key: 'health',    svc: 'vps-health',         name: 'Health',    desc: 'Fleet status and deploys', label: 'Monitor',  span: 2, chip: true },
+    { key: 'orders',    svc: 'orders-app',         name: 'Orders',    desc: 'Parcels on their way',     label: 'Track',    span: 3 },
+    { key: 'health',    svc: 'vps-health',         name: 'Health',    desc: 'Fleet status and deploys', label: 'Monitor',  span: 3 },
     { key: 'milestones', svc: 'milestones',        name: 'Milestones', desc: 'Big to-dos, step by step', label: 'Plan',     span: 3 },
     { key: 'cart',      svc: 'cart',               name: 'Cart',      desc: 'Things to buy',            label: 'Shop',     span: 3 }
   ];
