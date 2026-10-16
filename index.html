@@ -227,7 +227,7 @@
   footer {
     position: relative; z-index: 1; max-width: 940px; width: 100%;
     margin: clamp(22px, 4vw, 36px) auto 0;
-    display: flex; justify-content: space-between; gap: 12px;
+    display: flex; justify-content: flex-end; gap: 12px;
     font-size: 12px; font-weight: 300; color: var(--soft);
   }
 
@@ -305,7 +305,6 @@
 </div>
 
 <footer>
-  <span id="state">Checking…</span>
   <span>One VPS</span>
 </footer>
 
@@ -334,7 +333,6 @@
   ];
 
   var tiles = document.getElementById('tiles');
-  var state = document.getElementById('state');
 
   SERVICES.forEach(function (s) {
     var a = document.createElement('a');
@@ -369,26 +367,16 @@
   function paint(d) {
     if (!d || !d.services) return;
     var svcs = enabled ? d.services.filter(function (s) { return enabled[s.id]; }) : d.services;
-    var up = {}, total = 0, live = 0;
+    var up = {};
     svcs.forEach(function (s) { up[s.id] = s.up; });
 
     SERVICES.forEach(function (s) {
       if (!s.svc || !(s.svc in up)) return;
       var t = tiles.querySelector('[data-key="' + s.key + '"]');
       if (!t || t.style.display === 'none') return;
-      total++; if (up[s.svc]) live++;
       t.classList.toggle('up', up[s.svc]);
       t.classList.toggle('down', !up[s.svc]);
     });
-
-    var down = total - live;
-    state.textContent = down === 0
-      ? 'Everything responding'
-      : down + (down > 1 ? ' services' : ' service') + ' not responding';
-  }
-
-  function unresolved() {
-    state.textContent = 'Status unavailable';
   }
 
   var pulling = false;
@@ -397,8 +385,8 @@
     pulling = true;
     fetch(FLEET_API, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { d && d.services ? paint(d) : unresolved(); })
-      .catch(unresolved)
+      .then(paint)
+      .catch(function () {})
       .then(function () { pulling = false; });
   }
 
