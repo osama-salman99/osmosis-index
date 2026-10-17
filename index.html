@@ -42,7 +42,7 @@
     --soft:  #A79FBC;
     --coder: #7C5CFF; --session: #FF4D9D; --health: #12B5A5;
     --transport: #2E9BFF; --media: #FFA426; --home: #55C157;
-    --orders: #C08A45; --sorter: #F2CE3D; --milestones: #C462FF; --cart: #A8E02A;
+    --orders: #C08A45; --mail: #F2CE3D; --milestones: #C462FF; --cart: #A8E02A;
     /* Glass and the lines and faint fills on it: white light on the night, ink
        on the morning, so one stylesheet serves both. */
     --lift: 255,255,255;
@@ -99,7 +99,7 @@
     background:
       radial-gradient(22% 26% at 16% 18%, color-mix(in srgb, var(--home) 46%, transparent) 0%, transparent 70%),
       radial-gradient(22% 26% at 50% 16%, color-mix(in srgb, var(--media) 46%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 84% 18%, color-mix(in srgb, var(--sorter) 36%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 84% 18%, color-mix(in srgb, var(--mail) 36%, transparent) 0%, transparent 70%),
       radial-gradient(22% 26% at 16% 44%, color-mix(in srgb, var(--transport) 40%, transparent) 0%, transparent 70%),
       radial-gradient(22% 26% at 50% 42%, color-mix(in srgb, var(--session) 44%, transparent) 0%, transparent 70%),
       radial-gradient(22% 26% at 84% 44%, color-mix(in srgb, var(--coder) 50%, transparent) 0%, transparent 70%),
@@ -322,7 +322,7 @@
   var SERVICES = [
     { key: 'home',      svc: 'home-app',           name: 'Home',      desc: 'Floor plan and furniture', label: 'Live',     span: 2, chip: true },
     { key: 'media',     svc: 'media-app',          name: 'Media',     desc: 'Photos and video',         label: 'Keep',     span: 2, chip: true },
-    { key: 'sorter',    svc: 'mail-sorter',        name: 'Mail',      desc: 'Sorts Gmail into labels',  label: 'Sort',     span: 2, chip: true },
+    { key: 'mail',      svc: 'mail-sorter',        name: 'Mail',      desc: 'Sorts Gmail into labels',  label: 'Sort',     span: 2, chip: true },
     { key: 'transport', svc: 'transport-service',  name: 'Transport', desc: 'Trams and buses from Dorp',label: 'Commute',  span: 2, chip: true },
     { key: 'session',   svc: 'session-controller', name: 'Session',   desc: 'Start and resume Claude',  label: 'Control',  span: 2, chip: true },
     { key: 'coder',     svc: null,                 name: 'Coder',     desc: 'Dev workspace',            label: 'Build',    span: 2, chip: true },
