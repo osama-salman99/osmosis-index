@@ -8,16 +8,31 @@ on:
 permissions:
   contents: write
 
+# One build of this repo at a time: each takes the next release number, so two at once could take the same.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: [self-hosted, vps]
     steps:
       - uses: actions/checkout@v7
 
+      # The release number is the highest existing release + 1, so the numbers have no gaps: a build
+      # that fails or is deleted does not use one up.
+      - name: Pick the release number
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --paginate -q '.[].ref' \
+            | sed -n 's#^refs/tags/v\([0-9][0-9]*\)-.*#\1#p' | sort -n | tail -1)
+          echo "RELEASE_NUMBER=$(( ${last:-0} + 1 ))" >> "$GITHUB_ENV"
+
       # Bake the build number into the version badge and version.json (matches
       # the release tag minus the commit id).
       - name: Bake version
-        run: sed -i "s/__OSMOSIS_VERSION__/v${GITHUB_RUN_NUMBER}/g" index.html 404.html version.json
+        run: sed -i "s/__OSMOSIS_VERSION__/v${RELEASE_NUMBER}/g" index.html 404.html version.json
 
       # Static site: the "artifact" is just the deployable file set, tarred up.
       # The deployer unpacks this into /var/www/osmosis on the VPS.
@@ -34,7 +49,7 @@ jobs:
 
       - name: Resolve tag
         id: art
-        run: echo "tag=v${GITHUB_RUN_NUMBER}-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+        run: echo "tag=v${RELEASE_NUMBER}-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Publish release
         env:
