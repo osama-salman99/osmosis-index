@@ -43,6 +43,7 @@
     --coder: #7C5CFF; --session: #FF4D9D; --health: #12B5A5;
     --transport: #2E9BFF; --media: #FFA426; --home: #55C157;
     --orders: #C08A45; --mail: #F2CE3D; --milestones: #C462FF; --cart: #A8E02A;
+    --care: #33C9E6;
     /* Glass and the lines and faint fills on it: white light on the night, ink
        on the morning, so one stylesheet serves both. */
     --lift: 255,255,255;
@@ -105,8 +106,9 @@
       radial-gradient(22% 26% at 84% 44%, color-mix(in srgb, var(--coder) 50%, transparent) 0%, transparent 70%),
       radial-gradient(26% 20% at 30% 66%, color-mix(in srgb, var(--orders) 44%, transparent) 0%, transparent 70%),
       radial-gradient(26% 20% at 70% 66%, color-mix(in srgb, var(--health) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 18% at 30% 88%, color-mix(in srgb, var(--milestones) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 18% at 70% 88%, color-mix(in srgb, var(--cart) 38%, transparent) 0%, transparent 70%);
+      radial-gradient(22% 18% at 16% 88%, color-mix(in srgb, var(--milestones) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 18% at 50% 88%, color-mix(in srgb, var(--cart) 38%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 18% at 84% 88%, color-mix(in srgb, var(--care) 40%, transparent) 0%, transparent 70%);
     filter: blur(46px) saturate(125%);
     opacity: var(--field-opacity);
     will-change: transform;
@@ -126,8 +128,8 @@
 
   /* Six columns, so a row can be thirds or halves. In the chosen order
      (2026-10-10): two rows of thirds, then Orders and Health as halves, then
-     Milestones and Cart as halves (Cart 2026-10-15; Almanac retired 2026-10-16, which
-     turned the third row of thirds into halves). The s4 wide tile stays available
+     Milestones, Cart and Care as thirds (Cart 2026-10-15; Almanac retired 2026-10-16;
+     Care 2026-10-19 turned the last row back into thirds). The s4 wide tile stays available
      for when the count changes again. Sixths divide on a phone as well as a desktop, so the composition
      survives instead of falling back to a plain grid. */
   .tiles { display: grid; gap: clamp(10px, 1.8vw, 14px); grid-template-columns: repeat(6, 1fr); }
@@ -316,7 +318,7 @@
   // svc is the deployer's id for the unit behind the tile. Coder has none: it is
   // the workspace this all runs in, not a service the fleet watches.
   // Six columns: two rows of thirds in the chosen order (2026-10-10),
-  // then Orders and Health, then Milestones and Cart, as halves. The glows in
+  // then Orders and Health as halves, then Milestones, Cart and Care as thirds. The glows in
   // .field follow the same slots. chip marks a three-across tile, too narrow
   // for a description on a phone.
   var SERVICES = [
@@ -328,8 +330,9 @@
     { key: 'coder',     svc: null,                 name: 'Coder',     desc: 'Dev workspace',            label: 'Build',    span: 2, chip: true },
     { key: 'orders',    svc: 'orders-app',         name: 'Orders',    desc: 'Parcels on their way',     label: 'Track',    span: 3 },
     { key: 'health',    svc: 'vps-health',         name: 'Health',    desc: 'Fleet status and deploys', label: 'Monitor',  span: 3 },
-    { key: 'milestones', svc: 'milestones',        name: 'Milestones', desc: 'Big to-dos, step by step', label: 'Plan',     span: 3 },
-    { key: 'cart',      svc: 'cart',               name: 'Cart',      desc: 'Things to buy',            label: 'Shop',     span: 3 }
+    { key: 'milestones', svc: 'milestones',        name: 'Milestones', desc: 'Big to-dos, step by step', label: 'Plan',     span: 2, chip: true },
+    { key: 'cart',      svc: 'cart',               name: 'Cart',      desc: 'Things to buy',            label: 'Shop',     span: 2, chip: true },
+    { key: 'care',      svc: 'care',               name: 'Care',      desc: 'Daily routine',     label: 'Routine',  span: 2, chip: true }
   ];
 
   var tiles = document.getElementById('tiles');
