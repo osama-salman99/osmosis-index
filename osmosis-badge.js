@@ -23,9 +23,13 @@
   var busy = false;
 
   // "html body" outranks each app's own #osmosis-ver rules, which turn taps off.
+  // A tap must not select the text, and only the chip itself is tappable: the curved
+  // band some apps draw behind it (::before) lets taps through to the page.
   var css = document.createElement('style');
   css.textContent =
-    'html body #osmosis-ver{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s}' +
+    'html body #osmosis-ver{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s;' +
+    '-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
+    'html body #osmosis-ver::before,html body #osmosis-ver::after{pointer-events:none}' +
     'html body #osmosis-ver:active,html body #osmosis-ver.checking{opacity:.45}' +
     '@media (hover:hover) and (pointer:fine){html body #osmosis-ver:hover{opacity:.75}}';
   document.head.appendChild(css);
