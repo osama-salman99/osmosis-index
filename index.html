@@ -12,6 +12,18 @@
 <!-- Add to Home Screen: this is a launcher, so on a phone it should open like
      one — no browser chrome, dark from the first frame, matching status bar. -->
 <link rel="manifest" href="/manifest.webmanifest">
+<!-- Each app's colour, from the app itself: written once, with its icons, by the icon generator. -->
+<link rel="stylesheet" href="https://home.example.test/brand.css">
+<link rel="stylesheet" href="https://media.example.test/brand.css">
+<link rel="stylesheet" href="https://mail.example.test/brand.css">
+<link rel="stylesheet" href="https://transport.example.test/brand.css">
+<link rel="stylesheet" href="https://session.example.test/brand.css">
+<link rel="stylesheet" href="https://orders.example.test/brand.css">
+<link rel="stylesheet" href="https://health.example.test/brand.css">
+<link rel="stylesheet" href="https://milestones.example.test/brand.css">
+<link rel="stylesheet" href="https://cart.example.test/brand.css">
+<link rel="stylesheet" href="https://care.example.test/brand.css">
+<link rel="stylesheet" href="https://home-control.example.test/brand.css">
 <meta name="theme-color" content="#F5F1FA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#120E1A" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -40,10 +52,9 @@
     --night: #120E1A;
     --text:  #F1EDF7;
     --soft:  #A79FBC;
-    --coder: #7C5CFF; --session: #FF4D9D; --health: #12B5A5;
-    --transport: #2E9BFF; --media: #FFA426; --home: #55C157;
-    --orders: #C08A45; --mail: #F2CE3D; --milestones: #C462FF; --cart: #A8E02A;
-    --care: #33C9E6; --home-control: #F06BE8;
+    /* Coder is not ours to colour. Every other app's colour (--cart, --mail, …) comes from that app's
+       own brand.css, linked in the head, so the launcher can never fall behind a recolour. */
+    --coder: #7C5CFF;
     /* Glass and the lines and faint fills on it: white light on the night, ink
        on the morning, so one stylesheet serves both. */
     --lift: 255,255,255;
@@ -108,18 +119,18 @@
   .field {
     position: fixed; inset: -25%; z-index: 0; pointer-events: none;
     background:
-      radial-gradient(22% 26% at 16% 18%, color-mix(in srgb, var(--home) 46%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 50% 16%, color-mix(in srgb, var(--media) 46%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 84% 18%, color-mix(in srgb, var(--mail) 36%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 16% 44%, color-mix(in srgb, var(--transport) 40%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 50% 42%, color-mix(in srgb, var(--session) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 16% 18%, color-mix(in srgb, var(--home, transparent) 46%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 50% 16%, color-mix(in srgb, var(--media, transparent) 46%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 84% 18%, color-mix(in srgb, var(--mail, transparent) 36%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 16% 44%, color-mix(in srgb, var(--transport, transparent) 40%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 26% at 50% 42%, color-mix(in srgb, var(--session, transparent) 44%, transparent) 0%, transparent 70%),
       radial-gradient(22% 26% at 84% 44%, color-mix(in srgb, var(--coder) 50%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 20% at 30% 66%, color-mix(in srgb, var(--orders) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 20% at 70% 66%, color-mix(in srgb, var(--health) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 16% at 30% 82%, color-mix(in srgb, var(--milestones) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 16% at 70% 82%, color-mix(in srgb, var(--cart) 38%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 16% at 30% 98%, color-mix(in srgb, var(--care) 40%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 16% at 70% 98%, color-mix(in srgb, var(--home-control) 42%, transparent) 0%, transparent 70%);
+      radial-gradient(26% 20% at 30% 66%, color-mix(in srgb, var(--orders, transparent) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 20% at 70% 66%, color-mix(in srgb, var(--health, transparent) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 16% at 30% 82%, color-mix(in srgb, var(--milestones, transparent) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 16% at 70% 82%, color-mix(in srgb, var(--cart, transparent) 38%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 16% at 30% 98%, color-mix(in srgb, var(--care, transparent) 40%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 16% at 70% 98%, color-mix(in srgb, var(--home-control, transparent) 42%, transparent) 0%, transparent 70%);
     filter: blur(46px) saturate(125%);
     opacity: var(--field-opacity);
     will-change: transform;
@@ -354,7 +365,7 @@
     a.href = 'https://' + s.key + '.example.test';
     a.dataset.key = s.key;
     if (s.svc) a.dataset.svc = s.svc;
-    a.style.setProperty('--c', 'var(--' + s.key + ')');
+    a.style.setProperty('--c', 'var(--' + s.key + ', var(--soft))');   // grey if that app's brand.css can't be reached
     a.innerHTML =
       '<span class="label"><span class="pip"></span>' + s.label + '</span>' +
       '<span class="t-name">' + s.name + '</span>' +
