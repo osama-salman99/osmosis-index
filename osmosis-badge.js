@@ -11,7 +11,10 @@
  * the page, fetching the page, its scripts and its stylesheets fresh first so the
  * reload cannot come back from a cache. If not, it only checks.
  *
- * Each app keeps its own badge look; this only adds what tapping needs.
+ * The badge's look lives here too, so a new app needs nothing but those two lines: a
+ * flat tab in the corner in a browser, a band following the screen's curve as a
+ * home-screen app or on a computer. It goes first in <head>, so an app can still
+ * move the badge with a rule of its own (some lift it to sit above their layout).
  */
 (function () {
   'use strict';
@@ -22,14 +25,46 @@
   var src = el.getAttribute('data-src') || '/version';
   var busy = false;
 
-  // "html body" outranks each app's own #osmosis-ver rules, which turn taps off.
-  // A tap must not select the text, and only the chip itself is tappable: the curved
-  // band some apps draw behind it (::before) lets taps through to the page.
+  // The look: a white tab on a light phone, a dark one on a dark phone, green, or red
+  // when stale. As a home-screen app (and on a computer) the tab becomes a band that
+  // follows the rounded corner, with the text tilted along it.
+  var look = document.createElement('style');
+  look.textContent =
+    '#osmosis-ver{position:fixed;left:0;bottom:0;z-index:2147483000;margin:0 0 env(safe-area-inset-bottom,0px);padding:2px 5px;' +
+    'border-top-right-radius:4px;background:#fff;border-top:1px solid rgba(0,0,0,.12);border-right:1px solid rgba(0,0,0,.12);' +
+    'box-shadow:0 -1px 3px rgba(0,0,0,.06);font:600 10px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;' +
+    'letter-spacing:.02em;color:#1a7f37}' +
+    '#osmosis-ver.stale{color:#d1242f}' +
+    '@media (prefers-color-scheme:dark){#osmosis-ver{background:#161B22;border-top-color:rgba(255,255,255,.14);' +
+    'border-right-color:rgba(255,255,255,.14);box-shadow:none;color:#3fb950}#osmosis-ver.stale{color:#f87171}}' +
+    '@media (display-mode:standalone),(hover:hover) and (pointer:fine){#osmosis-ver{--vb:rgba(255,255,255,.9);--vl:rgba(0,0,0,.12);' +
+    'left:24px;bottom:24px;margin:0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;font-size:11px;line-height:1;' +
+    'color:#1a7f37;transform:translate(-50%,50%) rotate(45deg)}#osmosis-ver.stale{color:#cf222e}' +
+    '#osmosis-ver::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:150px;height:150px;margin:-129px 0 0 -75px;' +
+    'border-radius:50%;background:radial-gradient(circle,transparent 45.5px,var(--vl) 46.5px,var(--vb) 47.5px);' +
+    '-webkit-mask:conic-gradient(transparent 128deg,#000 150deg 210deg,transparent 232deg);' +
+    'mask:conic-gradient(transparent 128deg,#000 150deg 210deg,transparent 232deg)}' +
+    '@media (prefers-color-scheme:dark){#osmosis-ver{--vb:rgba(22,27,34,.92);--vl:rgba(255,255,255,.16);color:#3fb950}' +
+    '#osmosis-ver.stale{color:#f87171}}}' +
+    '@media (hover:hover) and (pointer:fine){#osmosis-ver{left:14px;bottom:14px}}';
+  document.head.insertBefore(look, document.head.firstChild);
+
+  // Tapping. "html body" outranks any app rule that turns taps off. A tap must not
+  // select the text. The drawn band (::before) lets taps through to the page. On a
+  // touch screen the text alone is about 21x11pt, too small to hit, so an invisible
+  // area (::after) takes the tap: a 44pt circle (Apple's minimum) around the flat tab,
+  // and as a home-screen app a wider curved strip hugging the screen's corner, the
+  // band's shape, reaching ~62pt along each edge but no deeper into the page.
   var css = document.createElement('style');
   css.textContent =
     'html body #osmosis-ver{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s;' +
     '-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
-    'html body #osmosis-ver::before,html body #osmosis-ver::after{pointer-events:none}' +
+    'html body #osmosis-ver::before{pointer-events:none}' +
+    '@media (pointer:coarse){html body #osmosis-ver::after{content:"";position:absolute;left:50%;top:50%;' +
+    'width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:auto}}' +
+    // Same centre as the band (54px in from the text), radii 36-84, a quarter turn wide.
+    '@media (display-mode:standalone) and (pointer:coarse){html body #osmosis-ver::after{width:168px;height:168px;' +
+    'margin:-138px 0 0 -84px;border-radius:0;clip-path:path("M143.4 143.4A84 84 0 0 1 24.6 143.4L58.5 109.5A36 36 0 0 0 109.5 109.5Z")}}' +
     'html body #osmosis-ver:active,html body #osmosis-ver.checking{opacity:.45}' +
     '@media (hover:hover) and (pointer:fine){html body #osmosis-ver:hover{opacity:.75}}';
   document.head.appendChild(css);
