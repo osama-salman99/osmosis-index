@@ -53,8 +53,10 @@
   // select the text. The drawn band (::before) lets taps through to the page. On a
   // touch screen the text alone is about 21x11pt, too small to hit, so an invisible
   // area (::after) takes the tap: a 44pt circle (Apple's minimum) around the flat tab,
-  // and as a home-screen app a wider curved strip hugging the screen's corner, the
-  // band's shape, reaching ~62pt along each edge but no deeper into the page.
+  // and as a home-screen app the whole rounded corner: everything between the screen's
+  // edge and the centre of its curve, ~62pt along each edge and no further. On an
+  // iPhone a thumb lands up and to the right of the text, so a strip hugging only the
+  // edge sent most taps to the page behind (once to a session's Resume button).
   var css = document.createElement('style');
   css.textContent =
     'html body #osmosis-ver{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s;' +
@@ -62,9 +64,10 @@
     'html body #osmosis-ver::before{pointer-events:none}' +
     '@media (pointer:coarse){html body #osmosis-ver::after{content:"";position:absolute;left:50%;top:50%;' +
     'width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:auto}}' +
-    // Same centre as the band (54px in from the text), radii 36-84, a quarter turn wide.
+    // A quarter of a circle centred where the band is (54px in from the text), radius 84,
+    // between straight down and straight left: the corner square, never past it.
     '@media (display-mode:standalone) and (pointer:coarse){html body #osmosis-ver::after{width:168px;height:168px;' +
-    'margin:-138px 0 0 -84px;border-radius:0;clip-path:path("M143.4 143.4A84 84 0 0 1 24.6 143.4L58.5 109.5A36 36 0 0 0 109.5 109.5Z")}}' +
+    'margin:-138px 0 0 -84px;border-radius:0;clip-path:path("M84 84L143.4 143.4A84 84 0 0 1 24.6 143.4Z")}}' +
     'html body #osmosis-ver:active,html body #osmosis-ver.checking{opacity:.45}' +
     '@media (hover:hover) and (pointer:fine){html body #osmosis-ver:hover{opacity:.75}}';
   document.head.appendChild(css);
