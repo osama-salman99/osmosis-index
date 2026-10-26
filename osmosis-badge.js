@@ -127,6 +127,55 @@
     });
   });
 
+  // TEMPORARY (2026-10-26): taps on the badge are hard to land on a real iPhone, which a
+  // test browser cannot show. Every touch in the bottom-left corner is listed at the top of
+  // the screen: where it landed, what it reached, and whether the badge's tap went through
+  // or the phone took the touch back (cancelled). Remove once the cause is known.
+  (function () {
+    var box = null, lines = [], hideT = null;
+    var name = function (n) {
+      if (!n || !n.tagName) { return '?'; }
+      if (n === el || el.contains(n)) { return 'BADGE'; }
+      return n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') +
+        (typeof n.className === 'string' && n.className.trim() ? '.' + n.className.trim().split(/\s+/)[0] : '');
+    };
+    var say = function (s) {
+      if (!box) {
+        box = document.createElement('div');
+        box.style.cssText = 'position:fixed;left:50%;top:120px;transform:translateX(-50%);z-index:2147483001;' +
+          'pointer-events:none;background:rgba(0,0,0,.82);color:#fff;font:600 12px/1.45 ui-monospace,Menlo,monospace;' +
+          'padding:8px 10px;border-radius:8px;white-space:pre;max-width:94vw;overflow:hidden';
+        document.body.appendChild(box);
+      }
+      lines.push(s);
+      if (lines.length > 7) { lines.shift(); }
+      box.textContent = 'tap test  screen ' + innerWidth + 'x' + innerHeight + '\n' + lines.join('\n');
+      box.style.display = '';
+      clearTimeout(hideT);
+      hideT = setTimeout(function () { box.style.display = 'none'; lines = []; }, 15000);
+    };
+    var live = null;
+    var near = function (t) { return t.clientX < 170 && t.clientY > innerHeight - 170; };
+    document.addEventListener('touchstart', function (e) {
+      var t = e.changedTouches[0];
+      if (!near(t)) { live = null; return; }
+      live = { onBadge: name(e.target) === 'BADGE', clicked: false };
+      say(Math.round(t.clientX) + ',' + Math.round(t.clientY) + ' -> ' + name(e.target));
+    }, { passive: true, capture: true });
+    document.addEventListener('touchcancel', function () {
+      if (live) { say('   cancelled by the phone'); live = null; }
+    }, { passive: true, capture: true });
+    document.addEventListener('touchend', function () {
+      var l = live;
+      if (!l || !l.onBadge) { return; }
+      setTimeout(function () { if (!l.clicked) { say('   no tap reached the badge'); } }, 700);
+    }, { passive: true, capture: true });
+    el.addEventListener('click', function () {
+      if (live) { live.clicked = true; }
+      say('   badge tapped OK');
+    }, true);
+  })();
+
   check();
   setInterval(check, 60000);
   // Also on coming back to the front (or out of the back-forward cache), so a reopened
