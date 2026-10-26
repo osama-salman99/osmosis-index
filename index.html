@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="https://cart.example.test/brand.css">
 <link rel="stylesheet" href="https://care.example.test/brand.css">
 <link rel="stylesheet" href="https://home-control.example.test/brand.css">
+<link rel="stylesheet" href="https://gold.example.test/brand.css">
 <meta name="theme-color" content="#F5F1FA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#120E1A" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -119,18 +120,19 @@
   .field {
     position: fixed; inset: -25%; z-index: 0; pointer-events: none;
     background:
-      radial-gradient(22% 26% at 16% 18%, color-mix(in srgb, var(--home, transparent) 46%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 50% 16%, color-mix(in srgb, var(--media, transparent) 46%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 84% 18%, color-mix(in srgb, var(--mail, transparent) 36%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 16% 44%, color-mix(in srgb, var(--transport, transparent) 40%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 50% 42%, color-mix(in srgb, var(--session, transparent) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 26% at 84% 44%, color-mix(in srgb, var(--coder) 50%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 20% at 30% 66%, color-mix(in srgb, var(--orders, transparent) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 20% at 70% 66%, color-mix(in srgb, var(--health, transparent) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 16% at 30% 82%, color-mix(in srgb, var(--milestones, transparent) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 16% at 70% 82%, color-mix(in srgb, var(--cart, transparent) 38%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 16% at 30% 98%, color-mix(in srgb, var(--care, transparent) 40%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 16% at 70% 98%, color-mix(in srgb, var(--home-control, transparent) 42%, transparent) 0%, transparent 70%);
+      radial-gradient(22% 22% at 16% 14%, color-mix(in srgb, var(--home, transparent) 46%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 50% 12%, color-mix(in srgb, var(--media, transparent) 46%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 84% 14%, color-mix(in srgb, var(--mail, transparent) 36%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 16% 36%, color-mix(in srgb, var(--transport, transparent) 40%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 50% 34%, color-mix(in srgb, var(--session, transparent) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 84% 36%, color-mix(in srgb, var(--coder) 50%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 16% 56%, color-mix(in srgb, var(--orders, transparent) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 50% 55%, color-mix(in srgb, var(--health, transparent) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 84% 56%, color-mix(in srgb, var(--milestones, transparent) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 16% at 30% 76%, color-mix(in srgb, var(--cart, transparent) 38%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 16% at 70% 76%, color-mix(in srgb, var(--care, transparent) 40%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 16% at 30% 96%, color-mix(in srgb, var(--home-control, transparent) 42%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 16% at 70% 96%, color-mix(in srgb, var(--gold, transparent) 44%, transparent) 0%, transparent 70%);
     filter: blur(46px) saturate(125%);
     opacity: var(--field-opacity);
     will-change: transform;
@@ -149,8 +151,9 @@
   .mark { font-size: clamp(26px, 5vw, 40px); font-weight: 800; letter-spacing: -.035em; margin: 0; }
 
   /* Six columns, so a row can be thirds or halves. In the chosen order
-     (2026-10-10), every tile a third: four rows of three (2026-10-24, with
-     twelve services). The s3/s4/s6 sizes stay available for when the count changes again.
+     (2026-10-10), three rows of thirds (2026-10-24, with twelve services, all
+     thirds), then two rows of halves since Gold made thirteen (2026-10-26). The s4/s6 sizes
+     stay available for when the count changes again.
      Sixths divide on a phone as well as a desktop, so the composition survives instead of
      falling back to a plain grid. */
   .tiles { display: grid; gap: clamp(10px, 1.8vw, 14px); grid-template-columns: repeat(6, 1fr); }
@@ -258,12 +261,12 @@
      Last in the sheet on purpose: every rule here overrides a base declaration
      of equal specificity above, so it has to come after them to win. */
 
-  /* Touch: a phone is tall and holds ten tiles, so left alone the grid ends a
+  /* Touch: a phone is tall and holds thirteen tiles, so left alone the grid ends a
      third of the way up the screen with the footer stranded in the middle of
-     it. The four rows take the height instead, evenly. */
+     it. The five rows take the height instead, evenly. */
   @media (max-width: 759px) and (min-height: 561px) {
     .wrap { flex: 1; display: flex; flex-direction: column; }
-    .tiles { flex: 1; grid-template-rows: repeat(4, 1fr); }
+    .tiles { flex: 1; grid-template-rows: repeat(5, 1fr); }
     .tiles.plain { grid-template-rows: none; grid-auto-rows: 1fr; }
     /* Tiles this tall need type to match, or the name looks marooned at the
        bottom of an empty card. */
@@ -338,8 +341,8 @@
 
   // svc is the deployer's id for the unit behind the tile. Coder has none: it is
   // the workspace this all runs in, not a service the fleet watches.
-  // Six columns: two rows of thirds in the chosen order (2026-10-10),
-  // then Orders and Health, Milestones and Cart, Care and Home Control as halves. The glows in
+  // Six columns: three rows of thirds in the chosen order (2026-10-10),
+  // then Cart and Care, Home Control and Gold as halves. The glows in
   // .field follow the same slots. chip marks a three-across tile, too narrow
   // for a description on a phone.
   var SERVICES = [
@@ -352,9 +355,10 @@
     { key: 'orders',    svc: 'orders-app',         name: 'Orders',    desc: 'Parcels on their way',     label: 'Track',    span: 2, chip: true },
     { key: 'health',    svc: 'vps-health',         name: 'Health',    desc: 'Fleet status and deploys', label: 'Monitor',  span: 2, chip: true },
     { key: 'milestones', svc: 'milestones',        name: 'Milestones', desc: 'Big to-dos, step by step', label: 'Plan',     span: 2, chip: true },
-    { key: 'cart',      svc: 'cart',               name: 'Cart',      desc: 'Things to buy',            label: 'Shop',     span: 2, chip: true },
-    { key: 'care',      svc: 'care',               name: 'Care',      desc: 'Daily routine',     label: 'Routine',  span: 2, chip: true },
-    { key: 'home-control', svc: 'home-control',    name: 'Home Control', desc: 'Lights and the house',  label: 'House',    span: 2, chip: true }
+    { key: 'cart',      svc: 'cart',               name: 'Cart',      desc: 'Things to buy',            label: 'Shop',     span: 3 },
+    { key: 'care',      svc: 'care',               name: 'Care',      desc: 'Daily routine',     label: 'Routine',  span: 3 },
+    { key: 'home-control', svc: 'home-control',    name: 'Home Control', desc: 'Lights and the house',  label: 'House',    span: 3 },
+    { key: 'gold',      svc: 'gold',               name: 'Gold',      desc: '21K price in Jordan',      label: 'Price',    span: 3 }
   ];
 
   var tiles = document.getElementById('tiles');
