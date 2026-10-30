@@ -1,0 +1,135 @@
+/*
+ * Lists that fit on the screen don't scroll. Shared by every example.test app, loaded
+ * next to the version badge:
+ *   <script src="https://example.test/osmosis-fit.js" defer></script>
+ *
+ * A scrolling list keeps empty space below its last item, so that item can be scrolled
+ * clear of the version badge, the home bar or a dock. When the whole list fits on the
+ * screen, that empty space alone could make it a few pixels too tall, and the list could
+ * still be dragged up and bounce (Gold, 2026-10-30). This script finds every scrolling
+ * area and switches its scrolling off, up-down and sideways separately, while all of its
+ * content is visible without that space. It switches it back on as soon as the content
+ * grows.
+ *
+ * "Visible" means not hidden under a bar: the script looks up from the bottom of the area,
+ * along its middle, for the first point not covered by something fixed to the screen, so
+ * a dock over the bottom of a list counts and the badge in the corner does not. Text
+ * fields are left alone, since their text changes without the page noticing.
+ */
+(function () {
+  'use strict';
+  if (window.osmosisFit) { return; }
+  window.osmosisFit = true;
+
+  var ATTR = 'data-osmosis-fit';
+  var look = document.createElement('style');
+  look.textContent = '[' + ATTR + '~="y"]{overflow-y:hidden!important}[' + ATTR + '~="x"]{overflow-x:hidden!important}';
+  document.head.appendChild(look);
+
+  var areas = new Set();
+  var queued = false;
+  var sizes = new ResizeObserver(later);
+
+  function px(v) { return parseFloat(v) || 0; }
+
+  // A scrolling area is anything the page lets scroll, apart from text fields.
+  function consider(el) {
+    if (areas.has(el) || el.matches('textarea, input, select, [contenteditable], [contenteditable] *')) { return; }
+    var cs = getComputedStyle(el);
+    var y = /auto|scroll/.test(cs.overflowY), x = /auto|scroll/.test(cs.overflowX);
+    if (!y && !x) { return; }
+    el.osmosisFit = { y: y, x: x };
+    areas.add(el);
+    watch(el);
+  }
+
+  // The area's own size and each item directly inside it: an item that grows (a picture
+  // loading, a card opening) resizes, even though nothing is added to the page.
+  function watch(el) {
+    sizes.observe(el);
+    for (var c = el.firstElementChild; c; c = c.nextElementSibling) { sizes.observe(c); }
+  }
+
+  function scan(root) {
+    if (root.nodeType !== 1) { return; }
+    consider(root);
+    var all = root.getElementsByTagName('*');
+    for (var i = 0; i < all.length; i++) { consider(all[i]); }
+  }
+
+  // Whether what is on top at a point is a bar fixed to the screen (a dock, a sheet).
+  // Decoration drawn over a list but scrolling with the page does not hide it.
+  function bar(hit, el) {
+    for (var n = hit; n && n !== document.body && !n.contains(el); n = n.parentElement) {
+      var p = getComputedStyle(n).position;
+      if (p === 'fixed' || p === 'sticky') { return true; }
+    }
+    return false;
+  }
+
+  // How far down the area shows itself: the first point, looking up from its bottom
+  // along its middle, not under a bar. Off the screen counts as showing. Null when it is
+  // covered up to half its height (a sheet over it).
+  function shownTo(el, r) {
+    var x = r.left + r.width / 2;
+    for (var y = r.bottom - 1; y > r.top + r.height / 2; y -= 4) {
+      var hit = document.elementFromPoint(x, y);
+      if (!hit || el.contains(hit) || !bar(hit, el)) { return y + 1; }
+    }
+    return null;
+  }
+
+  function check(el) {
+    var r = el.getBoundingClientRect();
+    if (!r.width || !r.height) { return; }
+    var cs = getComputedStyle(el);
+    var on = [];
+    if (el.osmosisFit.x && el.scrollWidth - px(cs.paddingRight) <= el.clientWidth + 0.5) { on.push('x'); }
+    if (el.osmosisFit.y) {
+      var bottom = shownTo(el, r);
+      if (bottom === null) { return; }
+      var shown = bottom - r.top - px(cs.borderTopWidth);
+      if (el.scrollHeight - px(cs.paddingBottom) <= shown + 0.5) { on.push('y'); }
+    }
+    var want = on.join(' ');
+    if ((el.getAttribute(ATTR) || '') === want) { return; }
+    if (want) {
+      el.setAttribute(ATTR, want);
+      if (on.indexOf('y') >= 0) { el.scrollTop = 0; }
+      if (on.indexOf('x') >= 0) { el.scrollLeft = 0; }
+    } else {
+      el.removeAttribute(ATTR);
+    }
+  }
+
+  function run() {
+    queued = false;
+    areas.forEach(function (el) {
+      if (!el.isConnected) { areas.delete(el); sizes.unobserve(el); return; }
+      check(el);
+    });
+  }
+
+  function later() {
+    if (!queued) { queued = true; requestAnimationFrame(run); }
+  }
+
+  function start() {
+    scan(document.body);
+    new MutationObserver(function (records) {
+      for (var i = 0; i < records.length; i++) {
+        var t = records[i].target;
+        if (areas.has(t)) { watch(t); }
+        var added = records[i].addedNodes;
+        for (var j = 0; j < added.length; j++) { scan(added[j]); }
+      }
+      later();
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    ['load', 'transitionend', 'animationend', 'toggle'].forEach(function (e) { document.addEventListener(e, later, true); });
+    addEventListener('resize', later);
+    if (document.fonts) { document.fonts.ready.then(later); }
+    later();
+  }
+
+  if (document.body) { start(); } else { document.addEventListener('DOMContentLoaded', start); }
+})();
