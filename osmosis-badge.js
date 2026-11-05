@@ -26,8 +26,13 @@
   var busy = false;
 
   // The look: a white tab on a light phone, a dark one on a dark phone, green, or red
-  // when stale. As a home-screen app (and on a computer) the tab becomes a band that
-  // follows the rounded corner, with the text tilted along it.
+  // when stale. As a home-screen app, on a computer and on a tablet the tab becomes a band
+  // that follows the rounded corner, with the text tilted along it. A tablet's browser keeps
+  // its bar at the top, so the page's corner is the screen's own; a phone's
+  // browser has a bar below the page, so there the corner is square and the flat tab stays.
+  // A tablet: a touch screen whose short side is at least 600 (phones are 360-440).
+  var tablet = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) >= 600;
+  var curved = tablet ? '@media all' : '@media (display-mode:standalone),(hover:hover) and (pointer:fine)';
   var look = document.createElement('style');
   look.textContent =
     '#osmosis-ver{position:fixed;left:0;bottom:0;z-index:2147483000;margin:0 0 env(safe-area-inset-bottom,0px);padding:2px 5px;' +
@@ -37,7 +42,7 @@
     '#osmosis-ver.stale{color:#d1242f}' +
     '@media (prefers-color-scheme:dark){#osmosis-ver{background:#161B22;border-top-color:rgba(255,255,255,.14);' +
     'border-right-color:rgba(255,255,255,.14);box-shadow:none;color:#3fb950}#osmosis-ver.stale{color:#f87171}}' +
-    '@media (display-mode:standalone),(hover:hover) and (pointer:fine){#osmosis-ver{--vb:rgba(255,255,255,.9);--vl:rgba(0,0,0,.12);' +
+    curved + '{#osmosis-ver{--vb:rgba(255,255,255,.9);--vl:rgba(0,0,0,.12);' +
     'left:24px;bottom:24px;margin:0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;font-size:11px;line-height:1;' +
     'color:#1a7f37;transform:translate(-50%,50%) rotate(45deg)}#osmosis-ver.stale{color:#cf222e}' +
     '#osmosis-ver::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:150px;height:150px;margin:-129px 0 0 -75px;' +
@@ -46,7 +51,8 @@
     'mask:conic-gradient(transparent 128deg,#000 150deg 210deg,transparent 232deg)}' +
     '@media (prefers-color-scheme:dark){#osmosis-ver{--vb:rgba(22,27,34,.92);--vl:rgba(255,255,255,.16);color:#3fb950}' +
     '#osmosis-ver.stale{color:#f87171}}}' +
-    '@media (hover:hover) and (pointer:fine){#osmosis-ver{left:14px;bottom:14px}}';
+    '@media (hover:hover) and (pointer:fine){#osmosis-ver{left:14px;bottom:14px}}' +
+    (tablet ? '@media not all and (display-mode:standalone){#osmosis-ver{left:20px;bottom:20px}}' : '');
   document.head.insertBefore(look, document.head.firstChild);
 
   // Tapping. "html body" outranks any app rule that turns taps off. A tap must not
