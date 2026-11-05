@@ -79,17 +79,29 @@
     return null;
   }
 
+  // Scrolling set on the body (or the page) moves the whole screen, not the body's own
+  // box: the browser hands it to the window, unless the page sets its own scrolling. That
+  // box is as tall as everything in it, so measured on its own the page always "fits", and
+  // switching it off left a tablet held sideways unable to scroll (2026-11-05). The page
+  // is measured against the window instead.
+  function isPage(el) {
+    var root = document.documentElement;
+    return el === root || (el === document.body && /visible/.test(getComputedStyle(root).overflow));
+  }
+
   function check(el) {
-    var r = el.getBoundingClientRect();
+    var page = isPage(el);
+    var r = page ? { top: 0, bottom: innerHeight, left: 0, width: innerWidth, height: innerHeight } : el.getBoundingClientRect();
     if (!r.width || !r.height) { return; }
     var cs = getComputedStyle(el);
+    var box = page ? document.documentElement : el;
     var on = [];
-    if (el.osmosisFit.x && el.scrollWidth - px(cs.paddingRight) <= el.clientWidth + 0.5) { on.push('x'); }
+    if (el.osmosisFit.x && box.scrollWidth - px(cs.paddingRight) <= (page ? innerWidth : el.clientWidth) + 0.5) { on.push('x'); }
     if (el.osmosisFit.y) {
       var bottom = shownTo(el, r);
       if (bottom === null) { return; }
-      var shown = bottom - r.top - px(cs.borderTopWidth);
-      if (el.scrollHeight - px(cs.paddingBottom) <= shown + 0.5) { on.push('y'); }
+      var shown = bottom - r.top - (page ? 0 : px(cs.borderTopWidth));
+      if (box.scrollHeight - px(cs.paddingBottom) <= shown + 0.5) { on.push('y'); }
     }
     var want = on.join(' ');
     if ((el.getAttribute(ATTR) || '') === want) { return; }
