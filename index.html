@@ -330,6 +330,12 @@
     .t-name { font-size: clamp(16px, 3.6vh, 22px); }
     .label { font-size: 9px; }
   }
+  /* A phone turned sideways leaves each tile one line high: the label moves to the right of the
+     name instead of sitting on top of it. */
+  @media (min-width: 760px) and (max-height: 440px) {
+    .tile { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; padding-block: 0; }
+    .tile .label { order: 2; margin: 0; }
+  }
 
   /* Touch: a phone turned sideways has width but no height. The rows already
      divide the width three ways; here everything just gets short so the three
