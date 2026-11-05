@@ -250,7 +250,6 @@
   .tile.down .pip { background: #FF5A3C; box-shadow: 0 0 8px #FF5A3C; }
 
   .t-name { font-size: min(clamp(19px, 3vw, 26px), 16cqw); font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
-  .t-desc { font-size: clamp(11.5px, 1.6vw, 13px); font-weight: 300; color: var(--soft); margin-top: 8px; line-height: 1.3; }
 
   footer {
     position: relative; z-index: 1; max-width: 940px; width: 100%;
@@ -276,7 +275,6 @@
     .wrap { flex: 1 1 auto; margin-block: 0; }
     .tiles { flex: 1 1 auto; grid-template-rows: repeat(var(--rows, 5), minmax(0, 1fr)); }
     .tile.wide .t-name { font-size: clamp(22px, 6.4vw, 30px); }
-    .tile.wide .t-desc { font-size: 12.5px; }
   }
   @media (max-width: 600px) {
     .tile:not(.wide) { padding: 12px 11px; border-radius: 16px; }
@@ -291,10 +289,9 @@
     .tile { padding: clamp(10px, 2.2vh, 20px) clamp(12px, 2vw, 20px); }
   }
 
-  /* Then each tile fits its content to its own size: a narrow or short tile drops the
-     description so the name always has room, and a very small one tightens the name too. */
+  /* Then each tile fits its content to its own size: a narrow or short tile tightens its label
+     and name so the name always has room. Tiles show no description. */
   @container (max-width: 110px) or (max-height: 70px) {
-    .t-desc { display: none; }
     .label { font-size: 9px; letter-spacing: .14em; gap: 5px; }
   }
   @container (max-width: 110px) {
@@ -339,19 +336,19 @@
   // the workspace this all runs in, not a service the fleet watches.
   // In the chosen order (2026-10-10); the grid's shape comes from refit().
   var SERVICES = [
-    { key: 'home',      svc: 'home-app',           name: 'Home',      desc: 'Floor plan and furniture', label: 'Live' },
-    { key: 'media',     svc: 'media-app',          name: 'Media',     desc: 'Photos and video',         label: 'Keep' },
-    { key: 'mail',      svc: 'mail',               name: 'Mail',      desc: 'Sorts Gmail into labels',  label: 'Sort' },
-    { key: 'transport', svc: 'transport-service',  name: 'Transport', desc: 'Trams and buses from Dorp',label: 'Commute' },
-    { key: 'session',   svc: 'session-controller', name: 'Session',   desc: 'Start and resume Claude',  label: 'Control' },
-    { key: 'coder',     svc: null,                 name: 'Coder',     desc: 'Dev workspace',            label: 'Build' },
-    { key: 'orders',    svc: 'orders-app',         name: 'Orders',    desc: 'Parcels on their way',     label: 'Track' },
-    { key: 'health',    svc: 'vps-health',         name: 'Health',    desc: 'Fleet status and deploys', label: 'Monitor' },
-    { key: 'milestones', svc: 'milestones',        name: 'Milestones', desc: 'Big to-dos, step by step', label: 'Plan' },
-    { key: 'cart',      svc: 'cart',               name: 'Cart',      desc: 'Things to buy',            label: 'Shop' },
-    { key: 'care',      svc: 'care',               name: 'Care',      desc: 'Daily routine',     label: 'Routine' },
-    { key: 'home-control', svc: 'home-control',    name: 'Home Control', desc: 'Lights and the house',  label: 'House' },
-    { key: 'gold',      svc: 'gold',               name: 'Gold',      desc: '21K price in Jordan',      label: 'Price' }
+    { key: 'home',      svc: 'home-app',           name: 'Home',      label: 'Live' },
+    { key: 'media',     svc: 'media-app',          name: 'Media',     label: 'Keep' },
+    { key: 'mail',      svc: 'mail',               name: 'Mail',      label: 'Sort' },
+    { key: 'transport', svc: 'transport-service',  name: 'Transport', label: 'Commute' },
+    { key: 'session',   svc: 'session-controller', name: 'Session',   label: 'Control' },
+    { key: 'coder',     svc: null,                 name: 'Coder',     label: 'Build' },
+    { key: 'orders',    svc: 'orders-app',         name: 'Orders',    label: 'Track' },
+    { key: 'health',    svc: 'vps-health',         name: 'Health',    label: 'Monitor' },
+    { key: 'milestones', svc: 'milestones',        name: 'Milestones', label: 'Plan' },
+    { key: 'cart',      svc: 'cart',               name: 'Cart',      label: 'Shop' },
+    { key: 'care',      svc: 'care',               name: 'Care',      label: 'Routine' },
+    { key: 'home-control', svc: 'home-control',    name: 'Home Control', label: 'House' },
+    { key: 'gold',      svc: 'gold',               name: 'Gold',      label: 'Price' }
   ];
 
   var tiles = document.getElementById('tiles');
@@ -365,8 +362,7 @@
     a.style.setProperty('--c', 'var(--' + s.key + ', var(--soft))');   // grey if that app's brand.css can't be reached
     a.innerHTML =
       '<span class="label"><span class="pip"></span>' + s.label + '</span>' +
-      '<span class="t-name">' + s.name + '</span>' +
-      '<span class="t-desc">' + s.desc + '</span>';
+      '<span class="t-name">' + s.name + '</span>';
     tiles.appendChild(a);
   });
 
