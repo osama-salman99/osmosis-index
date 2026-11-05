@@ -26,13 +26,14 @@
   var busy = false;
 
   // The look: a white tab on a light phone, a dark one on a dark phone, green, or red
-  // when stale. As a home-screen app, on a computer and on a tablet the tab becomes a band
-  // that follows the rounded corner, with the text tilted along it. A tablet's browser keeps
-  // its bar at the top, so the page's corner is the screen's own; a phone's
-  // browser has a bar below the page, so there the corner is square and the flat tab stays.
-  // A tablet: a touch screen whose short side is at least 600 (phones are 360-440).
+  // when stale. As a home-screen app and on a computer the tab becomes a band that follows
+  // the rounded corner, with the text tilted along it.
+  // A tablet (a touch screen whose short side is at least 600; phones are 360-440) shows the
+  // page right into the screen's corner, but a much tighter one than a phone's: about 15px on
+  // one tablet, where the band floated inside it. There the badge is a
+  // pill set 5px in from both edges, its 10px curve running alongside the screen's.
   var tablet = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) >= 600;
-  var curved = tablet ? '@media all' : '@media (display-mode:standalone),(hover:hover) and (pointer:fine)';
+  var curved = tablet ? '@media not all' : '@media (display-mode:standalone),(hover:hover) and (pointer:fine)';
   var look = document.createElement('style');
   look.textContent =
     '#osmosis-ver{position:fixed;left:0;bottom:0;z-index:2147483000;margin:0 0 env(safe-area-inset-bottom,0px);padding:2px 5px;' +
@@ -52,7 +53,9 @@
     '@media (prefers-color-scheme:dark){#osmosis-ver{--vb:rgba(22,27,34,.92);--vl:rgba(255,255,255,.16);color:#3fb950}' +
     '#osmosis-ver.stale{color:#f87171}}}' +
     '@media (hover:hover) and (pointer:fine){#osmosis-ver{left:14px;bottom:14px}}' +
-    (tablet ? '@media not all and (display-mode:standalone){#osmosis-ver{left:20px;bottom:20px}}' : '');
+    (tablet ? '#osmosis-ver{left:5px;bottom:5px;margin:0;padding:3px 7px;border:1px solid rgba(0,0,0,.12);border-radius:10px;' +
+      'box-shadow:0 1px 4px rgba(0,0,0,.12)}' +
+      '@media (prefers-color-scheme:dark){#osmosis-ver{border-color:rgba(255,255,255,.14);box-shadow:0 1px 4px rgba(0,0,0,.35)}}' : '');
   document.head.insertBefore(look, document.head.firstChild);
 
   // Tapping. "html body" outranks any app rule that turns taps off. A tap must not
@@ -72,8 +75,8 @@
     'width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:auto}}' +
     // A quarter of a circle centred where the band is (54px in from the text), radius 84,
     // between straight down and straight left: the corner square, never past it.
-    '@media (display-mode:standalone) and (pointer:coarse){html body #osmosis-ver::after{width:168px;height:168px;' +
-    'margin:-138px 0 0 -84px;border-radius:0;clip-path:path("M84 84L143.4 143.4A84 84 0 0 1 24.6 143.4Z")}}' +
+    (tablet ? '' : '@media (display-mode:standalone) and (pointer:coarse){html body #osmosis-ver::after{width:168px;height:168px;' +
+    'margin:-138px 0 0 -84px;border-radius:0;clip-path:path("M84 84L143.4 143.4A84 84 0 0 1 24.6 143.4Z")}}') +
     'html body #osmosis-ver:active,html body #osmosis-ver.checking{opacity:.45}' +
     '@media (hover:hover) and (pointer:fine){html body #osmosis-ver:hover{opacity:.75}}';
   document.head.appendChild(css);
