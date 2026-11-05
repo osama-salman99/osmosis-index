@@ -160,27 +160,19 @@
   header { margin-bottom: clamp(22px, 4vw, 40px); }
   .mark { font-size: clamp(26px, 5vw, 40px); font-weight: 800; letter-spacing: -.035em; margin: 0; }
 
-  /* Six columns, so a row can be thirds or halves. In the chosen order
-     (2026-10-10), three rows of thirds (2026-10-24, with twelve services, all
-     thirds), then two rows of halves since Gold made thirteen (2026-10-26). The s4/s6 sizes
-     stay available for when the count changes again.
-     Sixths divide on a phone as well as a desktop, so the composition survives instead of
-     falling back to a plain grid. */
-  .tiles { display: grid; gap: clamp(10px, 1.8vw, 14px); grid-template-columns: repeat(6, 1fr); }
-  .tile.s6 { grid-column: span 6; }
-  .tile.s4 { grid-column: span 4; }
-  .tile.s3 { grid-column: span 3; }
-  .tile.s2 { grid-column: span 2; }
-  /* If a service is switched off the rhythm no longer divides, so the grid
-     falls back to plain equal cells. */
-  .tiles.plain { grid-template-columns: repeat(2, 1fr); grid-template-rows: none; }
-  @media (min-width: 760px) { .tiles.plain { grid-template-columns: repeat(3, 1fr); } }
-  .tiles.plain .tile { grid-column: auto; }
+  /* C tiles to a row (2026-11-05): every row full, and the last N % C tiles
+     share the final row equally. C depends on the screen (--cols below); the script reads it and
+     sets the columns, each tile's span and the row count (--rows), from the tiles actually shown,
+     so switching a service off keeps the rule. The order is the chosen one (2026-10-10). */
+  .tiles { --cols: 5; display: grid; gap: clamp(10px, 1.8vw, 14px); grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+  /* Wide screens (desktops, phones and tablets held sideways) take five across: three rows,
+     the last one shared by three. Upright phones and tablets take three. */
+  @media (orientation: portrait) { .tiles { --cols: 3; } }
 
   .tile {
     position: relative; isolation: isolate; overflow: hidden;
     display: flex; flex-direction: column; justify-content: flex-end;
-    min-height: clamp(112px, 17vw, 150px);
+    min-height: 0; container-type: size;
     padding: clamp(14px, 2.4vw, 20px);
     border-radius: 20px; text-decoration: none; color: inherit;
     background: var(--glass);
@@ -257,7 +249,7 @@
   .tile.up .pip   { background: var(--c); box-shadow: 0 0 8px var(--c); }
   .tile.down .pip { background: #FF5A3C; box-shadow: 0 0 8px #FF5A3C; }
 
-  .t-name { font-size: clamp(19px, 3vw, 26px); font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+  .t-name { font-size: min(clamp(19px, 3vw, 26px), 16cqw); font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
   .t-desc { font-size: clamp(11.5px, 1.6vw, 13px); font-weight: 300; color: var(--soft); margin-top: 8px; line-height: 1.3; }
 
   footer {
@@ -271,83 +263,45 @@
      Last in the sheet on purpose: every rule here overrides a base declaration
      of equal specificity above, so it has to come after them to win. */
 
-  /* Touch: a phone is tall and holds thirteen tiles, so left alone the grid ends a
-     third of the way up the screen with the footer stranded in the middle of
-     it. The five rows take the height instead, evenly. */
-  @media (max-width: 759px) and (min-height: 561px) {
-    .wrap { flex: 1; display: flex; flex-direction: column; }
-    .tiles { flex: 1; grid-template-rows: repeat(5, 1fr); }
-    .tiles.plain { grid-template-rows: none; grid-auto-rows: 1fr; }
-    /* Tiles this tall need type to match, or the name looks marooned at the
-       bottom of an empty card. */
-    .tiles:not(.plain) :is(.s4, .s6) .t-name { font-size: clamp(22px, 6.4vw, 30px); }
-    .tiles:not(.plain) :is(.s4, .s6) .t-desc { font-size: 12.5px; }
-    .tiles:not(.plain) :is(.s2:not(.chip), .s3) .t-name { font-size: clamp(17px, 4.8vw, 23px); }
-    .tiles:not(.plain) :is(.s2:not(.chip), .s3) .t-desc { font-size: 11px; }
-  }
+  /* Every screen: all the tiles on one screen, never a scroll. The page is exactly the window's
+     height and the rows share what the name and footer leave, up to 150px each, so a big window
+     looks as it always did and a short one gets shorter tiles (tablet sideways, 2026-11-05). */
+  body { height: 100vh; height: 100dvh; min-height: 0; }
+  .wrap { margin-block: auto; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .tiles { flex: 0 1 auto; min-height: 0; grid-template-rows: repeat(var(--rows, 5), minmax(0, 150px)); }
 
-  /* A third of a phone's width is not a tile, it is a chip: the three-across
-     row drops its description and tightens its type so the names still fit and
-     the row reads as one lighter band rather than three cramped tiles. The
-     narrow partners in the outer rows keep their description — they are the
-     same width but tall enough to wrap it. */
+  /* Upright phones and tablets are tall: left alone the grid ends a third of the way up with the
+     footer stranded in the middle, so the rows take the whole height instead, evenly. */
+  @media (orientation: portrait) and (max-width: 1100px) {
+    .wrap { flex: 1 1 auto; margin-block: 0; }
+    .tiles { flex: 1 1 auto; grid-template-rows: repeat(var(--rows, 5), minmax(0, 1fr)); }
+    .tile.wide .t-name { font-size: clamp(22px, 6.4vw, 30px); }
+    .tile.wide .t-desc { font-size: 12.5px; }
+  }
   @media (max-width: 600px) {
-    .tiles:not(.plain) .s2 { padding: 12px 11px; border-radius: 16px; }
-    .tiles:not(.plain) .s2 .label { font-size: 9px; letter-spacing: .14em; gap: 5px; }
-    .tiles:not(.plain) .chip .t-desc { display: none; }
-    .tiles:not(.plain) .chip .t-name { font-size: clamp(13px, 4.2vw, 20px); letter-spacing: -.04em; }
+    .tile:not(.wide) { padding: 12px 11px; border-radius: 16px; }
   }
 
-  /* On a wide screen the tiles keep their size and the composition centres
-     instead. Auto margins rather than justify-content, so a short window
-     scrolls to the top of the page instead of clipping it. */
-  @media (min-width: 760px) {
-    .wrap { margin-block: auto; }
-  }
-
-  /* Wide screens: every tile on one screen, never a scroll. The page is exactly the window's
-     height and the rows share what the name and footer leave, up to their full 150px, so a big
-     window looks as before and a short one (a tablet held sideways, 2026-11-05) gets shorter
-     tiles instead of a hidden bottom half. */
-  @media (min-width: 760px) {
-    body { height: 100vh; height: 100dvh; min-height: 0; }
-    .wrap { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
-    .tiles { flex: 0 1 auto; min-height: 0; grid-template-rows: repeat(5, minmax(0, 150px)); }
-    .tiles.plain { grid-template-rows: none; grid-auto-rows: minmax(0, 150px); }
-    .tile { min-height: 0; }
-  }
-  /* Short and wide: the frame around the tiles gives up its room first, then the tiles their
-     description, so the name always has space. */
-  @media (min-width: 760px) and (max-height: 820px) {
-    body { padding-top: calc(clamp(16px, 4vh, 40px) + env(safe-area-inset-top)); padding-bottom: calc(clamp(12px, 3vh, 32px) + env(safe-area-inset-bottom)); }
+  /* Short screens: the frame around the tiles gives up its room first. */
+  @media (orientation: landscape) and (max-height: 820px) {
+    body { padding-top: calc(clamp(14px, 4vh, 40px) + env(safe-area-inset-top)); padding-bottom: calc(clamp(12px, 3vh, 32px) + env(safe-area-inset-bottom)); }
     header { margin-bottom: clamp(10px, 3vh, 28px); }
     .mark { font-size: clamp(22px, 5vh, 40px); }
     footer { margin-top: clamp(8px, 2vh, 20px); }
-    .tile { padding: clamp(10px, 2.2vh, 20px) clamp(14px, 2.4vw, 20px); }
-  }
-  @media (min-width: 760px) and (max-height: 640px) {
-    .t-desc { display: none; }
-    .t-name { font-size: clamp(16px, 3.6vh, 22px); }
-    .label { font-size: 9px; }
-  }
-  /* A phone turned sideways leaves each tile one line high: the label moves to the right of the
-     name instead of sitting on top of it. */
-  @media (min-width: 760px) and (max-height: 440px) {
-    .tile { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; padding-block: 0; }
-    .tile .label { order: 2; margin: 0; }
+    .tile { padding: clamp(10px, 2.2vh, 20px) clamp(12px, 2vw, 20px); }
   }
 
-  /* Touch: a phone turned sideways has width but no height. The rows already
-     divide the width three ways; here everything just gets short so the three
-     rows fit without scrolling. */
-  @media (max-width: 759px) and (max-height: 560px) {
-    body { padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
-    .tile { min-height: 64px; padding: 10px 12px; border-radius: 14px; }
-    .mark { font-size: 24px; }
+  /* Then each tile fits its content to its own size: a narrow or short tile drops the
+     description so the name always has room, and a very small one tightens the name too. */
+  @container (max-width: 110px) or (max-height: 70px) {
+    .t-desc { display: none; }
+    .label { font-size: 9px; letter-spacing: .14em; gap: 5px; }
+  }
+  @container (max-width: 110px) {
+    .t-name { font-size: clamp(13px, 12cqw, 20px); letter-spacing: -.04em; }
+  }
+  @container (max-height: 64px) {
     .t-name { font-size: 16px; }
-    .t-desc { font-size: 10.5px; }
-    header { margin-bottom: 12px; }
-    footer { margin-top: 12px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -383,31 +337,28 @@
 
   // svc is the deployer's id for the unit behind the tile. Coder has none: it is
   // the workspace this all runs in, not a service the fleet watches.
-  // Six columns: three rows of thirds in the chosen order (2026-10-10),
-  // then Cart and Care, Home Control and Gold as halves. The glows in
-  // .field follow the same slots. chip marks a three-across tile, too narrow
-  // for a description on a phone.
+  // In the chosen order (2026-10-10); the grid's shape comes from refit().
   var SERVICES = [
-    { key: 'home',      svc: 'home-app',           name: 'Home',      desc: 'Floor plan and furniture', label: 'Live',     span: 2, chip: true },
-    { key: 'media',     svc: 'media-app',          name: 'Media',     desc: 'Photos and video',         label: 'Keep',     span: 2, chip: true },
-    { key: 'mail',      svc: 'mail',               name: 'Mail',      desc: 'Sorts Gmail into labels',  label: 'Sort',     span: 2, chip: true },
-    { key: 'transport', svc: 'transport-service',  name: 'Transport', desc: 'Trams and buses from Dorp',label: 'Commute',  span: 2, chip: true },
-    { key: 'session',   svc: 'session-controller', name: 'Session',   desc: 'Start and resume Claude',  label: 'Control',  span: 2, chip: true },
-    { key: 'coder',     svc: null,                 name: 'Coder',     desc: 'Dev workspace',            label: 'Build',    span: 2, chip: true },
-    { key: 'orders',    svc: 'orders-app',         name: 'Orders',    desc: 'Parcels on their way',     label: 'Track',    span: 2, chip: true },
-    { key: 'health',    svc: 'vps-health',         name: 'Health',    desc: 'Fleet status and deploys', label: 'Monitor',  span: 2, chip: true },
-    { key: 'milestones', svc: 'milestones',        name: 'Milestones', desc: 'Big to-dos, step by step', label: 'Plan',     span: 2, chip: true },
-    { key: 'cart',      svc: 'cart',               name: 'Cart',      desc: 'Things to buy',            label: 'Shop',     span: 3 },
-    { key: 'care',      svc: 'care',               name: 'Care',      desc: 'Daily routine',     label: 'Routine',  span: 3 },
-    { key: 'home-control', svc: 'home-control',    name: 'Home Control', desc: 'Lights and the house',  label: 'House',    span: 3 },
-    { key: 'gold',      svc: 'gold',               name: 'Gold',      desc: '21K price in Jordan',      label: 'Price',    span: 3 }
+    { key: 'home',      svc: 'home-app',           name: 'Home',      desc: 'Floor plan and furniture', label: 'Live' },
+    { key: 'media',     svc: 'media-app',          name: 'Media',     desc: 'Photos and video',         label: 'Keep' },
+    { key: 'mail',      svc: 'mail',               name: 'Mail',      desc: 'Sorts Gmail into labels',  label: 'Sort' },
+    { key: 'transport', svc: 'transport-service',  name: 'Transport', desc: 'Trams and buses from Dorp',label: 'Commute' },
+    { key: 'session',   svc: 'session-controller', name: 'Session',   desc: 'Start and resume Claude',  label: 'Control' },
+    { key: 'coder',     svc: null,                 name: 'Coder',     desc: 'Dev workspace',            label: 'Build' },
+    { key: 'orders',    svc: 'orders-app',         name: 'Orders',    desc: 'Parcels on their way',     label: 'Track' },
+    { key: 'health',    svc: 'vps-health',         name: 'Health',    desc: 'Fleet status and deploys', label: 'Monitor' },
+    { key: 'milestones', svc: 'milestones',        name: 'Milestones', desc: 'Big to-dos, step by step', label: 'Plan' },
+    { key: 'cart',      svc: 'cart',               name: 'Cart',      desc: 'Things to buy',            label: 'Shop' },
+    { key: 'care',      svc: 'care',               name: 'Care',      desc: 'Daily routine',     label: 'Routine' },
+    { key: 'home-control', svc: 'home-control',    name: 'Home Control', desc: 'Lights and the house',  label: 'House' },
+    { key: 'gold',      svc: 'gold',               name: 'Gold',      desc: '21K price in Jordan',      label: 'Price' }
   ];
 
   var tiles = document.getElementById('tiles');
 
   SERVICES.forEach(function (s) {
     var a = document.createElement('a');
-    a.className = 'tile s' + s.span + (s.chip ? ' chip' : '');
+    a.className = 'tile';
     a.href = 'https://' + s.key + '.example.test';
     a.dataset.key = s.key;
     if (s.svc) a.dataset.svc = s.svc;
@@ -419,15 +370,25 @@
     tiles.appendChild(a);
   });
 
-  // The bands' rhythm only divides with every tile present. Switch
-  // one off and the grid falls back to plain equal cells.
+  // C to a row (the screen's --cols), the last N % C sharing the final row: the grid gets
+  // lcm(C, L) columns so both kinds of tile divide it. Counted from the tiles shown, so a
+  // service switched off keeps the rule, and again when the screen turns.
+  function gcd(a, b) { return b ? gcd(b, a % b) : a; }
   function refit() {
-    var visible = SERVICES.filter(function (s) {
-      var t = tiles.querySelector('[data-key="' + s.key + '"]');
-      return t && t.style.display !== 'none';
-    }).length;
-    tiles.classList.toggle('plain', visible !== SERVICES.length);
+    var shown = Array.prototype.filter.call(tiles.children, function (t) { return t.style.display !== 'none'; });
+    var n = shown.length;
+    if (!n) return;
+    var c = Math.min(parseInt(getComputedStyle(tiles).getPropertyValue('--cols'), 10) || 3, n);
+    var last = n % c, cols = last ? c * last / gcd(c, last) : c;
+    tiles.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+    tiles.style.setProperty('--rows', Math.ceil(n / c));
+    shown.forEach(function (t, i) {
+      var wide = i >= n - last;
+      t.style.gridColumn = 'span ' + (wide ? cols / last : cols / c);
+      t.classList.toggle('wide', wide);
+    });
   }
+  addEventListener('resize', refit);
   refit();
 
   // Only ever light, count, or judge services the deployer says are enabled: a
