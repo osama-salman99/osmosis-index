@@ -139,6 +139,22 @@
     });
   });
 
+  // With a phone's keyboard open the page's corner is no longer the screen's corner, and the band
+  // would lie across whatever sits above the keys, so it steps aside until the keyboard goes.
+  if (window.visualViewport && matchMedia('(pointer:coarse)').matches) {
+    var tallest = 0, wide = innerWidth;
+    var besideKeys = function () {
+      var v = window.visualViewport;
+      if (innerWidth !== wide) { wide = innerWidth; tallest = 0; }
+      if (v.scale > 1.01) { return; } // pinching to zoom shrinks what is visible too
+      tallest = Math.max(tallest, v.height, innerHeight);
+      var a = document.activeElement, typing = a && /^(INPUT|TEXTAREA)$/.test(a.tagName);
+      el.style.visibility = typing && tallest - v.height > 120 ? 'hidden' : '';
+    };
+    window.visualViewport.addEventListener('resize', besideKeys);
+    besideKeys();
+  }
+
   check();
   setInterval(check, 60000);
   // Also on coming back to the front (or out of the back-forward cache), so a reopened
