@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="https://care.example.test/brand.css">
 <link rel="stylesheet" href="https://home-control.example.test/brand.css">
 <link rel="stylesheet" href="https://gold.example.test/brand.css">
+<link rel="stylesheet" href="https://admin.example.test/brand.css">
 <meta name="theme-color" content="#F5F1FA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#120E1A" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -251,6 +252,14 @@
 
   .t-name { font-size: min(clamp(19px, 3vw, 26px), 16cqw); font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
 
+  /* A signed-in visitor the owner has not given any app yet: one chip instead of an empty grid. */
+  .no-access {
+    align-self: center; display: inline-flex; align-items: center; gap: 8px; margin: auto;
+    padding: 9px 16px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--soft);
+    background: var(--glass); border: 1px solid rgba(var(--lift),.13);
+  }
+  .no-access[hidden] { display: none; }
+  .no-access svg { width: 16px; height: 16px; fill: currentColor; }
   footer {
     position: relative; z-index: 1; max-width: 940px; width: 100%;
     margin: clamp(22px, 4vw, 36px) auto 0;
@@ -321,6 +330,7 @@
     <h1 class="mark">osmosis</h1>
   </header>
   <div class="tiles" id="tiles"></div>
+  <p class="no-access" id="no-access" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>Waiting for access</p>
 </div>
 
 <footer>
@@ -348,10 +358,16 @@
     { key: 'cart',      svc: 'cart',               name: 'Cart',      label: 'Shop' },
     { key: 'care',      svc: 'care',               name: 'Care',      label: 'Routine' },
     { key: 'home-control', svc: 'home-control',    name: 'Home Control', label: 'House' },
-    { key: 'gold',      svc: 'gold',               name: 'Gold',      label: 'Price' }
+    { key: 'gold',      svc: 'gold',               name: 'Gold',      label: 'Price' },
+    // Who may use what. Hidden until the login service says this visitor holds an admin privilege.
+    { key: 'admin',     svc: null,                 name: 'Admin',     label: 'Grant', hidden: true }
   ];
+  // Each tile's key is also the start of the privileges that open it (home-control:lights opens
+  // Home Control), so the grid can show a signed-in visitor only the apps they can use.
+  var ME_API = 'https://auth.example.test/api/me';
 
   var tiles = document.getElementById('tiles');
+  var noAccess = document.getElementById('no-access');
 
   SERVICES.forEach(function (s) {
     var a = document.createElement('a');
@@ -363,6 +379,7 @@
     a.innerHTML =
       '<span class="label"><span class="pip"></span>' + s.label + '</span>' +
       '<span class="t-name">' + s.name + '</span>';
+    if (s.hidden) a.style.display = 'none';
     tiles.appendChild(a);
   });
 
@@ -436,6 +453,28 @@
     .then(pull);
 
   setInterval(function () { if (!document.hidden) pull(); }, 40000);
+
+  // Show a signed-in visitor only the apps they hold a privilege for; the owner holds "*" and sees
+  // every tile plus Admin. Nobody signed in (401), or a failed lookup, leaves the grid as it is:
+  // each app asks for a sign-in and checks access itself, so this only tidies what is offered.
+  fetch(ME_API, { credentials: 'include', cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (me) {
+      if (!me || !Array.isArray(me.privileges)) return;
+      var all = me.privileges.indexOf('*') >= 0;
+      var prefixes = {};
+      me.privileges.forEach(function (p) { prefixes[String(p).split(':')[0]] = true; });
+      SERVICES.forEach(function (s) {
+        var t = tiles.querySelector('[data-key="' + s.key + '"]');
+        if (!t) return;
+        if (!(all || prefixes[s.key])) t.style.display = 'none';
+        else if (s.hidden) t.style.display = '';
+      });
+      noAccess.hidden = Array.prototype.some.call(tiles.children, function (t) { return t.style.display !== 'none'; });
+      tiles.style.display = noAccess.hidden ? '' : 'none';   // the empty grid would push the chip to the bottom
+      refit();
+    })
+    .catch(function () {});
 
   // Coming back to the tab is exactly when a stale reading matters, and on a
   // phone it is most of how the page gets opened. Check immediately instead of
