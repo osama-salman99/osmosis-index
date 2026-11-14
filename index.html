@@ -268,11 +268,20 @@
     .tile:active { background: var(--glass-touch-hi); }
   }
 
-  .label {
-    font-size: 10px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase;
-    color: var(--soft); margin-bottom: auto;
-    display: flex; align-items: center; gap: 7px;
+  /* Each app's own icon, loaded from the app (its favicon.svg, which draws itself deep on light and
+     bright on dark), so a recolour or a new logo there shows here too. It fades in when it arrives;
+     if it can't be reached, the app's first letter in its colour stands in. */
+  .tile-in { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .ico {
+    --s: min(34cqw, 40cqh, 52px);
+    width: var(--s); height: var(--s); margin-bottom: auto; flex: none;
+    display: grid; place-items: center;
   }
+  .ico img { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 180ms ease-out; }
+  .ico img.ok { opacity: 1; }
+  .ico.letter { font-size: calc(var(--s) * .8); font-weight: 800; line-height: 1; color: var(--c); }
+  /* Coder's own icon is drawn black for light pages: on the night it is turned white. */
+  @media (prefers-color-scheme: dark) { .tile[data-key="coder"] .ico img { filter: invert(1); } }
   /* A problem shows only while it applies: an app that is up carries no mark at all, and one that is
      down gets a red chip with a warning sign (never colour alone, and never the red-orange that Orders
      uses as its own colour), plus a red edge. */
@@ -313,12 +322,8 @@
   }
   .no-access[hidden] { display: none; }
   .no-access svg { width: 16px; height: 16px; fill: currentColor; }
-  footer {
-    position: relative; z-index: 1; max-width: 940px; width: 100%;
-    margin: clamp(22px, 4vw, 36px) auto 0;
-    display: flex; justify-content: flex-end; gap: 12px;
-    font-size: 12px; font-weight: 300; color: var(--soft);
-  }
+  /* Room under the last row for the version tag, which takes the screen's bottom-left corner. */
+  .wrap::after { content: ''; flex: none; height: clamp(24px, 4vw, 36px); }
 
   /* ── Phone geometry ──────────────────────────────────────────────────────
      Last in the sheet on purpose: every rule here overrides a base declaration
@@ -347,14 +352,15 @@
     body { padding-top: calc(clamp(14px, 4vh, 40px) + env(safe-area-inset-top)); padding-bottom: calc(clamp(12px, 3vh, 32px) + env(safe-area-inset-bottom)); }
     header { margin-bottom: clamp(10px, 3vh, 28px); }
     .mark { font-size: clamp(22px, 5vh, 40px); }
-    footer { margin-top: clamp(8px, 2vh, 20px); }
+    .wrap::after { height: clamp(8px, 2vh, 20px); }
     .tile { padding: clamp(10px, 2.2vh, 20px) clamp(12px, 2vw, 20px); }
   }
 
-  /* Then each tile fits its content to its own size: a narrow or short tile tightens its label
-     and name so the name always has room. Tiles show no description. */
-  @container (max-width: 110px) or (max-height: 70px) {
-    .label { font-size: 9px; letter-spacing: .14em; gap: 5px; }
+  /* Then each tile fits its content to its own size: a narrow tile tightens its name, and a short
+     one puts the icon beside the name, so the name always has room. Tiles show no description. */
+  @container (max-height: 76px) {
+    .tile-in { flex-direction: row; align-items: center; gap: 10px; }
+    .ico { --s: min(44cqh, 36px); margin-bottom: 0; }
   }
   @container (max-width: 110px) {
     .t-name { font-size: clamp(13px, 12cqw, 20px); letter-spacing: -.04em; }
@@ -387,9 +393,6 @@
   <p class="no-access" id="no-access" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>Waiting for access</p>
 </div>
 
-<footer>
-  <span>One VPS</span>
-</footer>
 
 <script>
 (function () {
@@ -400,21 +403,21 @@
   // the workspace this all runs in, not a service the fleet watches.
   // In the chosen order (2026-11-14), Coder last; the grid's shape comes from refit().
   var SERVICES = [
-    { key: 'home',      svc: 'home-app',           name: 'Home',      label: 'Live' },
-    { key: 'orders',    svc: 'orders-app',         name: 'Orders',    label: 'Track' },
-    { key: 'care',      svc: 'care',               name: 'Care',      label: 'Routine' },
-    { key: 'cart',      svc: 'cart',               name: 'Cart',      label: 'Shop' },
-    { key: 'transport', svc: 'transport-service',  name: 'Transport', label: 'Commute' },
-    { key: 'session',   svc: 'session-controller', name: 'Session',   label: 'Control' },
-    { key: 'milestones', svc: 'milestones',        name: 'Milestones', label: 'Plan' },
-    { key: 'health',    svc: 'vps-health',         name: 'Health',    label: 'Monitor' },
-    { key: 'home-control', svc: 'home-control',    name: 'Home Control', label: 'House' },
-    { key: 'media',     svc: 'media-app',          name: 'Media',     label: 'Keep' },
-    { key: 'mail',      svc: 'mail',               name: 'Mail',      label: 'Sort' },
-    { key: 'gold',      svc: 'gold',               name: 'Gold',      label: 'Price' },
+    { key: 'home',      svc: 'home-app',           name: 'Home' },
+    { key: 'orders',    svc: 'orders-app',         name: 'Orders' },
+    { key: 'care',      svc: 'care',               name: 'Care' },
+    { key: 'cart',      svc: 'cart',               name: 'Cart' },
+    { key: 'transport', svc: 'transport-service',  name: 'Transport' },
+    { key: 'session',   svc: 'session-controller', name: 'Session' },
+    { key: 'milestones', svc: 'milestones',        name: 'Milestones' },
+    { key: 'health',    svc: 'vps-health',         name: 'Health' },
+    { key: 'home-control', svc: 'home-control',    name: 'Home Control' },
+    { key: 'media',     svc: 'media-app',          name: 'Media' },
+    { key: 'mail',      svc: 'mail',               name: 'Mail' },
+    { key: 'gold',      svc: 'gold',               name: 'Gold' },
     // Who may use what. Hidden until the login service says this visitor holds an admin privilege.
-    { key: 'admin',     svc: null,                 name: 'Admin',     label: 'Grant', hidden: true },
-    { key: 'coder',     svc: null,                 name: 'Coder',     label: 'Build' }
+    { key: 'admin',     svc: null,                 name: 'Admin', hidden: true },
+    { key: 'coder',     svc: null,                 name: 'Coder' }
   ];
   // Each tile's key is also the start of the privileges that open it (home-control:lights opens
   // Home Control), so the grid can show a signed-in visitor only the apps they can use.
@@ -430,9 +433,13 @@
     a.dataset.key = s.key;
     if (s.svc) a.dataset.svc = s.svc;
     a.style.setProperty('--c', 'var(--' + s.key + ', var(--soft))');   // grey if that app's brand.css can't be reached
-    a.innerHTML =
-      '<span class="label">' + s.label + '</span>' +
-      '<span class="t-name">' + s.name + '</span>';
+    a.innerHTML = '<span class="tile-in"><span class="ico"></span><span class="t-name">' + s.name + '</span></span>';
+    var ico = a.querySelector('.ico'), img = new Image();
+    img.alt = '';
+    img.onload = function () { img.classList.add('ok'); };
+    img.onerror = function () { ico.classList.add('letter'); ico.textContent = s.name.charAt(0); };
+    img.src = 'https://' + s.key + '.example.test/' + (s.key === 'coder' ? 'favicon.ico' : 'favicon.svg');
+    ico.appendChild(img);
     if (s.hidden) a.style.display = 'none';
     tiles.appendChild(a);
   });
