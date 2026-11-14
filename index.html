@@ -444,6 +444,54 @@
     tiles.appendChild(a);
   });
 
+  // With a keyboard: type the start of an app's name to land on its tile (typing "h" again moves
+  // to the next app starting with h), the arrow keys move between tiles, Enter opens one.
+  var typed = '', typedAt = 0;
+  function shownTiles() {
+    return Array.prototype.filter.call(tiles.children, function (t) { return t.style.display !== 'none'; });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    var list = shownTiles(), at = list.indexOf(document.activeElement);
+    if (e.key.length === 1 && /\S/.test(e.key)) {
+      var now = Date.now(), k = e.key.toLowerCase();
+      typed = (now - typedAt > 900) ? k : typed + k;
+      typedAt = now;
+      var name = function (t) { return t.querySelector('.t-name').textContent.toLowerCase(); };
+      var hits = list.filter(function (t) { return name(t).indexOf(typed) === 0; });
+      if (!hits.length && /^(.)\1+$/.test(typed)) {
+        // The same letter again: the next app that starts with it.
+        hits = list.filter(function (t) { return name(t).charAt(0) === k; });
+        var next = hits.indexOf(document.activeElement) + 1;
+        hits = hits.slice(next % hits.length).concat(hits.slice(0, next % hits.length));
+      } else if (!hits.length) {
+        // A typo or a fresh start: begin again from this letter.
+        typed = k;
+        hits = list.filter(function (t) { return name(t).indexOf(k) === 0; });
+      }
+      if (hits.length) { hits[0].focus(); e.preventDefault(); }
+      return;
+    }
+    var step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      // A row down or up: the tile whose centre sits nearest straight below or above.
+      var from = (list[at] || list[0]).getBoundingClientRect(), down = e.key === 'ArrowDown', best = null, bd = 1e9;
+      list.forEach(function (t) {
+        var r = t.getBoundingClientRect();
+        if (down ? r.top <= from.top + 2 : r.top >= from.top - 2) return;
+        var d = Math.abs(r.top - from.top) * 4 + Math.abs((r.left + r.right) / 2 - (from.left + from.right) / 2);
+        if (d < bd) { bd = d; best = t; }
+      });
+      if (at < 0) best = list[0];
+      if (best) { best.focus(); e.preventDefault(); }
+    } else if (step) {
+      var i = at < 0 ? 0 : Math.max(0, Math.min(list.length - 1, at + step));
+      list[i].focus(); e.preventDefault();
+    } else if (e.key === 'Escape' && at >= 0) {
+      document.activeElement.blur();
+    }
+  });
+
   // C to a row (the screen's --cols), the last N % C sharing the final row: the grid gets
   // lcm(C, L) columns so both kinds of tile divide it. Counted from the tiles shown, so a
   // service switched off keeps the rule, and again when the screen turns.
