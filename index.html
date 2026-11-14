@@ -167,13 +167,13 @@
       radial-gradient(22% 22% at 16% 36%, color-mix(in srgb, var(--cart, transparent) 38%, transparent) 0%, transparent 70%),
       radial-gradient(22% 22% at 50% 34%, color-mix(in srgb, var(--transport, transparent) 40%, transparent) 0%, transparent 70%),
       radial-gradient(22% 22% at 84% 36%, color-mix(in srgb, var(--session, transparent) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 22% at 16% 56%, color-mix(in srgb, var(--coder) 50%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 22% at 50% 55%, color-mix(in srgb, var(--milestones, transparent) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 22% at 84% 56%, color-mix(in srgb, var(--health, transparent) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 16% at 30% 76%, color-mix(in srgb, var(--home-control, transparent) 42%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 16% at 70% 76%, color-mix(in srgb, var(--media, transparent) 46%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 16% at 30% 96%, color-mix(in srgb, var(--mail, transparent) 36%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 16% at 70% 96%, color-mix(in srgb, var(--gold, transparent) 44%, transparent) 0%, transparent 70%);
+      radial-gradient(22% 22% at 16% 56%, color-mix(in srgb, var(--milestones, transparent) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 50% 55%, color-mix(in srgb, var(--health, transparent) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 84% 56%, color-mix(in srgb, var(--home-control, transparent) 42%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 16% at 30% 76%, color-mix(in srgb, var(--media, transparent) 46%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 16% at 70% 76%, color-mix(in srgb, var(--mail, transparent) 36%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 16% at 30% 96%, color-mix(in srgb, var(--gold, transparent) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 16% at 70% 96%, color-mix(in srgb, var(--coder) 50%, transparent) 0%, transparent 70%);
     filter: blur(46px) saturate(125%);
     opacity: var(--field-opacity);
     will-change: transform;
@@ -374,7 +374,7 @@
 
   // svc is the deployer's id for the unit behind the tile. Coder has none: it is
   // the workspace this all runs in, not a service the fleet watches.
-  // In the chosen order (2026-11-14), Coder beside Session; the grid's shape comes from refit().
+  // In the chosen order (2026-11-14), Coder last; the grid's shape comes from refit().
   var SERVICES = [
     { key: 'home',      svc: 'home-app',           name: 'Home',      label: 'Live' },
     { key: 'orders',    svc: 'orders-app',         name: 'Orders',    label: 'Track' },
@@ -382,7 +382,6 @@
     { key: 'cart',      svc: 'cart',               name: 'Cart',      label: 'Shop' },
     { key: 'transport', svc: 'transport-service',  name: 'Transport', label: 'Commute' },
     { key: 'session',   svc: 'session-controller', name: 'Session',   label: 'Control' },
-    { key: 'coder',     svc: null,                 name: 'Coder',     label: 'Build' },
     { key: 'milestones', svc: 'milestones',        name: 'Milestones', label: 'Plan' },
     { key: 'health',    svc: 'vps-health',         name: 'Health',    label: 'Monitor' },
     { key: 'home-control', svc: 'home-control',    name: 'Home Control', label: 'House' },
@@ -390,7 +389,8 @@
     { key: 'mail',      svc: 'mail',               name: 'Mail',      label: 'Sort' },
     { key: 'gold',      svc: 'gold',               name: 'Gold',      label: 'Price' },
     // Who may use what. Hidden until the login service says this visitor holds an admin privilege.
-    { key: 'admin',     svc: null,                 name: 'Admin',     label: 'Grant', hidden: true }
+    { key: 'admin',     svc: null,                 name: 'Admin',     label: 'Grant', hidden: true },
+    { key: 'coder',     svc: null,                 name: 'Coder',     label: 'Build' }
   ];
   // Each tile's key is also the start of the privileges that open it (home-control:lights opens
   // Home Control), so the grid can show a signed-in visitor only the apps they can use.
