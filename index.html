@@ -162,17 +162,17 @@
     position: fixed; inset: -25%; z-index: 0; pointer-events: none;
     background:
       radial-gradient(22% 22% at 16% 14%, color-mix(in srgb, var(--home, transparent) 46%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 22% at 50% 12%, color-mix(in srgb, var(--media, transparent) 46%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 22% at 84% 14%, color-mix(in srgb, var(--mail, transparent) 36%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 22% at 16% 36%, color-mix(in srgb, var(--transport, transparent) 40%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 22% at 50% 34%, color-mix(in srgb, var(--session, transparent) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 22% at 84% 36%, color-mix(in srgb, var(--coder) 50%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 22% at 16% 56%, color-mix(in srgb, var(--orders, transparent) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 22% at 50% 55%, color-mix(in srgb, var(--health, transparent) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(22% 22% at 84% 56%, color-mix(in srgb, var(--milestones, transparent) 44%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 16% at 30% 76%, color-mix(in srgb, var(--cart, transparent) 38%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 16% at 70% 76%, color-mix(in srgb, var(--care, transparent) 40%, transparent) 0%, transparent 70%),
-      radial-gradient(26% 16% at 30% 96%, color-mix(in srgb, var(--home-control, transparent) 42%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 50% 12%, color-mix(in srgb, var(--orders, transparent) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 84% 14%, color-mix(in srgb, var(--care, transparent) 40%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 16% 36%, color-mix(in srgb, var(--cart, transparent) 38%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 50% 34%, color-mix(in srgb, var(--transport, transparent) 40%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 84% 36%, color-mix(in srgb, var(--session, transparent) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 16% 56%, color-mix(in srgb, var(--coder) 50%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 50% 55%, color-mix(in srgb, var(--milestones, transparent) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(22% 22% at 84% 56%, color-mix(in srgb, var(--health, transparent) 44%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 16% at 30% 76%, color-mix(in srgb, var(--home-control, transparent) 42%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 16% at 70% 76%, color-mix(in srgb, var(--media, transparent) 46%, transparent) 0%, transparent 70%),
+      radial-gradient(26% 16% at 30% 96%, color-mix(in srgb, var(--mail, transparent) 36%, transparent) 0%, transparent 70%),
       radial-gradient(26% 16% at 70% 96%, color-mix(in srgb, var(--gold, transparent) 44%, transparent) 0%, transparent 70%);
     filter: blur(46px) saturate(125%);
     opacity: var(--field-opacity);
@@ -194,7 +194,7 @@
   /* C tiles to a row (2026-11-05): every row full, and the last N % C tiles
      share the final row equally. C depends on the screen (--cols below); the script reads it and
      sets the columns, each tile's span and the row count (--rows), from the tiles actually shown,
-     so switching a service off keeps the rule. The order is the chosen one (2026-10-10). */
+     so switching a service off keeps the rule. The order is the chosen one (2026-11-14). */
   .tiles { --cols: 5; display: grid; gap: clamp(10px, 1.8vw, 14px); grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
   /* Wide screens (desktops, phones and tablets held sideways) take five across: three rows,
      the last one shared by three. Upright phones and tablets take three. */
@@ -374,20 +374,20 @@
 
   // svc is the deployer's id for the unit behind the tile. Coder has none: it is
   // the workspace this all runs in, not a service the fleet watches.
-  // In the chosen order (2026-10-10); the grid's shape comes from refit().
+  // In the chosen order (2026-11-14), Coder beside Session; the grid's shape comes from refit().
   var SERVICES = [
     { key: 'home',      svc: 'home-app',           name: 'Home',      label: 'Live' },
-    { key: 'media',     svc: 'media-app',          name: 'Media',     label: 'Keep' },
-    { key: 'mail',      svc: 'mail',               name: 'Mail',      label: 'Sort' },
+    { key: 'orders',    svc: 'orders-app',         name: 'Orders',    label: 'Track' },
+    { key: 'care',      svc: 'care',               name: 'Care',      label: 'Routine' },
+    { key: 'cart',      svc: 'cart',               name: 'Cart',      label: 'Shop' },
     { key: 'transport', svc: 'transport-service',  name: 'Transport', label: 'Commute' },
     { key: 'session',   svc: 'session-controller', name: 'Session',   label: 'Control' },
     { key: 'coder',     svc: null,                 name: 'Coder',     label: 'Build' },
-    { key: 'orders',    svc: 'orders-app',         name: 'Orders',    label: 'Track' },
-    { key: 'health',    svc: 'vps-health',         name: 'Health',    label: 'Monitor' },
     { key: 'milestones', svc: 'milestones',        name: 'Milestones', label: 'Plan' },
-    { key: 'cart',      svc: 'cart',               name: 'Cart',      label: 'Shop' },
-    { key: 'care',      svc: 'care',               name: 'Care',      label: 'Routine' },
+    { key: 'health',    svc: 'vps-health',         name: 'Health',    label: 'Monitor' },
     { key: 'home-control', svc: 'home-control',    name: 'Home Control', label: 'House' },
+    { key: 'media',     svc: 'media-app',          name: 'Media',     label: 'Keep' },
+    { key: 'mail',      svc: 'mail',               name: 'Mail',      label: 'Sort' },
     { key: 'gold',      svc: 'gold',               name: 'Gold',      label: 'Price' },
     // Who may use what. Hidden until the login service says this visitor holds an admin privilege.
     { key: 'admin',     svc: null,                 name: 'Admin',     label: 'Grant', hidden: true }
