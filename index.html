@@ -273,12 +273,35 @@
     color: var(--soft); margin-bottom: auto;
     display: flex; align-items: center; gap: 7px;
   }
-  .pip { width: 6px; height: 6px; border-radius: 50%; background: rgba(var(--lift),.25); flex: none; }
-  /* Coder isn't a service the fleet watches, so its lamp sits unlit in its own
-     colour — not watched, rather than not answering. */
-  .tile:not(.up):not(.down) .pip { background: color-mix(in srgb, var(--c) 45%, transparent); }
-  .tile.up .pip   { background: var(--c); box-shadow: 0 0 8px var(--c); }
-  .tile.down .pip { background: #FF5A3C; box-shadow: 0 0 8px #FF5A3C; }
+  /* A problem shows only while it applies: an app that is up carries no mark at all, and one that is
+     down gets a red chip with a warning sign (never colour alone, and never the red-orange that Orders
+     uses as its own colour), plus a red edge. */
+  :root { --bad: #FF6B57; --bad-bg: rgba(255,90,60,.16); }
+  @media (prefers-color-scheme: light) { :root { --bad: #B4231A; --bad-bg: rgba(200,40,30,.11); } }
+  .down-chip {
+    position: absolute; top: 9px; right: 9px; display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px 3px 6px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: 0;
+    color: var(--bad); background: var(--bad-bg);
+  }
+  .down-chip svg, .alert svg { width: 13px; height: 13px; fill: currentColor; flex: none; }
+  .tile.down { border-color: color-mix(in srgb, var(--bad) 55%, transparent); }
+  /* A narrow tile keeps only the sign; the header names the app. */
+  @container (max-width: 150px) {
+    .down-chip { padding: 5px; }
+    .down-chip .dl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+
+  /* The header's one line about the fleet, there only while an app is down: how many, and a tap opens
+     Health, where the reason is. */
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .alert {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px;
+    border-radius: 999px; font-size: 15px; font-weight: 800; text-decoration: none;
+    color: var(--bad); background: var(--bad-bg); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent);
+    touch-action: manipulation;
+  }
+  .alert[hidden] { display: none; }
+  .alert:active { filter: brightness(1.15); }
 
   .t-name { font-size: min(clamp(19px, 3vw, 26px), 16cqw); font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
 
@@ -358,6 +381,7 @@
 <div class="wrap">
   <header>
     <h1 class="mark">osmosis</h1>
+    <a class="alert" id="alert" href="https://health.example.test" hidden></a>
   </header>
   <div class="tiles" id="tiles"></div>
   <p class="no-access" id="no-access" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>Waiting for access</p>
@@ -407,7 +431,7 @@
     if (s.svc) a.dataset.svc = s.svc;
     a.style.setProperty('--c', 'var(--' + s.key + ', var(--soft))');   // grey if that app's brand.css can't be reached
     a.innerHTML =
-      '<span class="label"><span class="pip"></span>' + s.label + '</span>' +
+      '<span class="label">' + s.label + '</span>' +
       '<span class="t-name">' + s.name + '</span>';
     if (s.hidden) a.style.display = 'none';
     tiles.appendChild(a);
@@ -445,14 +469,26 @@
     var up = {};
     svcs.forEach(function (s) { up[s.id] = s.up; });
 
+    var down = [];
     SERVICES.forEach(function (s) {
-      if (!s.svc || !(s.svc in up)) return;
+      if (!s.svc) return;
       var t = tiles.querySelector('[data-key="' + s.key + '"]');
-      if (!t || t.style.display === 'none') return;
-      t.classList.toggle('up', up[s.svc]);
-      t.classList.toggle('down', !up[s.svc]);
+      if (!t) return;
+      var isDown = (s.svc in up) && !up[s.svc] && t.style.display !== 'none';
+      t.classList.toggle('down', isDown);
+      var chip = t.querySelector('.down-chip');
+      if (isDown && !chip) t.insertAdjacentHTML('beforeend', '<span class="down-chip">' + WARN + '<span class="dl">Down</span></span>');
+      else if (!isDown && chip) chip.remove();
+      if (isDown) down.push(s.name);
     });
+    var alert = document.getElementById('alert');
+    alert.hidden = !down.length;
+    if (down.length) {
+      alert.innerHTML = WARN + (down.length === 1 ? down[0] + ' is down' : down.length + ' apps down');
+      alert.setAttribute('aria-label', down.join(', ') + ' down: open Health');
+    }
   }
+  var WARN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 21h21zm-1 7h2v6h-2zm0 8h2v2h-2z"/></svg>';
 
   var pulling = false;
   function pull() {
