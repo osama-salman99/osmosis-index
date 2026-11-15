@@ -17,6 +17,9 @@
  *
  * It runs only as the home-screen app, and only when the app is opened: never after a link inside
  * the app, never on a back/forward return. Reduced motion keeps the colour fade and skips the movement.
+ * While the page still shows the fleet's grey placeholder rows (.ghost), it waits for the real rows,
+ * up to 1.8 seconds, so the parts never spring in as placeholders and swap mid-move. An app with no
+ * placeholders can hold the opening for its first data with window.osmosisStartHold = <a promise>.
  * If anything goes wrong the page simply shows, and it always shows within 2.5 seconds.
  */
 (function () {
@@ -45,7 +48,7 @@
   veil.style.cssText = 'position:fixed;inset:-50px;z-index:2147483646;pointer-events:none;background:' + (dark || '#000');
   root.appendChild(veil);
 
-  var QUIET = 120, READY_BY = 1000, SHOW_BY = 2500, SCALE = 1.16;
+  var QUIET = 120, READY_BY = 1000, HOLD_BY = 1800, SHOW_BY = 2500, SCALE = 1.16;
   var shown = false, quiet = 0, watch = null, start = performance.now();
   var fontsIn = false;
   if (doc.fonts && doc.fonts.ready) { doc.fonts.ready.then(function () { fontsIn = true; }); } else { fontsIn = true; }
@@ -153,12 +156,30 @@
     });
   }
 
-  // Ready = the page stopped adding things for a moment and its fonts are in, or one second passed.
+  // Still waiting for data: placeholder rows on screen, or the app's own hold not yet done.
+  var held = false, heldOn = null;
+  function waiting() {
+    var h = window.osmosisStartHold;
+    if (h && h !== heldOn && typeof h.then === 'function') {
+      heldOn = h; held = true;
+      var done = function () { held = false; settled(); };
+      h.then(done, done);
+    }
+    return held || !!doc.querySelector('.ghost');
+  }
+
+  // Ready = the page stopped adding things for a moment, its fonts are in and its data has arrived, or
+  // one second passed (1.8 seconds while it still waits for data).
   function settled() {
     clearTimeout(quiet);
     quiet = setTimeout(function () {
-      if (fontsIn || performance.now() - start > READY_BY) { show(); } else { settled(); }
+      var since = performance.now() - start;
+      if (waiting() && since < HOLD_BY) { settled(); return; }
+      if (fontsIn || since > READY_BY) { show(); } else { settled(); }
     }, QUIET);
+  }
+  function deadline() {
+    if (waiting() && performance.now() - start < HOLD_BY) { setTimeout(deadline, 50); } else { show(); }
   }
   doc.addEventListener('DOMContentLoaded', function () {
     try {
@@ -166,7 +187,7 @@
       watch.observe(doc.body, { childList: true, subtree: true });
     } catch (e) {}
     settled();
-    setTimeout(show, Math.max(0, READY_BY - (performance.now() - start)));
+    setTimeout(deadline, Math.max(0, READY_BY - (performance.now() - start)));
   });
   setTimeout(show, SHOW_BY);
 })();
