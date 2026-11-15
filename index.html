@@ -173,13 +173,11 @@
   }
   /* A home-screen app on iOS lays the page out 62pt short of the screen (812 of 874) and cuts off
      anything fixed there, which left a dark band at the bottom. 100vh is the real height there, so
-     the body and the light take that instead (as Care does), and the badge is lowered by the same
-     difference. The page fits on one screen, so nothing is lost by it not scrolling. */
+     the body and the light take that instead (as Care does). The page fits on one screen, so nothing is lost by it not scrolling. */
   @media (display-mode: standalone) {
     html, body { overflow: hidden; }
     body { height: 100vh; }
     .field { position: absolute; }
-    html #osmosis-ver { position: absolute; bottom: calc(24px + 100% - 100vh); }
   }
   /* As an iPhone home-screen app, iOS 27 lays its own frosted blur over the top ~98pt of the
      screen, whatever the page draws there, and it blurred the name. Nothing on the page turns it
@@ -680,9 +678,6 @@
 })();
 </script>
 
-<!-- Build-version badge: its look, tap area and staleness check all come from the shared script. -->
-<div id="osmosis-ver" data-src="/version.json">__OSMOSIS_VERSION__</div>
-<script src="/osmosis-badge.js"></script>
 <script src="/osmosis-fit.js" defer></script>
 <script>
   // iOS Safari only applies :active (the pressed look) once some touch listener exists.

@@ -1,10 +1,9 @@
 /*
- * Lists that fit on the screen don't scroll. Shared by every example.test app, loaded
- * next to the version badge:
+ * Lists that fit on the screen don't scroll. Shared by every example.test app:
  *   <script src="https://example.test/osmosis-fit.js" defer></script>
  *
  * A scrolling list keeps empty space below its last item, so that item can be scrolled
- * clear of the version badge, the home bar or a dock. When the whole list fits on the
+ * clear of the home bar or a dock. When the whole list fits on the
  * screen, that empty space alone could make it a few pixels too tall, and the list could
  * still be dragged up and bounce (Gold, 2026-10-30). This script finds every scrolling
  * area and switches its scrolling off, up-down and sideways separately, while all of its
@@ -13,7 +12,7 @@
  *
  * "Visible" means not hidden under a bar: the script looks up from the bottom of the area,
  * along its middle, for the first point not covered by something fixed to the screen, so
- * a dock over the bottom of a list counts and the badge in the corner does not. Text
+ * a dock over the bottom of a list counts. Text
  * fields are left alone, since their text changes without the page noticing.
  */
 (function () {
