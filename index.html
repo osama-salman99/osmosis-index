@@ -51,13 +51,13 @@
     { key: 'session',   svc: 'session-controller', name: 'Session' },
     { key: 'milestones', svc: 'milestones',        name: 'Milestones' },
     { key: 'health',    svc: 'vps-health',         name: 'Health' },
-    { key: 'deploy',    svc: 'deploy',             name: 'Deploy' },
     { key: 'home-control', svc: 'home-control',    name: 'Home Control' },
     { key: 'media',     svc: 'media-app',          name: 'Media' },
     { key: 'mail',      svc: 'mail',               name: 'Mail' },
     { key: 'gold',      svc: 'gold',               name: 'Gold' },
     // Who may use what. Hidden until the login service says this visitor holds an admin privilege.
     { key: 'admin',     svc: null,                 name: 'Admin', hidden: true },
+    { key: 'deploy',    svc: 'deploy',             name: 'Deploy' },
     { key: 'coder',     svc: null,                 name: 'Coder' }
   ];
   SERVICES.forEach(function (s) {
