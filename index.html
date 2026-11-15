@@ -145,6 +145,7 @@
     --glass-touch-hi: rgba(38,30,54,.52);
     --field-opacity: .5;
     --glow: 1;   /* how strongly each tile's own light shows through its glass */
+    --halo: .55; /* the app's colour straight behind its icon */
     color-scheme: light dark;
   }
   /* When the phone is set to light, the same room by day: a pale lilac floor,
@@ -161,6 +162,7 @@
       --glass-touch-hi: rgba(255,255,255,.6);
       --field-opacity: .55;
       --glow: 2;
+      --halo: .5;
     }
   }
   * { box-sizing: border-box; }
@@ -236,7 +238,7 @@
 
   .tile {
     position: relative; isolation: isolate; overflow: hidden;
-    display: flex; flex-direction: column; justify-content: flex-end;
+    display: flex; flex-direction: column; justify-content: center; text-align: center;
     min-height: 0; container-type: size;
     padding: clamp(14px, 2.4vw, 20px);
     border-radius: 20px; text-decoration: none; color: inherit;
@@ -250,7 +252,7 @@
   /* Its own light, held behind the glass and turned up when you reach for it. */
   .tile::before {
     content: ''; position: absolute; z-index: -1; inset: -40%;
-    background: radial-gradient(50% 50% at 30% 110%, var(--c) 0%, transparent 68%);
+    background: radial-gradient(50% 50% at 50% 105%, var(--c) 0%, transparent 68%);
     opacity: calc(.18 * var(--glow)); transition: opacity 320ms ease;
   }
   .tile:focus-visible {
@@ -306,11 +308,18 @@
      Health keeps it, a copy refreshed from the app every five minutes that phones may cache, so the
      icons are there in the first frame with their names. Only one that arrives after the page is
      already showing fades in; if it can't be reached, the app's first letter in its colour stands in. */
-  .tile-in { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  /* Icon over name, centred, as on the phone's own home screen: the icon is what the eye finds first,
+     so it is the biggest thing on the tile, and the app's colour glows straight behind it. */
+  .tile-in { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 7cqh, 14px); }
   .ico {
-    --s: min(34cqw, 40cqh, 52px);
-    width: var(--s); height: var(--s); margin-bottom: auto; flex: none;
+    --s: min(50cqw, 44cqh, 64px);
+    position: relative; width: var(--s); height: var(--s); flex: none;
     display: grid; place-items: center;
+  }
+  .ico::before {
+    content: ''; position: absolute; z-index: -1; inset: -60%; border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 60%, transparent) 0%, color-mix(in srgb, var(--c) 28%, transparent) 45%, transparent 100%);
+    opacity: var(--halo);
   }
   .ico img { width: 100%; height: 100%; display: block; }
   .ico img.late { animation: ico-in 160ms ease-out both; }
@@ -348,7 +357,11 @@
   .alert[hidden] { display: none; }
   .alert:active { filter: brightness(1.15); }
 
-  .t-name { font-size: min(clamp(19px, 3vw, 26px), 16cqw); font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+  .t-name { font-size: clamp(15px, 12.5cqw, 19px); font-weight: 750; letter-spacing: -.015em; line-height: 1.15; text-wrap: balance; max-width: 100%; }
+  /* A tile sharing the last row is wider but no taller: it keeps the others' icon and name sizes, and
+     only a tile alone on the screen (a guest's one app) grows both. */
+  .tile.wide .ico { --s: min(50cqw, 44cqh, 96px); }
+  .tile.wide .t-name { font-size: clamp(15px, 8cqw, 22px); }
 
   /* A signed-in visitor the owner has not given any app yet: one chip instead of an empty grid. */
   .no-access {
@@ -377,10 +390,9 @@
   @media (orientation: portrait) and (max-width: 1100px) {
     .wrap { flex: 1 1 auto; margin-block: 0; }
     .tiles { flex: 1 1 auto; grid-template-rows: repeat(var(--rows, 5), minmax(0, 1fr)); }
-    .tile.wide .t-name { font-size: clamp(22px, 6.4vw, 30px); }
   }
   @media (max-width: 600px) {
-    .tile:not(.wide) { padding: 12px 11px; border-radius: 16px; }
+    .tile { padding: 10px 6px; border-radius: 16px; }
   }
 
   /* Short screens: the frame around the tiles gives up its room first. */
@@ -397,9 +409,6 @@
   @container (max-height: 76px) {
     .tile-in { flex-direction: row; align-items: center; gap: 10px; }
     .ico { --s: min(44cqh, 36px); margin-bottom: 0; }
-  }
-  @container (max-width: 110px) {
-    .t-name { font-size: clamp(13px, 12cqw, 20px); letter-spacing: -.04em; }
   }
   @container (max-height: 64px) {
     .t-name { font-size: 16px; }
