@@ -165,7 +165,21 @@
       var done = function () { held = false; settled(); };
       h.then(done, done);
     }
-    return held || !!doc.querySelector('.ghost');
+    return held || ghostOnScreen();
+  }
+  // A placeholder counts only while it is on screen: one left in a hidden tab must not hold the opening.
+  // Placeholders are often display:contents wrappers, so their children's boxes are what show.
+  function onScreen(el) {
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight;
+  }
+  function ghostOnScreen() {
+    var gs = doc.querySelectorAll('.ghost');
+    for (var g = 0; g < gs.length; g++) {
+      if (onScreen(gs[g])) { return true; }
+      for (var c = gs[g].firstElementChild; c; c = c.nextElementSibling) { if (onScreen(c)) { return true; } }
+    }
+    return false;
   }
 
   // Ready = the page stopped adding things for a moment, its fonts are in and its data has arrived, or
