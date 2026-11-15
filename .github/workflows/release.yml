@@ -34,10 +34,10 @@ jobs:
           last=$(printf '%s\n' "$refs" | sed -n 's#^refs/tags/v\([0-9][0-9]*\)-.*#\1#p' | sort -n | tail -1)
           echo "RELEASE_NUMBER=$(( ${last:-0} + 1 ))" >> "$GITHUB_ENV"
 
-      # Bake the build number into version.json (matches
+      # Bake the build number into the version badge and version.json (matches
       # the release tag minus the commit id).
       - name: Bake version
-        run: sed -i "s/__OSMOSIS_VERSION__/v${RELEASE_NUMBER}/g" version.json
+        run: sed -i "s/__OSMOSIS_VERSION__/v${RELEASE_NUMBER}/g" index.html 404.html version.json
 
       # Static site: the "artifact" is just the deployable file set, tarred up.
       # The deployer unpacks this into /var/www/osmosis on the VPS.
