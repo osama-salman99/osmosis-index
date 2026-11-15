@@ -53,6 +53,40 @@
   veil.setAttribute('aria-hidden', 'true');
   veil.style.cssText = 'position:fixed;inset:-50px;z-index:2147483646;pointer-events:none;background:' + (dark || '#000');
   root.appendChild(veil);
+  // iOS starts fading its launch picture the moment the page first counts as having content, and shows an
+  // empty web view until that first frame is actually drawn: a flash (two frames on a phone, lighter by a
+  // tenth; five in the simulator). Three things shorten that wait to the least a page can make it (measured
+  // in the iOS 27 simulator, 2026-11-15):
+  //   1. The page can't count as having content while it is busy starting up (a hidden <body> never
+  //      counts). It is let through at the start of a quiet frame once it has been read, so the frame that
+  //      counts and the frame that is drawn are the same one.
+  //   2. That frame is as cheap as a frame can be. The cover is a plain colour, which needs no drawing at all,
+  //      and the page under it is laid out but not painted until two frames later.
+  //   3. One line of text in the background's colour sits under the cover, so that cheap frame is certain to
+  //      count as content whatever the page holds.
+  var mark = doc.createElement('div');
+  mark.setAttribute('aria-hidden', 'true');
+  mark.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:14px;overflow:hidden;z-index:2147483645;' +
+    'pointer-events:none;font:12px/14px sans-serif;color:' + (dark || '#000');
+  mark.textContent = new Array(15).join('lorem ipsum dolor sit amet ');
+  root.appendChild(mark);
+  var UNPAINTED = 'body > *{visibility:hidden!important}';
+  var hold = doc.createElement('style'), stage = 0;
+  hold.textContent = 'body{visibility:hidden!important}' + UNPAINTED;
+  (doc.head || root).appendChild(hold);
+  function count() {
+    if (stage > 0) { return; }
+    stage = 1;
+    hold.textContent = UNPAINTED;
+    requestAnimationFrame(function () { requestAnimationFrame(unhide); });
+    setTimeout(unhide, 250);
+  }
+  function unhide() {
+    if (stage > 1) { return; }
+    stage = 2;
+    hold.remove();
+    mark.remove();
+  }
 
   var QUIET = 120, READY_BY = 1000, HOLD_BY = 1800, SHOW_BY = 2500;
   var shown = false, quiet = 0, watch = null, start = performance.now();
@@ -68,6 +102,7 @@
   function show() {
     if (shown) { return; }
     shown = true;
+    unhide();
     clearTimeout(quiet);
     if (watch) { watch.disconnect(); }
     try {
@@ -81,8 +116,8 @@
         try {
           moves.forEach(function (a) { a.play(); });
           var light = matchMedia('(prefers-color-scheme: light)').matches;
-          var fade = veil.animate([{ opacity: 1 }, { opacity: 0 }],
-            { duration: light ? 950 : 280, easing: light ? 'cubic-bezier(.45,0,.2,1)' : 'ease-out', fill: 'forwards' });
+          var ms = light ? 950 : 280, easing = light ? 'cubic-bezier(.45,0,.2,1)' : 'ease-out';
+          var fade = veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: easing, fill: 'forwards' });
           fade.onfinish = function () { veil.remove(); };
         } catch (e) { reveal(moves); }
       });
@@ -251,6 +286,8 @@
     if (waiting() && performance.now() - start < HOLD_BY) { setTimeout(deadline, 50); } else { show(); }
   }
   doc.addEventListener('DOMContentLoaded', function () {
+    requestAnimationFrame(count);
+    setTimeout(count, 100);
     try {
       watch = new MutationObserver(settled);
       watch.observe(doc.body, { childList: true, subtree: true });
