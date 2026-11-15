@@ -270,17 +270,19 @@
     .tile:active { background: var(--glass-touch-hi); }
   }
 
-  /* Each app's own icon, loaded from the app (its favicon.svg, which draws itself deep on light and
-     bright on dark), so a recolour or a new logo there shows here too. It fades in when it arrives;
-     if it can't be reached, the app's first letter in its colour stands in. */
+  /* Each app's own icon: its favicon.svg (which draws itself deep on light and bright on dark), as
+     Health keeps it, a copy refreshed from the app every five minutes that phones may cache, so the
+     icons are there in the first frame with their names. Only one that arrives after the page is
+     already showing fades in; if it can't be reached, the app's first letter in its colour stands in. */
   .tile-in { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .ico {
     --s: min(34cqw, 40cqh, 52px);
     width: var(--s); height: var(--s); margin-bottom: auto; flex: none;
     display: grid; place-items: center;
   }
-  .ico img { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 180ms ease-out; }
-  .ico img.ok { opacity: 1; }
+  .ico img { width: 100%; height: 100%; display: block; }
+  .ico img.late { animation: ico-in 160ms ease-out both; }
+  @keyframes ico-in { from { opacity: 0; } }
   .ico.letter { font-size: calc(var(--s) * .8); font-weight: 800; line-height: 1; color: var(--c); }
   /* Coder's own icon is drawn black for light pages: on the night it is turned white. */
   @media (prefers-color-scheme: dark) { .tile[data-key="coder"] .ico img { filter: invert(1); } }
@@ -429,6 +431,18 @@
   var tiles = document.getElementById('tiles');
   var noAccess = document.getElementById('no-access');
 
+  // The tiles this visitor saw last time (which apps are switched on, which they may use). The grid
+  // starts with exactly those, so it doesn't re-shape under the thumb when the two lookups below
+  // answer a moment later; it changes only if the answer really differs.
+  var TILES_KEY = 'launcher-tiles', remembered = null;
+  try { remembered = JSON.parse(localStorage.getItem(TILES_KEY) || 'null'); } catch (e) {}
+  if (!Array.isArray(remembered)) remembered = null;
+
+  // An icon that loads before the page is first shown is drawn with its name; one that arrives
+  // later fades in instead of popping.
+  var shown = false;
+  requestAnimationFrame(function () { requestAnimationFrame(function () { shown = true; }); });
+
   SERVICES.forEach(function (s) {
     var a = document.createElement('a');
     a.className = 'tile';
@@ -438,12 +452,17 @@
     a.style.setProperty('--c', 'var(--' + s.key + ', var(--soft))');   // grey if that app's brand.css can't be reached
     a.innerHTML = '<span class="tile-in"><span class="ico"></span><span class="t-name">' + s.name + '</span></span>';
     var ico = a.querySelector('.ico'), img = new Image();
+    var own = 'https://' + s.key + '.example.test/' + (s.key === 'coder' ? 'favicon.ico' : 'favicon.svg');
     img.alt = '';
-    img.onload = function () { img.classList.add('ok'); };
-    img.onerror = function () { ico.classList.add('letter'); ico.textContent = s.name.charAt(0); };
-    img.src = 'https://' + s.key + '.example.test/' + (s.key === 'coder' ? 'favicon.ico' : 'favicon.svg');
+    img.onload = function () { if (shown) img.classList.add('late'); };
+    img.onerror = function () {
+      // Health's copy missing: the app's own file; that missing too: the letter.
+      if (img.src !== own) { img.src = own; return; }
+      ico.classList.add('letter'); ico.textContent = s.name.charAt(0);
+    };
+    img.src = s.svc ? 'https://health.example.test/icons/' + s.svc + '.svg' : own;
     ico.appendChild(img);
-    if (s.hidden) a.style.display = 'none';
+    if (remembered ? remembered.indexOf(s.key) < 0 : s.hidden) a.style.display = 'none';
     tiles.appendChild(a);
   });
 
@@ -559,46 +578,58 @@
       .then(function () { pulling = false; });
   }
 
+  // Which tiles show comes from two lookups: the apps the deployer has switched on, and the apps this
+  // visitor may use. The grid keeps its remembered shape until both have answered, then shows the
+  // real set (once, and only if it differs) and remembers it for next time. A failed lookup counts as
+  // "no change": what it would decide stays as last time (or the default, Admin hidden, on a first visit).
+  var allowed = null, waiting = 2, bothOk = true;
+  function settle(ok) {
+    if (!ok) bothOk = false;
+    if (--waiting) return;
+    var keys = [];
+    SERVICES.forEach(function (s) {
+      var t = tiles.querySelector('[data-key="' + s.key + '"]');
+      var before = remembered ? remembered.indexOf(s.key) >= 0 : null;
+      var isOn = enabled ? !(s.svc && !enabled[s.svc]) : before !== false;
+      var mayUse = allowed ? allowed(s) : (before === null ? !s.hidden : before);
+      var on = isOn && mayUse;
+      t.style.display = on ? '' : 'none';
+      if (on) keys.push(s.key);
+    });
+    noAccess.hidden = keys.length > 0;
+    tiles.style.display = noAccess.hidden ? '' : 'none';   // the empty grid would push the chip to the bottom
+    refit();
+    if (bothOk) { try { localStorage.setItem(TILES_KEY, JSON.stringify(keys)); } catch (e) {} }
+  }
+
   fetch(SERVICES_API, { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (d) {
-      if (d && d.services) {
-        enabled = {};
-        d.services.forEach(function (s) { if (s.enabled) enabled[s.id] = true; });
-        SERVICES.forEach(function (s) {
-          if (!s.svc || enabled[s.svc]) return;
-          var t = tiles.querySelector('[data-key="' + s.key + '"]');
-          if (t) t.style.display = 'none';
-        });
-        refit();
-      }
+      if (!d || !d.services) return settle(false);
+      enabled = {};
+      d.services.forEach(function (s) { if (s.enabled) enabled[s.id] = true; });
+      settle(true);
     })
-    .catch(function () {})
+    .catch(function () { settle(false); })
     .then(pull);
 
   setInterval(function () { if (!document.hidden) pull(); }, 40000);
 
   // Show a signed-in visitor only the apps they hold a privilege for; the owner holds "*" and sees
-  // every tile plus Admin. Nobody signed in (401), or a failed lookup, leaves the grid as it is:
-  // each app asks for a sign-in and checks access itself, so this only tidies what is offered.
+  // every tile plus Admin. Nobody signed in (401) gets the default set; a failed lookup keeps last
+  // time's: each app asks for a sign-in and checks access itself, so this only tidies what is offered.
   fetch(ME_API, { credentials: 'include', cache: 'no-store' })
-    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (r) { return r.ok ? r.json() : r.status === 401 ? { privileges: null } : null; })
     .then(function (me) {
-      if (!me || !Array.isArray(me.privileges)) return;
+      if (me && me.privileges === null) { allowed = function (s) { return !s.hidden; }; return settle(true); }
+      if (!me || !Array.isArray(me.privileges)) return settle(false);
       var all = me.privileges.indexOf('*') >= 0;
       var prefixes = {};
       me.privileges.forEach(function (p) { prefixes[String(p).split(':')[0]] = true; });
-      SERVICES.forEach(function (s) {
-        var t = tiles.querySelector('[data-key="' + s.key + '"]');
-        if (!t) return;
-        if (!(all || prefixes[s.key])) t.style.display = 'none';
-        else if (s.hidden) t.style.display = '';
-      });
-      noAccess.hidden = Array.prototype.some.call(tiles.children, function (t) { return t.style.display !== 'none'; });
-      tiles.style.display = noAccess.hidden ? '' : 'none';   // the empty grid would push the chip to the bottom
-      refit();
+      allowed = function (s) { return all || !!prefixes[s.key]; };
+      settle(true);
     })
-    .catch(function () {});
+    .catch(function () { settle(false); });
 
   // Coming back to the tab is exactly when a stale reading matters, and on a
   // phone it is most of how the page gets opened. Check immediately instead of
