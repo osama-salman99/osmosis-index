@@ -20,8 +20,8 @@
  * A tall group of parts is split into its parts unless it draws a surface of its own (a card moves as
  * one, like an iOS widget); data-start-whole on an element keeps it in one piece.
  *
- * It runs only as the home-screen app, and only when the app is opened: never after a link inside
- * the app, never on a back/forward return. Reduced motion keeps the colour fade and skips the movement.
+ * It runs only as the home-screen app, and only when the app is opened: never after a link (inside
+ * the app, or back from signing in), never on a back/forward return. Reduced motion keeps the colour fade and skips the movement.
  * While the page still shows the fleet's grey placeholder rows (.ghost), it waits for the real rows,
  * up to 1.8 seconds, so the parts never spring in as placeholders and swap mid-move. An app with no
  * placeholders can hold the opening for its first data with window.osmosisStartHold = <a promise>.
@@ -35,8 +35,9 @@
   var doc = document, root = doc.documentElement, tag = doc.currentScript;
   var app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
-  var inside = false;
-  try { inside = !!doc.referrer && new URL(doc.referrer).origin === location.origin; } catch (e) {}
+  // Opened from the home screen there is no referrer; any referrer means the page was reached by a link,
+  // from inside the app or back from signing in at auth.example.test, and must not play the opening again.
+  var inside = !!doc.referrer;
   if (!app || inside || nav.type === 'back_forward') { return; }
 
   var dark = tag && tag.getAttribute('data-bg');
