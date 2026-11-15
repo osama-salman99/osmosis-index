@@ -261,32 +261,22 @@
     transform: translateY(-2px);
     outline: none;
   }
-  @media (hover: hover) and (pointer: fine) {
-      .tile:hover {
-        border-color: color-mix(in srgb, var(--c) 46%, transparent);
-        background: var(--glass-hi);
-        transform: translateY(-2px);
-        outline: none;
-      }
-  }
-  .tile:active {
-    border-color: color-mix(in srgb, var(--c) 46%, transparent);
-    background: var(--glass-hi);
-    transform: translateY(-2px);
-    outline: none;
-      transition-duration: 60ms;
-  }
   .tile:focus-visible::before { opacity: calc(.55 * var(--glow)); }
   @media (hover: hover) and (pointer: fine) {
-      .tile:hover::before { opacity: calc(.55 * var(--glow)); }
+    .tile:hover {
+      border-color: color-mix(in srgb, var(--c) 46%, transparent);
+      background: var(--glass-hi);
+      transform: translateY(-2px);
+    }
+    .tile:hover::before { opacity: calc(.55 * var(--glow)); }
   }
 
   /* Touch: a finger has no hover, so the press has to carry all the feedback —
      the tile sinks and its light comes up under the thumb. */
-  .tile:active::before { opacity: calc(.55 * var(--glow)); transition-duration: 60ms; }
   .tile:active {
-    transform: scale(.982);
     border-color: color-mix(in srgb, var(--c) 46%, transparent);
+    background: var(--glass-hi);
+    transform: scale(.982);
     transition-duration: 90ms;
   }
   .tile:active::before { opacity: calc(.6 * var(--glow)); transition-duration: 90ms; }
@@ -417,11 +407,7 @@
   @media (prefers-reduced-motion: reduce) {
     .field { animation: none; }
     .tile { transition: border-color 320ms ease; }
-    .tile:focus-visible,
-    .tile:active { transform: none; }
-    @media (hover: hover) and (pointer: fine) {
-        .tile:hover { transform: none; }
-    }
+    .tile:focus-visible, .tile:hover, .tile:active { transform: none; }
   }
 </style>
 </head>
