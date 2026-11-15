@@ -3,10 +3,13 @@
  *
  *   1. iOS shows the launch picture, which is only the app's empty dark background.
  *   2. The page's first frame is that same background, so the hand-over can't be seen.
- *   3. When the page is ready, its parts settle into place the way iOS's own home screen does
- *      after unlocking: everything starts a little larger and pushed out from the middle of the
- *      screen, then springs into place. Parts above the middle come down from above, bars at the
- *      bottom rise from below.
+ *   3. When the page is ready, its parts come in the way iOS's home screen does after unlocking
+ *      (measured frame by frame from a recording of an iPhone, 2026-11-15). Each part (a card, a row,
+ *      a title, a button, a bar) moves on its own: it starts twice its size and pushed out from the
+ *      middle of the screen, shrinks into place in about 100 ms, dips about 5% smaller and eases back
+ *      over the next 450 ms. Parts near the middle go first; those further out follow up to 120 ms
+ *      later, and fixed bars 65 ms later, so the screen ripples in from its centre. Parts above the
+ *      middle come down from above, bars at the bottom rise from below.
  *   4. In light mode the dark screen turns light over about a second; in dark mode it stays dark.
  *
  * Load it straight after the page's inline html background (the fleet's first <head> line), as a
@@ -14,6 +17,8 @@
  *   <script src="https://example.test/osmosis-start.js"></script>
  * The dark colour is read from that inline background (html{background:#hex}); data-bg="#hex" on
  * the tag overrides it. The launch picture must be a plain fill of the same colour.
+ * A tall group of parts is split into its parts unless it draws a surface of its own (a card moves as
+ * one, like an iOS widget); data-start-whole on an element keeps it in one piece.
  *
  * It runs only as the home-screen app, and only when the app is opened: never after a link inside
  * the app, never on a back/forward return. Reduced motion keeps the colour fade and skips the movement.
@@ -48,25 +53,16 @@
   veil.style.cssText = 'position:fixed;inset:-50px;z-index:2147483646;pointer-events:none;background:' + (dark || '#000');
   root.appendChild(veil);
 
-  var QUIET = 120, READY_BY = 1000, HOLD_BY = 1800, SHOW_BY = 2500, SCALE = 1.16;
+  var QUIET = 120, READY_BY = 1000, HOLD_BY = 1800, SHOW_BY = 2500;
   var shown = false, quiet = 0, watch = null, start = performance.now();
   var fontsIn = false;
   if (doc.fonts && doc.fonts.ready) { doc.fonts.ready.then(function () { fontsIn = true; }); } else { fontsIn = true; }
 
-  // A spring with no bounce, like iOS's default "smooth" spring, as an easing curve (falls back to a
-  // close cubic-bezier where linear() isn't known).
-  var SPRING = 'cubic-bezier(.2,.85,.25,1)', SPRING_MS = 620;
-  try {
-    if (CSS.supports('animation-timing-function', 'linear(0, 1)')) {
-      var w = 2 * Math.PI / 0.42, pts = [];
-      for (var k = 0; k <= 30; k++) {
-        var t = (k / 30) * SPRING_MS / 1000;
-        pts.push((1 - Math.exp(-w * t) * (1 + w * t)).toFixed(4));
-      }
-      pts[pts.length - 1] = '1';
-      SPRING = 'linear(' + pts.join(', ') + ')';
-    }
-  } catch (e) {}
+  // iOS's unlock zoom, one value per 60 Hz frame: the size of a part relative to its own (measured from
+  // the icons nearest the middle of the screen; the position away from the middle scales the same way).
+  var CURVE = [1.94, 1.56, 1.33, 1.2, 1.115, 1.055, 1.01, .982, .966, .955, .948, .945, .944, .945, .947, .95,
+    .954, .958, .962, .966, .97, .974, .978, .981, .984, .987, .99, .992, .994, .996, .997, .998, .999, 1, 1];
+  var FRAME = 1000 / 60, MOVE_MS = (CURVE.length - 1) * FRAME, FADE_FRAMES = 5, MAX_PARTS = 90;
 
   function show() {
     if (shown) { return; }
@@ -100,9 +96,42 @@
   }
 
   var SKIP = /^(SCRIPT|STYLE|LINK|META|TEMPLATE|NOSCRIPT|TITLE|BASE)$/;
+  var WHOLE = /^(CANVAS|SVG|IMG|VIDEO|IFRAME|PICTURE|INPUT|TEXTAREA|SELECT|BUTTON|A|LABEL|TABLE|UL|OL)$/i;
+  var LIST = /^(UL|OL)$/i;
 
-  // The page's visible parts. A part that holds something fixed to the screen is opened up into its
-  // children, because moving it would carry the fixed thing along; fixed things move on their own.
+  function shows(cs, r) {
+    return !(r.width === 0 || r.height === 0 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) &&
+      cs.visibility !== 'hidden' && +cs.opacity !== 0;
+  }
+  // Draws something of its own (a card's surface, a border, a shadow, frosted glass), so its children can't
+  // move without it.
+  function surface(cs) {
+    return !/rgba?\([^)]*,\s*0\)|transparent/.test(cs.backgroundColor) || cs.backgroundImage !== 'none' ||
+      parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) > 0 ||
+      cs.boxShadow !== 'none' || (cs.backdropFilter && cs.backdropFilter !== 'none') || (cs.webkitBackdropFilter && cs.webkitBackdropFilter !== 'none');
+  }
+  // A tall, see-through group of block parts (a list of rows, a column of cards, or a plain wrapper around
+  // one) is opened up so each part moves on its own, as on the iOS home screen. A group with a surface moves
+  // as one card; text, inline content and pictures stay in one piece.
+  function split(c, cs, r, tall) {
+    if (r.height < tall || c.hasAttribute('data-start-whole') || (WHOLE.test(c.tagName) && !LIST.test(c.tagName)) || surface(cs)) { return false; }
+    var blocks = 0, placed = 0;
+    for (var n = c.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 3 && /\S/.test(n.nodeValue)) { return false; }
+      if (n.nodeType !== 1 || SKIP.test(n.tagName)) { continue; }
+      var ns = getComputedStyle(n);
+      if (ns.display === 'none') { continue; }
+      if (/^inline(?!-(block|flex|grid))/.test(ns.display)) { return false; }
+      blocks++;
+      if (ns.position === 'absolute') { placed++; }
+    }
+    // Many parts placed by hand (a map's tiles, a chart's labels) belong together.
+    return blocks > 0 && placed <= 12;
+  }
+
+  // The page's visible parts, as fine as iOS moves them. A part that holds something fixed to the screen
+  // is always opened up into its children, because moving it would carry the fixed thing along; fixed
+  // things move on their own. If a page has too many parts, groups are split less finely.
   function parts() {
     var holders = new Set(), all = doc.body.getElementsByTagName('*');
     for (var a = 0; a < all.length; a++) {
@@ -110,7 +139,15 @@
         for (var up = all[a].parentElement; up && up !== doc.body && !holders.has(up); up = up.parentElement) { holders.add(up); }
       }
     }
-    var out = [], vw = innerWidth, vh = innerHeight;
+    var tries = [150, 300, 600, Infinity], out;
+    for (var t = 0; t < tries.length; t++) {
+      out = collect(holders, tries[t]);
+      if (out.length <= MAX_PARTS) { break; }
+    }
+    return out;
+  }
+  function collect(holders, tall) {
+    var out = [];
     (function walk(el, depth) {
       for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
         if (SKIP.test(c.tagName) || c === veil) { continue; }
@@ -119,19 +156,21 @@
         if (cs.display === 'contents') { walk(c, depth); continue; }
         var r = c.getBoundingClientRect();
         if (holders.has(c)) {
-          if (depth < 6) { walk(c, depth + 1); } else { out.push({ el: c, r: r, cs: cs, still: true }); }
+          if (depth < 8) { walk(c, depth + 1); } else { out.push({ el: c, r: r, cs: cs, still: true }); }
           continue;
         }
-        if (r.width === 0 || r.height === 0 || r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) { continue; }
-        if (cs.visibility === 'hidden' || +cs.opacity === 0) { continue; }
-        out.push({ el: c, r: r, cs: cs, still: false });
+        if (!shows(cs, r)) { continue; }
+        if (depth < 8 && split(c, cs, r, tall)) { walk(c, depth + 1); continue; }
+        // A part that already animates itself (a drifting background) only fades in: moving it would stop its
+        // own animation and make it jump when ours ends.
+        var busy = c.getAnimations ? c.getAnimations().length > 0 : false;
+        out.push({ el: c, r: r, cs: cs, still: busy, bar: cs.position === 'fixed' });
       }
     })(doc.body, 0);
     return out;
   }
 
-  // Every part gets the move it would have if the whole screen were one picture zooming in to its
-  // place around the middle of the screen, so the parts stay together as one page while they move.
+  // Each part follows iOS's curve around the middle of the screen, starting later the further out it sits.
   function settle(list) {
     var mx = innerWidth / 2, my = innerHeight / 2;
     return list.map(function (p) {
@@ -145,12 +184,18 @@
       var ox = p.r.left + (isNaN(o[0]) ? p.r.width / 2 : o[0]);
       var oy = p.r.top + (isNaN(o[1]) ? p.r.height / 2 : o[1]);
       var base = p.cs.transform === 'none' ? '' : ' ' + p.cs.transform;
-      var from = 'translate(' + ((SCALE - 1) * (ox - mx)).toFixed(1) + 'px, ' + ((SCALE - 1) * (oy - my)).toFixed(1) + 'px) scale(' + SCALE + ')' + base;
-      a = p.el.animate([
-        { transform: from, opacity: 0 },
-        { opacity: to, offset: 0.4 },
-        { transform: base ? base.trim() : 'none', opacity: to }
-      ], { duration: SPRING_MS, easing: SPRING });
+      var away = Math.hypot(p.r.left + p.r.width / 2 - mx, p.r.top + p.r.height / 2 - my);
+      var delay = p.bar ? 65 : Math.max(0, Math.min(120, (away - 125) * 1.1));
+      var frames = CURVE.map(function (s, i) {
+        var f = {
+          offset: i / (CURVE.length - 1),
+          transform: s === 1 ? (base ? base.trim() : 'none') :
+            'translate(' + ((s - 1) * (ox - mx)).toFixed(1) + 'px, ' + ((s - 1) * (oy - my)).toFixed(1) + 'px) scale(' + s + ')' + base
+        };
+        if (i <= FADE_FRAMES) { f.opacity = to * i / FADE_FRAMES; }
+        return f;
+      });
+      a = p.el.animate(frames, { duration: MOVE_MS, delay: delay, easing: 'linear', fill: 'backwards' });
       a.pause(); a.currentTime = 0;
       return a;
     });
