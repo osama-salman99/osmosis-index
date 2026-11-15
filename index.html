@@ -548,6 +548,30 @@
   addEventListener('resize', refit);
   refit();
 
+  // When the set of tiles changes after the first frame (a first visit, before anything is
+  // remembered, learns that Admin shows), each tile glides from where it was instead of jumping,
+  // and one that has just appeared fades in.
+  var calm = matchMedia('(prefers-reduced-motion: reduce)');
+  function place() {
+    var at = {};
+    Array.prototype.forEach.call(tiles.children, function (t) {
+      if (t.style.display !== 'none') at[t.dataset.key] = t.getBoundingClientRect();
+    });
+    return at;
+  }
+  function glide(was) {
+    if (calm.matches || !tiles.animate) return;
+    Array.prototype.forEach.call(tiles.children, function (t) {
+      if (t.style.display === 'none') return;
+      var a = was[t.dataset.key], b = t.getBoundingClientRect();
+      if (!a) { t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); return; }
+      var dx = a.left - b.left, dy = a.top - b.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(a.width - b.width) < 1) return;
+      t.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }],
+                { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    });
+  }
+
   // Only ever light, count, or judge services the deployer says are enabled: a
   // unit switched off on purpose is not "down". Learned once; a reload picks up
   // any change. A blocked or failed fetch changes nothing.
@@ -599,7 +623,7 @@
   function settle(ok) {
     if (!ok) bothOk = false;
     if (--waiting) return;
-    var keys = [];
+    var keys = [], was = shown ? place() : null;
     SERVICES.forEach(function (s) {
       var t = tiles.querySelector('[data-key="' + s.key + '"]');
       var before = remembered ? remembered.indexOf(s.key) >= 0 : null;
@@ -612,6 +636,7 @@
     noAccess.hidden = keys.length > 0;
     tiles.style.display = noAccess.hidden ? '' : 'none';   // the empty grid would push the chip to the bottom
     refit();
+    if (was) glide(was);
     if (bothOk) { try { localStorage.setItem(TILES_KEY, JSON.stringify(keys)); } catch (e) {} }
   }
 
