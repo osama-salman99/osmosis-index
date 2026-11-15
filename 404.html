@@ -7,9 +7,13 @@
 <meta name="description" content="Page not found.">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&family=Geist+Mono:wght@300..600&display=swap" rel="stylesheet">
+<!-- The fonts come from here, not Google, fetched with the page. "optional" with the preload: the first frame waits the moment it takes, and the text never swaps font (and shifts) once drawn. -->
+<link rel="preload" href="/fonts/newsreader-italic-v26-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/geist-mono-v6-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: 'Newsreader'; font-style: italic; src: url('/fonts/newsreader-italic-v26-latin.woff2') format('woff2'); font-weight: 300 500; font-display: optional; }
+  @font-face { font-family: 'Geist Mono'; src: url('/fonts/geist-mono-v6-latin.woff2') format('woff2'); font-weight: 300 600; font-display: optional; }
+</style>
 
 <style>
   :root {
