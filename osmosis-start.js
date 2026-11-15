@@ -8,8 +8,8 @@
  *      a title, a button, a bar) moves on its own: it starts twice its size and pushed out from the
  *      middle of the screen, shrinks into place in about 100 ms, dips about 5% smaller and eases back
  *      over the next 450 ms. Parts near the middle go first; those further out follow up to 120 ms
- *      later, and fixed bars 65 ms later, so the screen ripples in from its centre. Parts above the
- *      middle come down from above, bars at the bottom rise from below.
+ *      later, so the screen ripples in from its centre. Only the content moves: what stays put on the
+ *      screen (a title bar, a tab bar, the background) is simply there when the cover lifts.
  *   4. In light mode the dark screen turns light over about a second; in dark mode it stays dark.
  *
  * Load it straight after the page's inline html background (the fleet's first <head> line), as a
@@ -130,44 +130,53 @@
     return blocks > 0 && placed <= 12;
   }
 
-  // The page's visible parts, as fine as iOS moves them. A part that holds something fixed to the screen
-  // is always opened up into its children, because moving it would carry the fixed thing along; fixed
-  // things move on their own. If a page has too many parts, groups are split less finely.
+  // The page's visible parts, as fine as iOS moves them. Only the page's content moves. What stays put on
+  // the screen is left out and is simply there when the cover lifts: anything
+  // fixed to the screen, and, in an app whose content scrolls inside a frame, everything outside that
+  // scrolling area (the title bar, the tab bar, the background), and always the version badge. A part that holds
+  // something fixed, or the scrolling area, is always opened up into its children, because moving it would
+  // carry those along. If a page has too many parts, groups are split less finely.
   function parts() {
-    var holders = new Set(), all = doc.body.getElementsByTagName('*');
+    var holders = new Set(), scrollers = new Set(), all = doc.body.getElementsByTagName('*'), big = innerWidth * innerHeight * 0.3;
     for (var a = 0; a < all.length; a++) {
-      if (getComputedStyle(all[a]).position === 'fixed') {
+      var cs = getComputedStyle(all[a]);
+      var scrolls = /auto|scroll/.test(cs.overflowY) && all[a].clientWidth * all[a].clientHeight >= big;
+      if (scrolls) { scrollers.add(all[a]); }
+      if (scrolls || cs.position === 'fixed') {
         for (var up = all[a].parentElement; up && up !== doc.body && !holders.has(up); up = up.parentElement) { holders.add(up); }
       }
     }
     var tries = [150, 300, 600, Infinity], out;
     for (var t = 0; t < tries.length; t++) {
-      out = collect(holders, tries[t]);
+      out = collect(holders, scrollers, tries[t]);
       if (out.length <= MAX_PARTS) { break; }
     }
     return out;
   }
-  function collect(holders, tall) {
+  function collect(holders, scrollers, tall) {
     var out = [];
-    (function walk(el, depth) {
+    (function walk(el, depth, content, inner) {
       for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
         if (SKIP.test(c.tagName) || c === veil) { continue; }
         var cs = getComputedStyle(c);
         if (cs.display === 'none') { continue; }
-        if (cs.display === 'contents') { walk(c, depth); continue; }
-        var r = c.getBoundingClientRect();
+        if (cs.display === 'contents') { walk(c, depth, content, inner); continue; }
+        var mine = content || scrollers.has(c);
         if (holders.has(c)) {
-          if (depth < 8) { walk(c, depth + 1); } else { out.push({ el: c, r: r, cs: cs, still: true }); }
+          if (depth < 8) { walk(c, depth + 1, mine, inner || scrollers.has(c)); }
           continue;
         }
+        // A bar that sticks to the screen's edge stays put too; a sticky heading inside the scrolling area is content.
+        if (!mine || cs.position === 'fixed' || (cs.position === 'sticky' && !inner) || c.id === 'osmosis-ver') { continue; }
+        var r = c.getBoundingClientRect();
         if (!shows(cs, r)) { continue; }
-        if (depth < 8 && split(c, cs, r, tall)) { walk(c, depth + 1); continue; }
-        // A part that already animates itself (a drifting background) only fades in: moving it would stop its
-        // own animation and make it jump when ours ends.
+        if (depth < 8 && split(c, cs, r, tall)) { walk(c, depth + 1, mine, inner || scrollers.has(c)); continue; }
+        // A part that already animates itself only fades in: moving it would stop its own animation and
+        // make it jump when ours ends.
         var busy = c.getAnimations ? c.getAnimations().length > 0 : false;
-        out.push({ el: c, r: r, cs: cs, still: busy, bar: cs.position === 'fixed' });
+        out.push({ el: c, r: r, cs: cs, still: busy });
       }
-    })(doc.body, 0);
+    })(doc.body, 0, scrollers.size === 0, false);
     return out;
   }
 
@@ -186,7 +195,7 @@
       var oy = p.r.top + (isNaN(o[1]) ? p.r.height / 2 : o[1]);
       var base = p.cs.transform === 'none' ? '' : ' ' + p.cs.transform;
       var away = Math.hypot(p.r.left + p.r.width / 2 - mx, p.r.top + p.r.height / 2 - my);
-      var delay = p.bar ? 65 : Math.max(0, Math.min(120, (away - 125) * 1.1));
+      var delay = Math.max(0, Math.min(120, (away - 125) * 1.1));
       var frames = CURVE.map(function (s, i) {
         var f = {
           offset: i / (CURVE.length - 1),
