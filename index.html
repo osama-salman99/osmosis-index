@@ -33,6 +33,40 @@
   look();
 })();
 </script>
+<script>
+/* The tiles, and their icons started here, before the stylesheets, so each icon has arrived by the
+   page's first frame and draws with its name (built later in the page, they came 150-190 ms late). */
+(function () {
+  // svc is the deployer's id for the unit behind the tile. Coder has none: it is
+  // the workspace this all runs in, not a service the fleet watches.
+  // In the chosen order (2026-11-14), Coder last; the grid's shape comes from refit().
+  var SERVICES = window.LAUNCHER_SERVICES = [
+    { key: 'home',      svc: 'home-app',           name: 'Home' },
+    { key: 'orders',    svc: 'orders-app',         name: 'Orders' },
+    { key: 'care',      svc: 'care',               name: 'Care' },
+    { key: 'cart',      svc: 'cart',               name: 'Cart' },
+    { key: 'transport', svc: 'transport-service',  name: 'Transport' },
+    { key: 'session',   svc: 'session-controller', name: 'Session' },
+    { key: 'milestones', svc: 'milestones',        name: 'Milestones' },
+    { key: 'health',    svc: 'vps-health',         name: 'Health' },
+    { key: 'deploy',    svc: 'deploy',             name: 'Deploy' },
+    { key: 'home-control', svc: 'home-control',    name: 'Home Control' },
+    { key: 'media',     svc: 'media-app',          name: 'Media' },
+    { key: 'mail',      svc: 'mail',               name: 'Mail' },
+    { key: 'gold',      svc: 'gold',               name: 'Gold' },
+    // Who may use what. Hidden until the login service says this visitor holds an admin privilege.
+    { key: 'admin',     svc: null,                 name: 'Admin', hidden: true },
+    { key: 'coder',     svc: null,                 name: 'Coder' }
+  ];
+  SERVICES.forEach(function (s) {
+    var img = s.img = new Image();
+    s.own = 'https://' + s.key + '.example.test/' + (s.key === 'coder' ? 'favicon.ico' : 'favicon.svg');
+    img.alt = '';
+    img.onerror = function () { s.failed = true; };
+    img.src = s.svc ? 'https://health.example.test/icons/' + s.svc + '.svg' : s.own;
+  });
+})();
+</script>
 <title>osmosis</title>
 <meta name="description" content="Personal tools by osmosis.">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -403,27 +437,7 @@
   var SERVICES_API = 'https://health.example.test/api/services';
   var FLEET_API    = 'https://health.example.test/api/fleet';
 
-  // svc is the deployer's id for the unit behind the tile. Coder has none: it is
-  // the workspace this all runs in, not a service the fleet watches.
-  // In the chosen order (2026-11-14), Coder last; the grid's shape comes from refit().
-  var SERVICES = [
-    { key: 'home',      svc: 'home-app',           name: 'Home' },
-    { key: 'orders',    svc: 'orders-app',         name: 'Orders' },
-    { key: 'care',      svc: 'care',               name: 'Care' },
-    { key: 'cart',      svc: 'cart',               name: 'Cart' },
-    { key: 'transport', svc: 'transport-service',  name: 'Transport' },
-    { key: 'session',   svc: 'session-controller', name: 'Session' },
-    { key: 'milestones', svc: 'milestones',        name: 'Milestones' },
-    { key: 'health',    svc: 'vps-health',         name: 'Health' },
-    { key: 'deploy',    svc: 'deploy',             name: 'Deploy' },
-    { key: 'home-control', svc: 'home-control',    name: 'Home Control' },
-    { key: 'media',     svc: 'media-app',          name: 'Media' },
-    { key: 'mail',      svc: 'mail',               name: 'Mail' },
-    { key: 'gold',      svc: 'gold',               name: 'Gold' },
-    // Who may use what. Hidden until the login service says this visitor holds an admin privilege.
-    { key: 'admin',     svc: null,                 name: 'Admin', hidden: true },
-    { key: 'coder',     svc: null,                 name: 'Coder' }
-  ];
+  var SERVICES = window.LAUNCHER_SERVICES;
   // Each tile's key is also the start of the privileges that open it (home-control:lights opens
   // Home Control), so the grid can show a signed-in visitor only the apps they can use.
   var ME_API = 'https://auth.example.test/api/me';
@@ -451,17 +465,16 @@
     if (s.svc) a.dataset.svc = s.svc;
     a.style.setProperty('--c', 'var(--' + s.key + ', var(--soft))');   // grey if that app's brand.css can't be reached
     a.innerHTML = '<span class="tile-in"><span class="ico"></span><span class="t-name">' + s.name + '</span></span>';
-    var ico = a.querySelector('.ico'), img = new Image();
-    var own = 'https://' + s.key + '.example.test/' + (s.key === 'coder' ? 'favicon.ico' : 'favicon.svg');
-    img.alt = '';
+    var ico = a.querySelector('.ico'), img = s.img, own = s.own;
     img.onload = function () { if (shown) img.classList.add('late'); };
     img.onerror = function () {
       // Health's copy missing: the app's own file; that missing too: the letter.
       if (img.src !== own) { img.src = own; return; }
       ico.classList.add('letter'); ico.textContent = s.name.charAt(0);
+      if (img.parentNode) img.remove();
     };
-    img.src = s.svc ? 'https://health.example.test/icons/' + s.svc + '.svg' : own;
-    ico.appendChild(img);
+    if (s.failed) img.onerror();   // it already failed while the page was loading
+    if (!ico.classList.contains('letter')) ico.appendChild(img);
     if (remembered ? remembered.indexOf(s.key) < 0 : s.hidden) a.style.display = 'none';
     tiles.appendChild(a);
   });
