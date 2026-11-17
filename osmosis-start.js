@@ -98,6 +98,29 @@
   var CURVE = [1.94, 1.56, 1.33, 1.2, 1.115, 1.055, 1.01, .982, .966, .955, .948, .945, .944, .945, .947, .95,
     .954, .958, .962, .966, .97, .974, .978, .981, .984, .987, .99, .992, .994, .996, .997, .998, .999, 1, 1];
   var FRAME = 1000 / 60, MOVE_MS = (CURVE.length - 1) * FRAME, FADE_FRAMES = 5, MAX_PARTS = 90;
+  // A 120 Hz screen draws two frames per measured value, and straight lines between the values would show
+  // as small kinks in the motion. So the curve gets a smooth in-between value for every 120th of a second
+  // (a monotone cubic through the measured points: it passes through each one and never overshoots).
+  var SUB = 2, SMOOTH = (function () {
+    var n = CURVE.length, d = [], m = [], out = [], i, k;
+    for (i = 0; i < n - 1; i++) { d[i] = CURVE[i + 1] - CURVE[i]; }
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (i = 1; i < n - 1; i++) { m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2; }
+    for (i = 0; i < n - 1; i++) {
+      if (d[i] === 0) { m[i] = m[i + 1] = 0; continue; }
+      var a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+      if (s > 9) { var q = 3 / Math.sqrt(s); m[i] = q * a * d[i]; m[i + 1] = q * b * d[i]; }
+    }
+    for (i = 0; i < n - 1; i++) {
+      for (k = 0; k < SUB; k++) {
+        var u = k / SUB, u2 = u * u, u3 = u2 * u;
+        var v = (2 * u3 - 3 * u2 + 1) * CURVE[i] + (u3 - 2 * u2 + u) * m[i] + (3 * u2 - 2 * u3) * CURVE[i + 1] + (u3 - u2) * m[i + 1];
+        out.push(Math.round(v * 10000) / 10000);
+      }
+    }
+    out.push(CURVE[n - 1]);
+    return out;
+  })();
 
   function show() {
     if (shown) { return; }
@@ -231,13 +254,13 @@
       var base = p.cs.transform === 'none' ? '' : ' ' + p.cs.transform;
       var away = Math.hypot(p.r.left + p.r.width / 2 - mx, p.r.top + p.r.height / 2 - my);
       var delay = Math.max(0, Math.min(120, (away - 125) * 1.1));
-      var frames = CURVE.map(function (s, i) {
+      var frames = SMOOTH.map(function (s, i) {
         var f = {
-          offset: i / (CURVE.length - 1),
+          offset: i / (SMOOTH.length - 1),
           transform: s === 1 ? (base ? base.trim() : 'none') :
             'translate(' + ((s - 1) * (ox - mx)).toFixed(1) + 'px, ' + ((s - 1) * (oy - my)).toFixed(1) + 'px) scale(' + s + ')' + base
         };
-        if (i <= FADE_FRAMES) { f.opacity = to * i / FADE_FRAMES; }
+        if (i <= FADE_FRAMES * SUB) { f.opacity = to * i / (FADE_FRAMES * SUB); }
         return f;
       });
       a = p.el.animate(frames, { duration: MOVE_MS, delay: delay, easing: 'linear', fill: 'backwards' });
