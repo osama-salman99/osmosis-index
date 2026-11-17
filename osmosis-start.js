@@ -53,7 +53,11 @@
 
   var veil = doc.createElement('div');
   veil.setAttribute('aria-hidden', 'true');
-  veil.style.cssText = 'position:fixed;inset:-50px;z-index:2147483646;pointer-events:none;background:' + (dark || '#000');
+  // Sized from the phone's screen, not the page's window: in the first frame after iOS's opening zoom the window can
+  // still be laid out short, and a cover sized to it left the bottom 62 points of the page showing for that one
+  // frame on an iPhone (2026-11-18), while everything fixed to the bottom already sat in its final place.
+  var tall = Math.max(screen.height || 0, screen.width || 0, innerHeight || 0, 1000) + 200;
+  veil.style.cssText = 'position:fixed;left:-50px;right:-50px;top:-100px;height:' + tall + 'px;z-index:2147483646;pointer-events:none;background:' + (dark || '#000');
   root.appendChild(veil);
   // iOS starts fading its launch picture the moment the page first counts as having content, and shows an
   // empty web view until that first frame is actually drawn: a flash (two frames on a phone, lighter by a
