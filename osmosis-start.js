@@ -6,9 +6,10 @@
  *   3. When the page is ready, its parts come in the way iOS's home screen does after unlocking
  *      (measured frame by frame from a recording of an iPhone, 2026-11-15). Each part (a card, a row,
  *      a title, a button, a bar) moves on its own: it starts twice its size and pushed out from the
- *      middle of the screen, shrinks into place in about 100 ms, dips about 5% smaller and eases back
- *      over the next 450 ms. Parts near the middle go first; those further out follow up to 120 ms
- *      later, so the screen ripples in from its centre. Only the content moves: what stays put on the
+ *      middle of the screen, shrinks into place in about 100 ms and eases to rest over the next 100 ms,
+ *      without dipping below its size (the iPhone's 5% dip made the list wobble; a recording,
+ *      2026-11-18). Parts near the middle go first; those further out follow up to 40 ms later, so the
+ *      screen ripples in from its centre without the edges arriving after the rest has landed. Only the content moves: what stays put on the
  *      screen (a title bar, a tab bar, the background) is simply there when the cover lifts.
  *   4. In light mode the dark screen turns light over about a second; in dark mode it stays dark.
  *
@@ -23,7 +24,8 @@
  * It runs only as the home-screen app, and only when the app is opened: never after a link (inside
  * the app, or back from signing in), never on a back/forward return. Reduced motion keeps the colour fade and skips the movement.
  * While the page still shows the fleet's grey placeholder rows (.ghost), it waits for the real rows,
- * up to 1.8 seconds, so the parts never spring in as placeholders and swap mid-move. An app with no
+ * up to 1.8 seconds, so the parts never spring in as placeholders and swap mid-move. The moment they are
+ * gone it opens, without waiting for the page to stop adding things further down. An app with no
  * placeholders can hold the opening for its first data with window.osmosisStartHold = <a promise>.
  * If anything goes wrong the page simply shows, and it always shows within 2.5 seconds.
  */
@@ -88,15 +90,15 @@
     mark.remove();
   }
 
-  var QUIET = 120, READY_BY = 1000, HOLD_BY = 1800, SHOW_BY = 2500;
+  var QUIET = 120, ARRIVED = 34, READY_BY = 1000, HOLD_BY = 1800, SHOW_BY = 2500;
   var shown = false, quiet = 0, watch = null, start = performance.now();
   var fontsIn = false;
   if (doc.fonts && doc.fonts.ready) { doc.fonts.ready.then(function () { fontsIn = true; }); } else { fontsIn = true; }
 
-  // iOS's unlock zoom, one value per 60 Hz frame: the size of a part relative to its own (measured from
-  // the icons nearest the middle of the screen; the position away from the middle scales the same way).
-  var CURVE = [1.94, 1.56, 1.33, 1.2, 1.115, 1.055, 1.01, .982, .966, .955, .948, .945, .944, .945, .947, .95,
-    .954, .958, .962, .966, .97, .974, .978, .981, .984, .987, .99, .992, .994, .996, .997, .998, .999, 1, 1];
+  // iOS's unlock zoom, one value per 60 Hz frame: the size of a part relative to its own (the first six measured
+  // from the icons nearest the middle of the screen; the position away from the middle scales the same way). From
+  // there it keeps halving the distance left instead of dipping below 1, so nothing wobbles once it has landed.
+  var CURVE = [1.94, 1.56, 1.33, 1.2, 1.115, 1.055, 1.0275, 1.014, 1.007, 1.0035, 1.0015, 1.0005, 1];
   var FRAME = 1000 / 60, MOVE_MS = (CURVE.length - 1) * FRAME, FADE_FRAMES = 5, MAX_PARTS = 90;
   // A 120 Hz screen draws two frames per measured value, and straight lines between the values would show
   // as small kinks in the motion. So the curve gets a smooth in-between value for every 120th of a second
@@ -253,7 +255,7 @@
       var oy = p.r.top + (isNaN(o[1]) ? p.r.height / 2 : o[1]);
       var base = p.cs.transform === 'none' ? '' : ' ' + p.cs.transform;
       var away = Math.hypot(p.r.left + p.r.width / 2 - mx, p.r.top + p.r.height / 2 - my);
-      var delay = Math.max(0, Math.min(120, (away - 125) * 1.1));
+      var delay = Math.max(0, Math.min(40, (away - 125) * 0.4));
       var frames = SMOOTH.map(function (s, i) {
         var f = {
           offset: i / (SMOOTH.length - 1),
@@ -297,7 +299,15 @@
 
   // Ready = the page stopped adding things for a moment, its fonts are in and its data has arrived, or
   // one second passed (1.8 seconds while it still waits for data).
+  // Once the placeholders are gone (or the app's hold is done), the data is in: open two frames later, and let
+  // nothing the page adds after that (a chart further down, a late figure) push the opening back.
+  var waited = false, soon = false;
   function settled() {
+    if (soon) { return; }
+    var wait = held || !!doc.querySelector('.ghost');
+    if (wait) { waited = true; } else if (waited && fontsIn) {
+      soon = true; clearTimeout(quiet); quiet = setTimeout(show, ARRIVED); return;
+    }
     clearTimeout(quiet);
     quiet = setTimeout(function () {
       var since = performance.now() - start;
