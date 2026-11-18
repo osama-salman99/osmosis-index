@@ -16,10 +16,14 @@
  * a dock over the bottom of a list counts and the badge in the corner does not. Text
  * fields are left alone, since their text changes without the page noticing.
  *
- * It also stops the bounce at the top of every scrolling area while keeping it at the
- * bottom (Home Control, 2026-11-18). iOS can only switch the bounce off for both ends at
- * once, so it is off while an area is scrolled to its upper half and back on in its lower
- * half: a fling up stops dead at the top, a fling down still lands with a bounce.
+ * It also stops the bounce at the top of sheets, dialogs and small scrolling boxes while
+ * keeping it at the bottom (Home Control, 2026-11-18): there a pull down at the top moves
+ * the sheet, and a bounce would only show the box's edge. iOS can only switch the bounce off
+ * for both ends at once, so it is off while an area is scrolled to its upper half and back
+ * on in its lower half: a fling up stops dead at the top, a fling down still lands with a
+ * bounce. A page's own main scroll keeps its bounce at the top, as iOS apps do (the page,
+ * or an area filling most of the screen outside a sheet). data-osmosis-bounce="keep" on an
+ * area (or anything holding it) keeps its bounce; "off" stops it even there.
  */
 (function () {
   'use strict';
@@ -154,11 +158,36 @@
   // keeps the page's own scrolling). The page itself is the document's scrolling element.
   var EDGE = 'data-osmosis-edge';
   look.textContent += '[' + EDGE + '="top"]{overscroll-behavior-y:none!important}[' + EDGE + '="bottom"]{overscroll-behavior-y:contain!important}';
-  function edge(el) {
+  // A sheet or dialog holds it: a pull down at its top belongs to the sheet.
+  function inSheet(el) {
+    for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+      if (n.osmosisSheet || n.tagName === 'DIALOG' || /^(alert)?dialog$/.test(n.getAttribute('role') || '') || n.getAttribute('aria-modal') === 'true') { return true; }
+    }
+    return false;
+  }
+  // The page's own scroll: the document, or an area filling most of the screen outside a sheet.
+  function main(el) {
+    if (el === document.scrollingElement) { return true; }
+    var r = el.getBoundingClientRect();
+    return r.height >= innerHeight * 0.6 && r.width >= innerWidth * 0.9 && !inSheet(el);
+  }
+  // Whether an area keeps its top bounce, worked out when a finger lands (sheets come and go,
+  // the screen turns) and kept for the scroll events in between, which come every frame.
+  var BOUNCE = 'data-osmosis-bounce', kept = window.WeakMap ? new WeakMap() : null;
+  function keeps(el, fresh) {
+    if (kept && !fresh && kept.has(el)) { return kept.get(el); }
+    var page = el === document.scrollingElement, b = document.body;
+    var set = page ? (b && b.hasAttribute(BOUNCE) ? b : document.documentElement) : el.closest('[' + BOUNCE + ']');
+    var say = set ? set.getAttribute(BOUNCE) : '';
+    var keep = say === 'keep' || (say !== 'off' && main(el));
+    if (kept) { kept.set(el, keep); }
+    return keep;
+  }
+  function edge(el, fresh) {
     var page = el === document.scrollingElement;
     var max = el.scrollHeight - el.clientHeight;
     var y = page || /auto|scroll/.test(getComputedStyle(el).overflowY);
-    var want = !y ? '' : (max >= 8 && el.scrollTop > max / 2 ? 'bottom' : (page || max >= 8 ? 'top' : ''));
+    var want = !y || keeps(el, fresh) ? '' : (max >= 8 && el.scrollTop > max / 2 ? 'bottom' : (page || max >= 8 ? 'top' : ''));
     if ((el.getAttribute(EDGE) || '') === want) { return; }
     if (want) { el.setAttribute(EDGE, want); } else { el.removeAttribute(EDGE); }
   }
@@ -170,9 +199,9 @@
   // so the very first pull down at the top already has no bounce.
   document.addEventListener('touchstart', function (e) {
     for (var n = e.target; n && n.nodeType === 1; n = n.parentElement) {
-      if (n !== document.documentElement && n.scrollHeight - n.clientHeight >= 8) { edge(n); }
+      if (n !== document.documentElement && n.scrollHeight - n.clientHeight >= 8) { edge(n, true); }
     }
-    if (document.scrollingElement) { edge(document.scrollingElement); }
+    if (document.scrollingElement) { edge(document.scrollingElement, true); }
   }, { capture: true, passive: true });
 
   if (document.body) { start(); } else { document.addEventListener('DOMContentLoaded', start); }
