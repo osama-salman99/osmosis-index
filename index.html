@@ -419,33 +419,33 @@
 
   /* An app opened from a tile, as the home-screen app. iOS shows a link from one home-screen app to
      another address in its in-app browser, so the launcher shows the app itself, full screen, in a
-     frame (2026-11-18). A slim bar along the bottom edge, in the app's own background colour, holds
-     the way back; a swipe from the left edge goes back too. Above the version badge. */
+     frame (2026-11-18), down to the screen's bottom edge so its own tab bar and badge sit where they
+     always do. The way back is a small glass tab on the left edge, out of the way of tab bars and
+     titles: tap it, or swipe in from anywhere along that edge. Above the version badge. */
   .appview {
     position: absolute; left: 0; top: 0; width: 100%; height: 100vh; z-index: 2147483100;
-    display: flex; flex-direction: column; overflow: hidden; transform-origin: 0 0;
+    overflow: hidden; transform-origin: 0 0;
     background: var(--app-bg, var(--night));
   }
   .appview[hidden] { display: none; }
-  .appview-frame { position: relative; flex: 1; min-height: 0; padding-top: var(--app-top, 0px); }
+  .appview-frame { position: absolute; inset: 0; padding-top: var(--app-top, 0px); }
   .appview iframe {
     display: block; width: 100%; height: 100%; border: 0; background: transparent;
     opacity: 0; transition: opacity 160ms ease;
   }
   .appview.ready iframe { opacity: 1; }
-  .appview-bar { flex: none; position: relative; height: max(34px, env(safe-area-inset-bottom)); }
-  .appview .back {
-    position: absolute; left: 12px; top: 2px; height: 28px; padding: 0 12px 0 7px;
-    display: inline-flex; align-items: center; gap: 3px; border-radius: 14px;
-    border: 1px solid rgba(var(--lift), .14); background: rgba(var(--lift), .08); color: var(--soft);
-    font: 700 13px/1 'Manrope', system-ui, sans-serif; letter-spacing: -.01em;
-    -webkit-tap-highlight-color: transparent; transition: transform 120ms ease, background-color 120ms ease;
-  }
-  .appview .back::before { content: ''; position: absolute; inset: -8px -16px -6px -12px; } /* a thumb-sized touch area */
-  .appview .back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  .appview .back:active { transform: scale(.94); background: rgba(var(--lift), .16); }
-  @media (hover: hover) and (pointer: fine) { .appview .back:hover { background: rgba(var(--lift), .14); } }
   .appview-edge { position: absolute; left: 0; top: 0; bottom: 0; width: 14px; z-index: 2; touch-action: none; }
+  .appview .back {
+    position: absolute; left: 0; top: 50%; z-index: 3; width: 18px; height: 52px; margin-top: -26px; padding: 0;
+    display: grid; place-items: center; border: 1px solid rgba(var(--lift), .16); border-left: 0;
+    border-radius: 0 14px 14px 0; background: rgba(var(--lift), .12); color: var(--text);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
+    touch-action: none; -webkit-tap-highlight-color: transparent; transition: width 120ms ease, background-color 120ms ease;
+  }
+  .appview .back::before { content: ''; position: absolute; inset: -10px -14px -10px 0; } /* a thumb-sized touch area */
+  .appview .back svg { width: 13px; height: 13px; margin-left: -1px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+  .appview .back:active { width: 22px; background: rgba(var(--lift), .22); }
+  @media (hover: hover) and (pointer: fine) { .appview .back:hover { background: rgba(var(--lift), .2); } }
 </style>
 </head>
 <body>
@@ -762,11 +762,12 @@
     view = document.createElement('div');
     view.className = 'appview';
     view.hidden = true;
-    view.innerHTML = '<div class="appview-frame"></div><div class="appview-bar"><button class="back" type="button" aria-label="Back to all apps">' +
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>osmosis</button></div><div class="appview-edge"></div>';
+    view.innerHTML = '<div class="appview-frame"></div><div class="appview-edge"></div><button class="back" type="button" aria-label="Back to all apps">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>';
     box = view.firstChild;
     view.querySelector('.back').addEventListener('click', function () { close(); });
     swipe(view.querySelector('.appview-edge'));
+    swipe(view.querySelector('.back'));
     document.body.appendChild(view);
   }
 
@@ -868,7 +869,7 @@
   }
 
   // The app inside says, once its page is read, whether it draws under the status bar and what its
-  // background is, so the frame starts in the right place and the bar matches it.
+  // background is, so the frame starts in the right place and the space around it matches.
   addEventListener('message', function (e) {
     if (!frame || e.source !== frame.contentWindow || !/^https:\/\/[a-z0-9-]+\.example\.test$/.test(e.origin)) return;
     var d = e.data && e.data.osmosisFrame;
