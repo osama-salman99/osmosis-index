@@ -2,189 +2,87 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>404 — osmosis</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The launcher's own background from the first frame, light or dark as the phone is set. -->
+<style>html{background:#120E1A}@media (prefers-color-scheme: light){html{background:#F5F1FA}}</style>
+<title>Not found — osmosis</title>
 <meta name="description" content="Page not found.">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
-<!-- The fonts come from here, not Google, fetched with the page. "optional" with the preload: the first frame waits the moment it takes, and the text never swaps font (and shifts) once drawn. -->
-<link rel="preload" href="/fonts/newsreader-italic-v26-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/geist-mono-v6-latin.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#F5F1FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#120E1A" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<!-- The launcher's font (already cached by anyone who has opened the launcher), fetched with the page. -->
+<link rel="preload" href="/fonts/manrope-v23-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face { font-family: 'Manrope'; src: url('/fonts/manrope-v23-latin.woff2') format('woff2'); font-weight: 200 800; font-display: optional; }</style>
 <style>
-  @font-face { font-family: 'Newsreader'; font-style: italic; src: url('/fonts/newsreader-italic-v26-latin.woff2') format('woff2'); font-weight: 300 500; font-display: optional; }
-  @font-face { font-family: 'Geist Mono'; src: url('/fonts/geist-mono-v6-latin.woff2') format('woff2'); font-weight: 300 600; font-display: optional; }
-</style>
-
-<style>
+  /* The launcher's room: the same night (or morning) floor, glass and type, so a wrong address still
+     feels like example.test, with one way out: back to all the apps. */
   :root {
-    --ink: #0e0c08;
-    --ink-soft: #16130d;
-    --cream: #ede4d1;
-    --cream-dim: rgba(237, 228, 209, 0.55);
-    --cream-faint: rgba(237, 228, 209, 0.32);
-    --hairline: rgba(237, 228, 209, 0.16);
-    --accent: #e8b339;
-    --serif: "Newsreader", "Times New Roman", serif;
-    --mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
+    --night: #120E1A; --text: #F1EDF7; --soft: #A79FBC; --lift: 255,255,255;
+    --glass: rgba(28,22,40,.42); --glass-hi: rgba(38,30,54,.52);
+    --gold: #E0A63A;
+    color-scheme: light dark;
   }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-
-  html, body {
-    background: var(--ink);
-    color: var(--cream);
-    font-family: var(--mono);
-    font-size: 14px;
-    line-height: 1.5;
-    letter-spacing: 0.005em;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
+  @media (prefers-color-scheme: light) {
+    :root { --night: #F5F1FA; --text: #1E1729; --soft: #625A73; --lift: 50,25,80;
+            --glass: rgba(255,255,255,.55); --glass-hi: rgba(255,255,255,.8); --gold: #9A6A0A; }
   }
-
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column;
+    background: var(--night); color: var(--text); font-family: 'Manrope', system-ui, sans-serif;
+    padding:
+      calc(clamp(22px, 5vw, 56px) + env(safe-area-inset-top))
+      calc(clamp(16px, 4vw, 44px) + env(safe-area-inset-right))
+      calc(clamp(26px, 5vw, 48px) + env(safe-area-inset-bottom))
+      calc(clamp(16px, 4vw, 44px) + env(safe-area-inset-left));
+    -webkit-tap-highlight-color: transparent;
+    position: relative; overflow-x: hidden;
+  }
+  /* One soft light in the launcher's own gold (its icon's colour), behind the middle of the page. */
   body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 1000;
-    opacity: 0.045;
-    mix-blend-mode: overlay;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(50vmax 40vmax at 50% 50%, color-mix(in srgb, var(--gold) 20%, transparent), transparent 70%);
   }
-
-  body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 999;
-    background:
-      linear-gradient(var(--cream-faint), var(--cream-faint)) top 24px left 24px / 1px 12px no-repeat,
-      linear-gradient(var(--cream-faint), var(--cream-faint)) top 24px left 24px / 12px 1px no-repeat,
-      linear-gradient(var(--cream-faint), var(--cream-faint)) top 24px right 24px / 1px 12px no-repeat,
-      linear-gradient(var(--cream-faint), var(--cream-faint)) top 24px right 24px / 12px 1px no-repeat,
-      linear-gradient(var(--cream-faint), var(--cream-faint)) bottom 24px left 24px / 1px 12px no-repeat,
-      linear-gradient(var(--cream-faint), var(--cream-faint)) bottom 24px left 24px / 12px 1px no-repeat,
-      linear-gradient(var(--cream-faint), var(--cream-faint)) bottom 24px right 24px / 1px 12px no-repeat,
-      linear-gradient(var(--cream-faint), var(--cream-faint)) bottom 24px right 24px / 12px 1px no-repeat;
+  .wrap { width: 100%; max-width: 940px; margin: 0 auto; flex: 1; display: flex; flex-direction: column; }
+  .mark { font-size: clamp(26px, 5vw, 40px); font-weight: 800; letter-spacing: -.035em; margin: 0; color: inherit; text-decoration: none; align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 18px; padding-bottom: 8vh; }
+  /* The launcher's grid of tiles with one place empty: the page that isn't there. */
+  .grid { width: 96px; height: 96px; }
+  .grid rect { fill: rgba(var(--lift), .14); stroke: rgba(var(--lift), .2); stroke-width: 1; }
+  .grid rect.gone { fill: none; stroke: var(--gold); stroke-width: 2; stroke-dasharray: 4 4; }
+  h1 { margin: 6px 0 0; font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+  .home {
+    display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px 0 18px; margin-top: 6px;
+    border-radius: 999px; font-size: 17px; font-weight: 750; color: var(--text); text-decoration: none;
+    background: var(--glass); border: 1px solid rgba(var(--lift), .16);
+    touch-action: manipulation; transition: background 160ms ease, transform 160ms ease;
   }
-  @media (max-width: 640px) { body::after { display: none; } }
-
-  main {
-    max-width: 1040px;
-    margin: 0 auto;
-    padding: clamp(32px, 5vw, 64px) clamp(24px, 6vw, 72px) clamp(40px, 6vw, 80px);
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .rail {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    font-size: 10.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.22em;
-    color: var(--cream-dim);
-    border-bottom: 1px solid var(--hairline);
-    padding-bottom: 14px;
-  }
-
-  .hero {
-    padding-top: clamp(72px, 12vw, 152px);
-    padding-bottom: clamp(64px, 10vw, 112px);
-    display: grid;
-    gap: clamp(20px, 3vw, 32px);
-    flex: 1;
-  }
-
-  .code {
-    font-family: var(--serif);
-    font-style: italic;
-    font-weight: 350;
-    font-size: clamp(76px, 17vw, 200px);
-    line-height: 0.82;
-    letter-spacing: -0.045em;
-    font-variation-settings: "opsz" 72;
-    color: var(--cream-dim);
-  }
-
-  .message {
-    max-width: 36ch;
-    font-size: 13px;
-    color: var(--cream-dim);
-    line-height: 1.65;
-  }
-
-  .message em {
-    font-family: var(--serif);
-    font-style: italic;
-    font-size: 15px;
-    color: var(--cream);
-    font-weight: 400;
-    letter-spacing: 0;
-  }
-
-  .back {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 10.5px;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--cream-dim);
-    text-decoration: none;
-    border-top: 1px solid var(--hairline);
-    padding-top: 16px;
-    transition: color 280ms;
-  }
-  @media (hover: hover) and (pointer: fine) {
-      .back:hover { color: var(--accent); }
-  }
-  .back:active { color: var(--accent); transition-duration: 60ms; }
-  .back .arrow {
-    display: inline-block;
-    transition: transform 280ms cubic-bezier(.2,.7,.2,1);
-  }
-  @media (hover: hover) and (pointer: fine) {
-      .back:hover .arrow { transform: translateX(-6px); }
-  }
-
-  footer {
-    padding-top: 72px;
-    font-size: 10px;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
-    color: var(--cream-dim);
-    display: flex;
-    justify-content: space-between;
-    gap: 20px;
-    flex-wrap: wrap;
-  }
+  .home svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+  .home:active { background: var(--glass-hi); transform: scale(.97); transition-duration: 90ms; }
+  .home:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  @media (hover: hover) and (pointer: fine) { .home:hover { background: var(--glass-hi); } }
+  @media (prefers-reduced-motion: reduce) { .home, .home:active { transition: none; transform: none; } }
 </style>
 </head>
 <body>
-<main>
-  <div class="rail">
-    <span>example.test</span>
-    <span>error — 404</span>
-  </div>
-
-  <section class="hero">
-    <h1 class="code">404</h1>
-    <p class="message">
-      <em>Nothing here.</em><br>
-      The page you're looking for doesn't exist or was moved.
-    </p>
-    <a class="back" href="/"><span class="arrow">←</span> Back to index</a>
-  </section>
-
-  <footer>
-    <span>Set in Newsreader &amp; Geist Mono.</span>
-    <span>© osmosis MMXXVI</span>
-  </footer>
-</main>
+<div class="wrap">
+  <a class="mark" href="/">osmosis</a>
+  <main>
+    <svg class="grid" viewBox="0 0 96 96" aria-hidden="true">
+      <rect x="2" y="2" width="26" height="26" rx="7"/><rect x="35" y="2" width="26" height="26" rx="7"/><rect x="68" y="2" width="26" height="26" rx="7"/>
+      <rect x="2" y="35" width="26" height="26" rx="7"/><rect class="gone" x="35" y="35" width="26" height="26" rx="7"/><rect x="68" y="35" width="26" height="26" rx="7"/>
+      <rect x="2" y="68" width="26" height="26" rx="7"/><rect x="35" y="68" width="26" height="26" rx="7"/><rect x="68" y="68" width="26" height="26" rx="7"/>
+    </svg>
+    <h1>Nothing here</h1>
+    <a class="home" href="/">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/></svg>
+      All apps
+    </a>
+  </main>
+</div>
 
 <div id="osmosis-ver" data-src="/version.json">__OSMOSIS_VERSION__</div>
 <script src="/osmosis-badge.js"></script>
