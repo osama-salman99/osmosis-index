@@ -436,7 +436,9 @@
   .appview.ready iframe { opacity: 1; }
   .appview-edge { position: absolute; left: 0; top: 0; bottom: 0; width: 14px; z-index: 2; touch-action: none; }
   .appview .back {
-    position: absolute; left: 0; top: 50%; z-index: 3; width: 18px; height: 52px; margin-top: -26px; padding: 0;
+    /* Low on the left edge, where a thumb reaches it one-handed, yet ~200pt above the bottom: clear of the
+       apps' tab bars and of the screen's rounded corner. */
+    position: absolute; left: 0; top: 72%; z-index: 3; width: 18px; height: 52px; margin-top: -26px; padding: 0;
     display: grid; place-items: center; border: 1px solid rgba(var(--lift), .16); border-left: 0;
     border-radius: 0 14px 14px 0; background: rgba(var(--lift), .12); color: var(--text);
     -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
