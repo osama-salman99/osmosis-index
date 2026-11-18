@@ -700,7 +700,11 @@
     .catch(function () { settle(false); })
     .then(pull);
 
-  setInterval(function () { if (!document.hidden) pull(); }, 40000);
+  // An app opened over the launcher (home-screen mode) covers it: no checks while it does, and a fresh one when it closes.
+  var root = document.documentElement;
+  function covered() { return root.classList.contains('app-open'); }
+  setInterval(function () { if (!document.hidden && !covered()) pull(); }, 40000);
+  addEventListener('osmosis-app-closed', pull);
 
   // Show a signed-in visitor only the apps they hold a privilege for; the owner holds "*" and sees
   // every tile plus Admin. Nobody signed in (401) gets the default set; a failed lookup keeps last
@@ -729,8 +733,8 @@
   });
 
   document.addEventListener('visibilitychange', function () {
-    field.classList.toggle('rest', document.hidden);
-    if (!document.hidden) pull();
+    field.classList.toggle('rest', document.hidden || covered());
+    if (!document.hidden && !covered()) pull();
   });
 })();
 </script>
@@ -801,6 +805,9 @@
     }
     from = tile || null;
     view.hidden = false;
+    // The launcher underneath rests: out of reach of Tab and screen readers, its light still.
+    root.classList.add('app-open');
+    document.body.inert = true;
     view.style.transform = '';
     if (field) field.classList.add('rest');
     var r = from && from.getBoundingClientRect();
@@ -823,7 +830,10 @@
   function shut() {
     view.hidden = true;
     view.style.transform = '';
+    root.classList.remove('app-open');
+    document.body.inert = false;
     if (field) field.classList.toggle('rest', document.hidden);
+    dispatchEvent(new Event('osmosis-app-closed'));
     // A reopen within a minute finds the app as it was left; after that it starts afresh.
     clearTimeout(drop);
     drop = setTimeout(function () { if (frame && view.hidden) { frame.remove(); frame = null; } }, 60000);
