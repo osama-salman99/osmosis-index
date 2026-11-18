@@ -35,39 +35,6 @@
   window.osmosisStart = true;
 
   var doc = document, root = doc.documentElement, tag = doc.currentScript;
-
-  // Phones stay upright. iOS lets a home-screen app neither lock its orientation nor
-  // read one from its manifest, so a phone turned on its side gets a plain "turn it back" screen over the
-  // app until it is upright again; the app underneath keeps its state. Tablets and computers turn freely.
-  // It goes by the screen's own orientation, so a keyboard that leaves a short, wide window doesn't count.
-  (function () {
-    var so = window.screen && screen.orientation, wide = matchMedia('(orientation: landscape)');
-    var coarse = matchMedia('(pointer: coarse)');
-    function phone() { return coarse.matches && Math.min(screen.width, screen.height) < 500; }
-    function check() {
-      var side = so && so.type ? /landscape/.test(so.type) : wide.matches;
-      root.classList.toggle('osmosis-turn', side && phone());
-    }
-    var icon = function (c) {
-      return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" fill="none" stroke="' + c +
-        '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="13" y="14" width="26" height="46" rx="6"/>' +
-        '<path d="M22 53h8"/><path d="M45 12a22 22 0 0 1 10 22"/><path d="M50 30l5 5 5-5"/></svg>') + '")';
-    };
-    var css = doc.createElement('style');
-    css.textContent =
-      'html.osmosis-turn{overflow:hidden!important}html.osmosis-turn body{visibility:hidden!important}' +
-      'html.osmosis-turn::after{content:"Turn your phone upright";position:fixed;inset:0;z-index:2147483647;' +
-      'display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding-top:76px;' +
-      'font:600 17px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.2px;visibility:visible;' +
-      'color:#f5f5f7;background:#0b0b0d ' + icon('#f5f5f7') + ' no-repeat center calc(50% - 36px)/72px 72px}' +
-      '@media (prefers-color-scheme: light){html.osmosis-turn::after{color:#1c1c1e;background-color:#f2f2f7;' +
-      'background-image:' + icon('#1c1c1e') + '}}';
-    (doc.head || root).appendChild(css);
-    check();
-    if (so && so.addEventListener) { so.addEventListener('change', check); }
-    addEventListener('resize', check);
-    addEventListener('orientationchange', check);
-  })();
   // Opened inside the launcher (example.test shows each app full screen in a frame, because iOS opens a link
   // to another address in an in-app browser), the app must look exactly as it does from its own icon. A frame
   // may not report itself as the home-screen app or know the status bar's height, so the launcher names the
