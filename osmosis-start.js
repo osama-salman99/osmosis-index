@@ -78,11 +78,7 @@
 
   var veil = doc.createElement('div');
   veil.setAttribute('aria-hidden', 'true');
-  // Sized from the phone's screen, not the page's window: in the first frame after iOS's opening zoom the window can
-  // still be laid out short, and a cover sized to it left the bottom 62 points of the page showing for that one
-  // frame on an iPhone (2026-11-18), while everything fixed to the bottom already sat in its final place.
-  var tall = Math.max(screen.height || 0, screen.width || 0, innerHeight || 0, 1000) + 200;
-  veil.style.cssText = 'position:fixed;left:-50px;right:-50px;top:-100px;height:' + tall + 'px;z-index:2147483646;pointer-events:none;background:' + (dark || '#000');
+  veil.style.cssText = 'position:fixed;inset:-50px;z-index:2147483646;pointer-events:none;background:' + (dark || '#000');
   root.appendChild(veil);
   // iOS starts fading its launch picture the moment the page first counts as having content, and shows an
   // empty web view until that first frame is actually drawn: a flash (two frames on a phone, lighter by a
@@ -92,7 +88,7 @@
   //      counts). It is let through at the start of a quiet frame once it has been read, so the frame that
   //      counts and the frame that is drawn are the same one.
   //   2. That frame is as cheap as a frame can be. The cover is a plain colour, which needs no drawing at all,
-  //      and the page under it is laid out but not painted until two frames later.
+  //      and the page under it is laid out but not painted.
   //   3. One line of text in the background's colour sits under the cover, so that cheap frame is certain to
   //      count as content whatever the page holds.
   var mark = doc.createElement('div');
@@ -101,6 +97,11 @@
     'pointer-events:none;font:12px/14px sans-serif;color:' + (dark || '#000');
   mark.textContent = new Array(15).join('lorem ipsum dolor sit amet ');
   root.appendChild(mark);
+  // The page's parts stay unpainted until the opening starts, not only for that first frame. Around iOS's
+  // hand-over from the launch picture there is a frame in which the cover is drawn only down to 62 points
+  // above the bottom of the screen (the status bar's height), whatever its size; filmed on an iPhone
+  // with the cover and the page tinted apart, 2026-11-18. With nothing painted, that strip shows only the
+  // page's background, which is the cover's colour, so it can't be seen; painted, the parts showed through.
   var UNPAINTED = 'body > *{visibility:hidden!important}';
   var hold = doc.createElement('style'), stage = 0;
   hold.textContent = 'body{visibility:hidden!important}' + UNPAINTED;
@@ -109,8 +110,6 @@
     if (stage > 0) { return; }
     stage = 1;
     hold.textContent = UNPAINTED;
-    requestAnimationFrame(function () { requestAnimationFrame(unhide); });
-    setTimeout(unhide, 250);
   }
   function unhide() {
     if (stage > 1) { return; }
@@ -153,8 +152,34 @@
     return out;
   })();
 
+  // The opening also waits until iOS has finished fitting the window around the status bar: the size and
+  // the top safe area unchanged for three frames, and that safe area known (upright, as the home-screen app),
+  // at most 900 ms after the script started. Starting during that hand-over put its parts in the strip.
+  var gauge = doc.createElement('div');
+  gauge.style.cssText = 'position:fixed;left:0;top:0;width:0;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none';
+  root.appendChild(gauge);
+  var STEADY_FRAMES = 3, STEADY_BY = 900, steadyKey = '', steadyFor = 0, wanted = false, looking = true;
+  function look() {
+    var vv = window.visualViewport, top = gauge.getBoundingClientRect().height;
+    var key = innerWidth + 'x' + innerHeight + '/' + (vv ? Math.round(vv.width) + 'x' + Math.round(vv.height) : '') + '/' + top;
+    steadyFor = key === steadyKey ? steadyFor + 1 : 0;
+    steadyKey = key;
+    var upright = navigator.standalone === true && matchMedia('(orientation: portrait)').matches;
+    var late = performance.now() - start > STEADY_BY;
+    if (late || (steadyFor >= STEADY_FRAMES && (top > 0 || !upright))) {
+      looking = false; gauge.remove();
+      if (wanted) { show(); }
+      return;
+    }
+    requestAnimationFrame(look);
+  }
+  requestAnimationFrame(look);
+  // Frames stop while the app is in the background, so a timer makes sure the wait always ends.
+  setTimeout(function () { if (looking) { looking = false; gauge.remove(); if (wanted) { show(); } } }, STEADY_BY + 50);
+
   function show() {
     if (shown) { return; }
+    if (looking) { wanted = true; return; }
     shown = true;
     unhide();
     clearTimeout(quiet);
@@ -164,9 +189,10 @@
       var t = performance.now(), moves = [];
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { moves = settle(parts()); }
       window.osmosisStart = { parts: moves.length, ms: Math.round(performance.now() - t), at: Math.round(t) };
-      // Every part now sits at its starting point under the still-solid cover. Start them all, and lift
-      // the cover, in the same frame, so no part is ever seen in its final place before it moves.
-      requestAnimationFrame(function () {
+      // Every part now sits at its starting point under the still-solid cover. One frame paints them there,
+      // then they all start, and the cover lifts, in the same frame, so no part is ever seen in its final place
+      // before it moves, and the first moving frame has nothing new to paint.
+      requestAnimationFrame(function () { requestAnimationFrame(function () {
         try {
           moves.forEach(function (a) { a.play(); });
           var light = matchMedia('(prefers-color-scheme: light)').matches;
@@ -174,7 +200,7 @@
           var fade = veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: easing, fill: 'forwards' });
           fade.onfinish = function () { veil.remove(); };
         } catch (e) { reveal(moves); }
-      });
+      }); });
     } catch (e) {
       reveal([]);
     }
