@@ -428,6 +428,14 @@
     background: var(--app-bg, var(--night));
   }
   .appview[hidden] { display: none; }
+  /* While an app is open the launcher sits back a little, dimmed, as the screen behind does on iOS; a swipe back
+     brings it forward under the finger, and the app casts a shadow on it as it slides away. */
+  .appshade {
+    position: absolute; left: 0; top: 0; width: 100%; height: 100vh; z-index: 2147483000;
+    background: #000; opacity: 0; pointer-events: none;
+  }
+  .appshade[hidden] { display: none; }
+  .appview.sliding { box-shadow: -12px 0 32px rgba(0,0,0,.28); }
   .appview-frame { position: absolute; inset: 0; padding-top: var(--app-top, 0px); }
   .appview iframe {
     display: block; width: 100%; height: 100%; border: 0; background: transparent;
@@ -705,7 +713,7 @@
   var root = document.documentElement;
   function covered() { return root.classList.contains('app-open'); }
   setInterval(function () { if (!document.hidden && !covered()) pull(); }, 40000);
-  addEventListener('osmosis-app-closed', pull);
+  addEventListener('osmosis-app-closed', function () { pull(); refit(); });
 
   // Show a signed-in visitor only the apps they hold a privilege for; the owner holds "*" and sees
   // every tile plus Admin. Nobody signed in (401) gets the default set; a failed lookup keeps last
@@ -751,7 +759,8 @@
   try { if (window.top !== window.self && window.top.osmosisCloseApp) { window.top.osmosisCloseApp(); return; } } catch (e) {}
   if (!(navigator.standalone === true || matchMedia('(display-mode: standalone)').matches)) return;
 
-  var view, box, frame, from, timer = 0, drop = 0;
+  var view, box, frame, from, shade, timer = 0, drop = 0;
+  var SINK = .94, DIM = .32;   // the launcher behind an open app: its scale and how dark the shade over it is
   var reduce = matchMedia('(prefers-reduced-motion: reduce)');
   var EASE = 'cubic-bezier(.2,.8,.2,1)';
   var field = document.getElementById('field');
@@ -777,7 +786,27 @@
     swipe(view.querySelector('.back'));
     // Beside the body, not in it: as a home-screen app the body is 812pt tall (the screen less the status
     // bar) and clips what it holds, which cut the opened app's tab bar off 62pt above the bottom edge.
+    shade = document.createElement('div');
+    shade.className = 'appshade';
+    shade.hidden = true;
+    document.documentElement.appendChild(shade);
     document.documentElement.appendChild(view);
+  }
+
+  // How far the launcher has come back: 0 sits behind an open app, 1 is the launcher as normal.
+  function sunk(p) { return p >= 1 ? 'none' : 'scale(' + (SINK + (1 - SINK) * p).toFixed(4) + ')'; }
+  function depth(p) {   // with reduced motion only the shade changes, nothing moves
+    document.body.style.transform = p >= 1 || reduce.matches ? '' : sunk(p);
+    shade.hidden = p >= 1;
+    shade.style.opacity = (DIM * (1 - Math.min(1, p))).toFixed(3);
+  }
+  function glideDepth(p0, p1, ms, easing) {
+    depth(p1);
+    if (reduce.matches || !document.body.animate) return;
+    if (p1 >= 1) shade.hidden = false;   // still fading out; shut() hides it
+    var o = { duration: ms, easing: easing };
+    document.body.animate([{ transform: sunk(p0) }, { transform: sunk(p1) }], o);
+    shade.animate([{ opacity: DIM * (1 - p0) }, { opacity: DIM * (1 - p1) }], o);
   }
 
   function reveal() {
@@ -813,9 +842,11 @@
     if (field) field.classList.add('rest');
     var r = from && from.getBoundingClientRect();
     if (reduce.matches || !r || !r.width || !view.animate) {
+      depth(0);
       if (view.animate) view.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
       return;
     }
+    glideDepth(1, 0, 300, EASE);
     // Grows out of the tile that was tapped, the way an app opens from its icon.
     view.animate([
       { transform: at(r), borderRadius: '22px', opacity: .5 },
@@ -832,6 +863,9 @@
     view.hidden = true;
     view.style.transform = '';
     root.classList.remove('app-open');
+    view.classList.remove('sliding');
+    depth(1);
+    shade.hidden = true;
     document.body.inert = false;
     if (field) field.classList.toggle('rest', document.hidden);
     dispatchEvent(new Event('osmosis-app-closed'));
@@ -842,18 +876,26 @@
 
   function close(slid) {
     if (!view || view.hidden) return;
+    // The tile is measured where it sits once the launcher is back in place, not where it sits sunk.
+    var p0 = slid != null ? slid / innerWidth : 0;
+    document.body.style.transform = '';
     var r = from && from.isConnected && from.style.display !== 'none' ? from.getBoundingClientRect() : null;
     var a;
     if (!view.animate || reduce.matches) {
+      depth(1);
       a = view.animate ? view.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 }) : null;
     } else if (slid != null) {
+      var ms = Math.max(120, 260 * (1 - p0));
       a = view.animate([{ transform: 'translateX(' + slid + 'px)' }, { transform: 'translateX(' + innerWidth + 'px)' }],
-        { duration: Math.max(120, 260 * (1 - slid / innerWidth)), easing: 'ease-out' });
+        { duration: ms, easing: 'ease-out' });
+      glideDepth(p0, 1, ms, 'ease-out');
     } else if (r && r.width) {
       a = view.animate([{ transform: 'none', opacity: 1 }, { transform: at(r), borderRadius: '22px', opacity: 0 }],
         { duration: 260, easing: EASE });
+      glideDepth(0, 1, 260, EASE);
     } else {
       a = view.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 });
+      glideDepth(0, 1, 200, 'ease-out');
     }
     if (a) { a.onfinish = shut; } else { shut(); }
   }
@@ -865,18 +907,25 @@
     var x0 = 0, t0 = 0, dx = 0, on = false;
     edge.addEventListener('touchstart', function (e) {
       on = true; dx = 0; x0 = e.touches[0].clientX; t0 = performance.now();
+      view.classList.add('sliding');
     }, { passive: true });
     edge.addEventListener('touchmove', function (e) {
       if (!on) return;
       dx = Math.max(0, e.touches[0].clientX - x0);
       view.style.transform = 'translateX(' + dx + 'px)';
+      depth(dx / innerWidth);
     }, { passive: true });
     function end() {
       if (!on) return;
       on = false;
+      if (dx < 4) { view.classList.remove('sliding'); view.style.transform = ''; depth(0); return; }   // a tap: the button's click closes
       var fast = dx / Math.max(1, performance.now() - t0) > .5;
       if (dx > innerWidth / 3 || (fast && dx > 30)) { view.style.transform = ''; close(dx); return; }
-      if (view.animate) view.animate([{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], { duration: 200, easing: EASE });
+      if (view.animate) {
+        view.animate([{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], { duration: 200, easing: EASE })
+          .onfinish = function () { view.classList.remove('sliding'); };
+      } else { view.classList.remove('sliding'); }
+      glideDepth(dx / innerWidth, 0, 200, EASE);
       view.style.transform = '';
     }
     edge.addEventListener('touchend', end);
