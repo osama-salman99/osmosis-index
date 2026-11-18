@@ -444,7 +444,8 @@
     -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
     touch-action: none; -webkit-tap-highlight-color: transparent; transition: width 120ms ease, background-color 120ms ease;
   }
-  .appview .back::before { content: ''; position: absolute; inset: -10px -14px -10px 0; } /* a thumb-sized touch area */
+  /* A thumb-sized touch area, 44pt wide from the screen's edge (the tab itself is 18pt; the ::before starts inside its 1px border). */
+  .appview .back::before { content: ''; position: absolute; inset: -10px -27px -10px 0; }
   .appview .back svg { width: 13px; height: 13px; margin-left: -1px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
   .appview .back:active { width: 22px; background: rgba(var(--lift), .22); }
   @media (hover: hover) and (pointer: fine) { .appview .back:hover { background: rgba(var(--lift), .2); } }
