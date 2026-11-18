@@ -428,6 +428,7 @@
     background: var(--app-bg, var(--night));
   }
   .appview[hidden] { display: none; }
+  .appview.pending { visibility: hidden; }   /* loading under a finger that hasn't lifted yet */
   /* While an app is open the launcher sits back a little, dimmed, as the screen behind does on iOS; a swipe back
      brings it forward under the finger, and the app casts a shadow on it as it slides away. */
   .appshade {
@@ -814,7 +815,8 @@
     if (view) view.classList.add('ready');
   }
 
-  function open(url, tile) {
+  // Loads the app into the frame, unless it is there already.
+  function load(url, tile) {
     if (!view) build();
     clearTimeout(drop);
     if (!frame || frame.dataset.url !== url) {
@@ -831,8 +833,15 @@
       frame.addEventListener('load', reveal);
       frame.src = url;
       box.appendChild(frame);
+      clearTimeout(timer);
       timer = setTimeout(reveal, 1500);   // a slow page still shows, and draws in as it comes
     }
+  }
+
+  function open(url, tile) {
+    load(url, tile);
+    clearTimeout(unprime);
+    view.classList.remove('pending');
     from = tile || null;
     view.hidden = false;
     // The launcher underneath rests: out of reach of Tab and screen readers, its light still.
@@ -869,13 +878,17 @@
     document.body.inert = false;
     if (field) field.classList.toggle('rest', document.hidden);
     dispatchEvent(new Event('osmosis-app-closed'));
-    // A reopen within a minute finds the app as it was left; after that it starts afresh.
+    dropLater();
+  }
+
+  // A reopen within a minute finds the app as it was left; after that it starts afresh.
+  function dropLater() {
     clearTimeout(drop);
     drop = setTimeout(function () { if (frame && view.hidden) { frame.remove(); frame = null; } }, 60000);
   }
 
   function close(slid) {
-    if (!view || view.hidden) return;
+    if (!view || view.hidden || view.classList.contains('pending')) return;
     // The tile is measured where it sits once the launcher is back in place, not where it sits sunk.
     var p0 = slid != null ? slid / innerWidth : 0;
     document.body.style.transform = '';
@@ -943,14 +956,40 @@
     reveal();
   });
 
-  document.addEventListener('click', function (e) {
-    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  function appLink(e) {
     var a = e.target.closest && e.target.closest('a[href]');
     var m = a && /^https:\/\/([a-z0-9-]+)\.example\.test\/?$/.exec(a.href);
-    if (!m || m[1] === 'coder') return;
+    return m && m[1] !== 'coder' ? a : null;
+  }
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = appLink(e);
+    if (!a) return;
     e.preventDefault();
     open(a.href, a);
   });
+
+  // The app starts loading the moment a finger lands on its tile, not when it lifts (a tap rests on the
+  // glass for about a tenth of a second). The frame is laid out full size but unseen until the tap lands;
+  // a touch that never becomes a tap (a long press, a slide off) leaves it as the closed-app cache.
+  var unprime = 0;
+  function settleUnseen() {
+    clearTimeout(unprime);
+    unprime = setTimeout(function () {
+      if (view && view.classList.contains('pending')) { view.classList.remove('pending'); view.hidden = true; dropLater(); }
+    }, 700);
+  }
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1 || (view && !view.hidden)) return;
+    var a = appLink(e);
+    if (!a) return;
+    load(a.href, a);
+    clearTimeout(unprime);
+    view.classList.add('pending');
+    view.hidden = false;
+  }, { passive: true });
+  document.addEventListener('touchend', settleUnseen, { passive: true });
+  document.addEventListener('touchcancel', settleUnseen, { passive: true });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
 })();
 </script>
