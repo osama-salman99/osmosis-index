@@ -19,9 +19,10 @@
  * It also stops the bounce at the top of sheets, dialogs and small scrolling boxes while
  * keeping it at the bottom (Home Control, 2026-11-18): there a pull down at the top moves
  * the sheet, and a bounce would only show the box's edge. iOS can only switch the bounce off
- * for both ends at once, so it is off while an area is scrolled to its upper half and back
- * on in its lower half: a fling up stops dead at the top, a fling down still lands with a
- * bounce. A page's own main scroll keeps its bounce at the top, as iOS apps do (the page,
+ * for both ends at once, so it follows the way the area is going: off the moment it heads
+ * for the top (a fling from far down still stops dead there), back on while it heads for
+ * the bottom (a fling down still lands with a bounce). A finger landing on a still area
+ * sets it by where it stands: off in the upper half, on in the lower. A page's own main scroll keeps its bounce at the top, as iOS apps do (the page,
  * or an area filling most of the screen outside a sheet). data-osmosis-bounce="keep" on an
  * area (or anything holding it) keeps its bounce; "off" stops it even there.
  */
@@ -183,11 +184,22 @@
     if (kept) { kept.set(el, keep); }
     return keep;
   }
+  // Where each area was at the last look, to tell which way it is going.
+  var were = window.WeakMap ? new WeakMap() : null;
   function edge(el, fresh) {
     var page = el === document.scrollingElement;
-    var max = el.scrollHeight - el.clientHeight;
-    var y = page || /auto|scroll/.test(getComputedStyle(el).overflowY);
-    var want = !y || keeps(el, fresh) ? '' : (max >= 8 && el.scrollTop > max / 2 ? 'bottom' : (page || max >= 8 ? 'top' : ''));
+    var max = el.scrollHeight - el.clientHeight, at = el.scrollTop;
+    var was = were ? were.get(el) : undefined;
+    if (were) { were.set(el, at); }
+    var y = page || /auto|scroll/.test(getComputedStyle(el).overflowY), want;
+    if (!y || keeps(el, fresh)) { want = ''; }
+    else if (max < 8) { want = page ? 'top' : ''; }
+    // Going up (and not just settling back from a bounce at the bottom): off at once, so iOS
+    // has it before the top is reached. Going down: on, for the bounce at the bottom.
+    else if (!fresh && was !== undefined && at < was && at < max - 1) { want = 'top'; }
+    else if (!fresh && was !== undefined && at > was && at > 0) { want = 'bottom'; }
+    else if (!fresh && el.hasAttribute(EDGE)) { return; }
+    else { want = at > max / 2 ? 'bottom' : 'top'; }
     if ((el.getAttribute(EDGE) || '') === want) { return; }
     if (want) { el.setAttribute(EDGE, want); } else { el.removeAttribute(EDGE); }
   }
