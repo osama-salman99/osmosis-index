@@ -768,7 +768,9 @@
     view.querySelector('.back').addEventListener('click', function () { close(); });
     swipe(view.querySelector('.appview-edge'));
     swipe(view.querySelector('.back'));
-    document.body.appendChild(view);
+    // Beside the body, not in it: as a home-screen app the body is 812pt tall (the screen less the status
+    // bar) and clips what it holds, which cut the opened app's tab bar off 62pt above the bottom edge.
+    document.documentElement.appendChild(view);
   }
 
   function reveal() {
