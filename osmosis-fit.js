@@ -15,6 +15,11 @@
  * along its middle, for the first point not covered by something fixed to the screen, so
  * a dock over the bottom of a list counts and the badge in the corner does not. Text
  * fields are left alone, since their text changes without the page noticing.
+ *
+ * It also stops the bounce at the top of every scrolling area while keeping it at the
+ * bottom (Home Control, 2026-11-18). iOS can only switch the bounce off for both ends at
+ * once, so it is off while an area is scrolled to its upper half and back on in its lower
+ * half: a fling up stops dead at the top, a fling down still lands with a bounce.
  */
 (function () {
   'use strict';
@@ -140,8 +145,35 @@
     ['load', 'transitionend', 'animationend', 'toggle'].forEach(function (e) { document.addEventListener(e, later, true); });
     addEventListener('resize', later);
     if (document.fonts) { document.fonts.ready.then(later); }
+    if (document.scrollingElement) { edge(document.scrollingElement); }
     later();
   }
+
+  // ── No bounce at the top ──
+  // An area counts once it really scrolls up and down (a row that only scrolls sideways
+  // keeps the page's own scrolling). The page itself is the document's scrolling element.
+  var EDGE = 'data-osmosis-edge';
+  look.textContent += '[' + EDGE + '="top"]{overscroll-behavior-y:none!important}[' + EDGE + '="bottom"]{overscroll-behavior-y:contain!important}';
+  function edge(el) {
+    var page = el === document.scrollingElement;
+    var max = el.scrollHeight - el.clientHeight;
+    var y = page || /auto|scroll/.test(getComputedStyle(el).overflowY);
+    var want = !y ? '' : (max >= 8 && el.scrollTop > max / 2 ? 'bottom' : (page || max >= 8 ? 'top' : ''));
+    if ((el.getAttribute(EDGE) || '') === want) { return; }
+    if (want) { el.setAttribute(EDGE, want); } else { el.removeAttribute(EDGE); }
+  }
+  document.addEventListener('scroll', function (e) {
+    var el = e.target === document ? document.scrollingElement : e.target;
+    if (el && el.nodeType === 1) { edge(el); }
+  }, { capture: true, passive: true });
+  // Before a finger moves anything, every area under it is set for where it stands now,
+  // so the very first pull down at the top already has no bounce.
+  document.addEventListener('touchstart', function (e) {
+    for (var n = e.target; n && n.nodeType === 1; n = n.parentElement) {
+      if (n !== document.documentElement && n.scrollHeight - n.clientHeight >= 8) { edge(n); }
+    }
+    if (document.scrollingElement) { edge(document.scrollingElement); }
+  }, { capture: true, passive: true });
 
   if (document.body) { start(); } else { document.addEventListener('DOMContentLoaded', start); }
 })();
