@@ -416,6 +416,36 @@
     .tile { transition: border-color 320ms ease; }
     .tile:focus-visible, .tile:hover, .tile:active { transform: none; }
   }
+
+  /* An app opened from a tile, as the home-screen app. iOS shows a link from one home-screen app to
+     another address in its in-app browser, so the launcher shows the app itself, full screen, in a
+     frame (2026-11-18). A slim bar along the bottom edge, in the app's own background colour, holds
+     the way back; a swipe from the left edge goes back too. Above the version badge. */
+  .appview {
+    position: absolute; left: 0; top: 0; width: 100%; height: 100vh; z-index: 2147483100;
+    display: flex; flex-direction: column; overflow: hidden; transform-origin: 0 0;
+    background: var(--app-bg, var(--night));
+  }
+  .appview[hidden] { display: none; }
+  .appview-frame { position: relative; flex: 1; min-height: 0; padding-top: var(--app-top, 0px); }
+  .appview iframe {
+    display: block; width: 100%; height: 100%; border: 0; background: transparent;
+    opacity: 0; transition: opacity 160ms ease;
+  }
+  .appview.ready iframe { opacity: 1; }
+  .appview-bar { flex: none; position: relative; height: max(34px, env(safe-area-inset-bottom)); }
+  .appview .back {
+    position: absolute; left: 12px; top: 2px; height: 28px; padding: 0 12px 0 7px;
+    display: inline-flex; align-items: center; gap: 3px; border-radius: 14px;
+    border: 1px solid rgba(var(--lift), .14); background: rgba(var(--lift), .08); color: var(--soft);
+    font: 700 13px/1 'Manrope', system-ui, sans-serif; letter-spacing: -.01em;
+    -webkit-tap-highlight-color: transparent; transition: transform 120ms ease, background-color 120ms ease;
+  }
+  .appview .back::before { content: ''; position: absolute; inset: -8px -16px -6px -12px; } /* a thumb-sized touch area */
+  .appview .back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .appview .back:active { transform: scale(.94); background: rgba(var(--lift), .16); }
+  @media (hover: hover) and (pointer: fine) { .appview .back:hover { background: rgba(var(--lift), .14); } }
+  .appview-edge { position: absolute; left: 0; top: 0; bottom: 0; width: 14px; z-index: 2; touch-action: none; }
 </style>
 </head>
 <body>
@@ -700,6 +730,163 @@
     field.classList.toggle('rest', document.hidden);
     if (!document.hidden) pull();
   });
+})();
+</script>
+
+<script>
+/* Opening an app as the home-screen app: in a full-screen frame over the launcher, not in iOS's in-app
+   browser. Each app's own address still loads (every app lets example.test, and only it, show it in a
+   frame), and the shared opening script makes the app inside look as it does from its own icon. In a
+   browser tab a tile stays a plain link. Coder isn't ours and stays a link. */
+(function () {
+  var root = document.documentElement;
+  // The launcher itself, reached by a link inside an opened app: go back to the real one instead.
+  try { if (window.top !== window.self && window.top.osmosisCloseApp) { window.top.osmosisCloseApp(); return; } } catch (e) {}
+  if (!(navigator.standalone === true || matchMedia('(display-mode: standalone)').matches)) return;
+
+  var view, box, frame, from, timer = 0, drop = 0;
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  var EASE = 'cubic-bezier(.2,.8,.2,1)';
+  var field = document.getElementById('field');
+
+  function statusBar() {
+    var p = document.createElement('div');
+    p.style.cssText = 'position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none';
+    root.appendChild(p);
+    var env = Math.round(p.getBoundingClientRect().height);
+    p.remove();
+    return Math.max(env, Math.round(parseFloat(getComputedStyle(root).getPropertyValue('--safe-top-last')) || 0));
+  }
+
+  function build() {
+    view = document.createElement('div');
+    view.className = 'appview';
+    view.hidden = true;
+    view.innerHTML = '<div class="appview-frame"></div><div class="appview-bar"><button class="back" type="button" aria-label="Back to all apps">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>osmosis</button></div><div class="appview-edge"></div>';
+    box = view.firstChild;
+    view.querySelector('.back').addEventListener('click', function () { close(); });
+    swipe(view.querySelector('.appview-edge'));
+    document.body.appendChild(view);
+  }
+
+  function reveal() {
+    clearTimeout(timer);
+    if (view) view.classList.add('ready');
+  }
+
+  function open(url, tile) {
+    if (!view) build();
+    clearTimeout(drop);
+    if (!frame || frame.dataset.url !== url) {
+      if (frame) frame.remove();
+      view.classList.remove('ready');
+      view.style.removeProperty('--app-top');
+      view.style.removeProperty('--app-bg');
+      frame = document.createElement('iframe');
+      frame.dataset.url = url;
+      // Read by the shared opening script inside: the status bar's height, which a frame can't measure.
+      frame.name = 'osmosis-app:' + statusBar();
+      frame.allow = 'geolocation; clipboard-write; web-share; fullscreen';
+      frame.title = tile ? tile.textContent : 'App';
+      frame.addEventListener('load', reveal);
+      frame.src = url;
+      box.appendChild(frame);
+      timer = setTimeout(reveal, 1500);   // a slow page still shows, and draws in as it comes
+    }
+    from = tile || null;
+    view.hidden = false;
+    view.style.transform = '';
+    if (field) field.classList.add('rest');
+    var r = from && from.getBoundingClientRect();
+    if (reduce.matches || !r || !r.width || !view.animate) {
+      if (view.animate) view.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+      return;
+    }
+    // Grows out of the tile that was tapped, the way an app opens from its icon.
+    view.animate([
+      { transform: at(r), borderRadius: '22px', opacity: .5 },
+      { transform: 'none', borderRadius: '0px', opacity: 1 }
+    ], { duration: 300, easing: EASE });
+  }
+
+  function at(r) {
+    var v = view.getBoundingClientRect();
+    return 'translate(' + r.left + 'px,' + r.top + 'px) scale(' + (r.width / v.width) + ',' + (r.height / v.height) + ')';
+  }
+
+  function shut() {
+    view.hidden = true;
+    view.style.transform = '';
+    if (field) field.classList.toggle('rest', document.hidden);
+    // A reopen within a minute finds the app as it was left; after that it starts afresh.
+    clearTimeout(drop);
+    drop = setTimeout(function () { if (frame && view.hidden) { frame.remove(); frame = null; } }, 60000);
+  }
+
+  function close(slid) {
+    if (!view || view.hidden) return;
+    var r = from && from.isConnected && from.style.display !== 'none' ? from.getBoundingClientRect() : null;
+    var a;
+    if (!view.animate || reduce.matches) {
+      a = view.animate ? view.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 }) : null;
+    } else if (slid != null) {
+      a = view.animate([{ transform: 'translateX(' + slid + 'px)' }, { transform: 'translateX(' + innerWidth + 'px)' }],
+        { duration: Math.max(120, 260 * (1 - slid / innerWidth)), easing: 'ease-out' });
+    } else if (r && r.width) {
+      a = view.animate([{ transform: 'none', opacity: 1 }, { transform: at(r), borderRadius: '22px', opacity: 0 }],
+        { duration: 260, easing: EASE });
+    } else {
+      a = view.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 });
+    }
+    if (a) { a.onfinish = shut; } else { shut(); }
+  }
+  // Called by a launcher that loaded inside the frame: close, and start that app afresh next time.
+  window.osmosisCloseApp = function () { if (frame) frame.dataset.url = ''; close(); };
+
+  // A swipe in from the left edge takes the app off to the right, as going back does across iOS.
+  function swipe(edge) {
+    var x0 = 0, t0 = 0, dx = 0, on = false;
+    edge.addEventListener('touchstart', function (e) {
+      on = true; dx = 0; x0 = e.touches[0].clientX; t0 = performance.now();
+    }, { passive: true });
+    edge.addEventListener('touchmove', function (e) {
+      if (!on) return;
+      dx = Math.max(0, e.touches[0].clientX - x0);
+      view.style.transform = 'translateX(' + dx + 'px)';
+    }, { passive: true });
+    function end() {
+      if (!on) return;
+      on = false;
+      var fast = dx / Math.max(1, performance.now() - t0) > .5;
+      if (dx > innerWidth / 3 || (fast && dx > 30)) { view.style.transform = ''; close(dx); return; }
+      if (view.animate) view.animate([{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], { duration: 200, easing: EASE });
+      view.style.transform = '';
+    }
+    edge.addEventListener('touchend', end);
+    edge.addEventListener('touchcancel', end);
+  }
+
+  // The app inside says, once its page is read, whether it draws under the status bar and what its
+  // background is, so the frame starts in the right place and the bar matches it.
+  addEventListener('message', function (e) {
+    if (!frame || e.source !== frame.contentWindow || !/^https:\/\/[a-z0-9-]+\.example\.test$/.test(e.origin)) return;
+    var d = e.data && e.data.osmosisFrame;
+    if (!d) return;
+    view.style.setProperty('--app-top', d.underBar ? '0px' : statusBar() + 'px');
+    if (typeof d.bg === 'string' && /^rgba?\([\d.,\s]+\)$/.test(d.bg) && !/,\s*0\)$/.test(d.bg)) view.style.setProperty('--app-bg', d.bg);
+    reveal();
+  });
+
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest('a[href]');
+    var m = a && /^https:\/\/([a-z0-9-]+)\.example\.test\/?$/.exec(a.href);
+    if (!m || m[1] === 'coder') return;
+    e.preventDefault();
+    open(a.href, a);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
 })();
 </script>
 

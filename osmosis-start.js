@@ -35,6 +35,31 @@
   window.osmosisStart = true;
 
   var doc = document, root = doc.documentElement, tag = doc.currentScript;
+  // Opened inside the launcher (example.test shows each app full screen in a frame, because iOS opens a link
+  // to another address in an in-app browser), the app must look exactly as it does from its own icon. A frame
+  // may not report itself as the home-screen app or know the status bar's height, so the launcher names the
+  // frame "osmosis-app:<status bar height>" and this sets both before the page's own status-bar check runs.
+  // The opening still doesn't play there: the launcher draws its own (the frame always has a referrer).
+  var framed = /^osmosis-app:(\d{1,3})$/.exec(window.name || '');
+  try { if (window.top === window.self) { framed = null; } } catch (e) {}
+  if (framed) {
+    if (navigator.standalone !== true) {
+      try { Object.defineProperty(navigator, 'standalone', { configurable: true, get: function () { return true; } }); } catch (e) {}
+    }
+    if (+framed[1] > 0) { root.style.setProperty('--safe-top-last', framed[1] + 'px'); }
+    root.classList.add('osmosis-framed');
+    // Once the page is read, tell the launcher whether it draws under the status bar (an app without
+    // "black-translucent" expects iOS to start it below the bar, so the launcher does that) and its
+    // background colour, for the launcher's bar along the bottom.
+    doc.addEventListener('DOMContentLoaded', function () {
+      var bar = doc.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+      var cs = getComputedStyle(root), bg = cs.backgroundColor;
+      if (/,\s*0\)$/.test(bg) && doc.body) { bg = getComputedStyle(doc.body).backgroundColor; }
+      try {
+        window.parent.postMessage({ osmosisFrame: { underBar: !!bar && bar.content === 'black-translucent', bg: bg } }, 'https://example.test');
+      } catch (e) {}
+    });
+  }
   var app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
   // Opened from the home screen there is no referrer; any referrer means the page was reached by a link,
