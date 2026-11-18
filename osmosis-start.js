@@ -153,20 +153,21 @@
   })();
 
   // The opening also waits until iOS has finished fitting the window around the status bar: the size and
-  // the top safe area unchanged for three frames, and that safe area known (upright, as the home-screen app),
+  // the top safe area unchanged for three frames and 50 ms (a 120 Hz screen draws three frames in 25), and that safe area known (upright, as the home-screen app),
   // at most 900 ms after the script started. Starting during that hand-over put its parts in the strip.
   var gauge = doc.createElement('div');
   gauge.style.cssText = 'position:fixed;left:0;top:0;width:0;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none';
   root.appendChild(gauge);
-  var STEADY_FRAMES = 3, STEADY_BY = 900, steadyKey = '', steadyFor = 0, wanted = false, looking = true;
+  var STEADY_FRAMES = 3, STEADY_MS = 50, STEADY_BY = 900, steadyKey = '', steadyFor = 0, steadySince = 0, wanted = false, looking = true;
   function look() {
     var vv = window.visualViewport, top = gauge.getBoundingClientRect().height;
     var key = innerWidth + 'x' + innerHeight + '/' + (vv ? Math.round(vv.width) + 'x' + Math.round(vv.height) : '') + '/' + top;
-    steadyFor = key === steadyKey ? steadyFor + 1 : 0;
+    var now = performance.now();
+    if (key === steadyKey) { steadyFor++; } else { steadyFor = 0; steadySince = now; }
     steadyKey = key;
     var upright = navigator.standalone === true && matchMedia('(orientation: portrait)').matches;
-    var late = performance.now() - start > STEADY_BY;
-    if (late || (steadyFor >= STEADY_FRAMES && (top > 0 || !upright))) {
+    var late = now - start > STEADY_BY;
+    if (late || (steadyFor >= STEADY_FRAMES && now - steadySince >= STEADY_MS && (top > 0 || !upright))) {
       looking = false; gauge.remove();
       if (wanted) { show(); }
       return;
