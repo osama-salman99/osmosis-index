@@ -951,6 +951,9 @@
     if (!frame || e.source !== frame.contentWindow || !/^https:\/\/[a-z0-9-]+\.example\.test$/.test(e.origin)) return;
     var d = e.data && e.data.osmosisFrame;
     if (!d) return;
+    // A link inside took the frame on to another app (Sessions to Health, any app to the sign-in page):
+    // note which one it shows now, so that app's own tile opens it afresh instead of finding the other.
+    frame.dataset.url = e.origin + '/';
     view.style.setProperty('--app-top', d.underBar ? '0px' : statusBar() + 'px');
     if (typeof d.bg === 'string' && /^rgba?\([\d.,\s]+\)$/.test(d.bg) && !/,\s*0\)$/.test(d.bg)) view.style.setProperty('--app-bg', d.bg);
     reveal();
