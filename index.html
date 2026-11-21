@@ -352,6 +352,14 @@
     touch-action: manipulation;
   }
   .alert[hidden] { display: none; }
+  /* With no connection an app can't open: the header says so, instead of a tap landing on an error page. */
+  .offline {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: 0; padding: 0 14px;
+    border-radius: 999px; font-size: 15px; font-weight: 700; color: var(--soft);
+    background: var(--glass); border: 1px solid rgba(var(--lift),.13);
+  }
+  .offline[hidden] { display: none; }
+  .offline svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
   .alert:active { filter: brightness(1.15); }
 
   .t-name { font-size: clamp(15px, 12.5cqw, 19px); font-weight: 750; letter-spacing: -.015em; line-height: 1.15; text-wrap: balance; max-width: 100%; }
@@ -468,6 +476,7 @@
   <header>
     <h1 class="mark">osmosis</h1>
     <a class="alert" id="alert" href="https://health.example.test" hidden></a>
+    <p class="offline" id="offline" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.99 9C19.15 5.16 13.8 3.76 8.84 4.78l2.52 2.52c3.47-.17 6.99 1.05 9.63 3.7l2-2zm-4 4c-1.29-1.29-2.84-2.13-4.49-2.56l3.53 3.53.96-.97zM2 3.05L5.07 6.1C3.6 6.82 2.22 7.78 1 9l1.99 2c1.24-1.24 2.67-2.16 4.2-2.77l2.24 2.24C7.81 10.89 6.27 11.73 5 13v.01L6.99 15c1.36-1.36 3.14-2.04 4.92-2.06L18.98 20l1.27-1.26L3.29 1.79 2 3.05zM9 17l3 3 3-3c-1.65-1.66-4.34-1.66-6 0z"/></svg>No connection</p>
   </header>
   <div class="tiles" id="tiles"></div>
   <p class="no-access" id="no-access" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>Waiting for access</p>
@@ -740,6 +749,27 @@
   }
   lookUp();
 
+  // No connection: say so in the header, and a tap on a tile stays on the launcher (the chip nudges)
+  // instead of opening onto the browser's error page. Back online, everything is checked afresh.
+  var offline = document.getElementById('offline');
+  function net() {
+    var off = navigator.onLine === false;
+    offline.hidden = !off;
+    if (off) document.getElementById('alert').hidden = true;   // old news; checked again once back
+  }
+  addEventListener('offline', net);
+  addEventListener('online', function () { net(); pull(); lookUp(); });
+  net();
+  document.addEventListener('click', function (e) {
+    if (navigator.onLine !== false || !e.target.closest || !e.target.closest('a.tile')) return;
+    e.preventDefault();
+    net();
+    if (offline.animate && !calm.matches) {
+      offline.animate([{ transform: 'none' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }],
+        { duration: 280, easing: 'ease-out' });
+    }
+  });
+
   // Coming back to the tab is exactly when a stale reading matters, and on a
   // phone it is most of how the page gets opened. Check immediately instead of
   // showing whatever was true up to forty seconds ago, and let the drift resume.
@@ -991,7 +1021,7 @@
     }, 700);
   }
   document.addEventListener('touchstart', function (e) {
-    if (e.touches.length !== 1 || (view && !view.hidden)) return;
+    if (e.touches.length !== 1 || (view && !view.hidden) || navigator.onLine === false) return;
     var a = appLink(e);
     if (!a) return;
     load(a.href, a);
