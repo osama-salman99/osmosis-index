@@ -632,8 +632,8 @@
   }
 
   // Only ever light, count, or judge services the deployer says are enabled: a
-  // unit switched off on purpose is not "down". Learned once; a reload picks up
-  // any change. A blocked or failed fetch changes nothing.
+  // unit switched off on purpose is not "down". Learned again with the tile set
+  // (see lookUp). A blocked or failed fetch changes nothing.
   var enabled = null;
 
   function paint(d) {
@@ -678,7 +678,7 @@
   // visitor may use. The grid keeps its remembered shape until both have answered, then shows the
   // real set (once, and only if it differs) and remembers it for next time. A failed lookup counts as
   // "no change": what it would decide stays as last time (or the default, Admin hidden, on a first visit).
-  var allowed = null, waiting = 2, bothOk = true;
+  var allowed = null, waiting = 0, bothOk = true, lookedAt = 0;
   function settle(ok) {
     if (!ok) bothOk = false;
     if (--waiting) return;
@@ -696,41 +696,49 @@
     tiles.style.display = noAccess.hidden ? '' : 'none';   // the empty grid would push the chip to the bottom
     refit();
     if (was) glide(was);
+    remembered = keys;   // what a later lookup that fails leaves in place
     if (bothOk) { try { localStorage.setItem(TILES_KEY, JSON.stringify(keys)); } catch (e) {} }
   }
-
-  fetch(SERVICES_API, { cache: 'no-store' })
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (d) {
-      if (!d || !d.services) return settle(false);
-      enabled = {};
-      d.services.forEach(function (s) { if (s.enabled) enabled[s.id] = true; });
-      settle(true);
-    })
-    .catch(function () { settle(false); })
-    .then(pull);
 
   // An app opened over the launcher (home-screen mode) covers it: no checks while it does, and a fresh one when it closes.
   var root = document.documentElement;
   function covered() { return root.classList.contains('app-open'); }
   setInterval(function () { if (!document.hidden && !covered()) pull(); }, 40000);
-  addEventListener('osmosis-app-closed', function () { pull(); refit(); });
+  addEventListener('osmosis-app-closed', function () { pull(); refit(); lookUp(); });
 
-  // Show a signed-in visitor only the apps they hold a privilege for; the owner holds "*" and sees
-  // every tile plus Admin. Nobody signed in (401) gets the default set; a failed lookup keeps last
-  // time's: each app asks for a sign-in and checks access itself, so this only tidies what is offered.
-  fetch(ME_API, { credentials: 'include', cache: 'no-store' })
-    .then(function (r) { return r.ok ? r.json() : r.status === 401 ? { privileges: null } : null; })
-    .then(function (me) {
-      if (me && me.privileges === null) { allowed = function (s) { return !s.hidden; }; return settle(true); }
-      if (!me || !Array.isArray(me.privileges)) return settle(false);
-      var all = me.privileges.indexOf('*') >= 0;
-      var prefixes = {};
-      me.privileges.forEach(function (p) { prefixes[String(p).split(':')[0]] = true; });
-      allowed = function (s) { return all || !!prefixes[s.key]; };
-      settle(true);
-    })
-    .catch(function () { settle(false); });
+  // Asked when the page opens, again when an opened app closes (signing in or out happens inside one),
+  // and on coming back after half a minute away, so a change of access shows without a reload.
+  function lookUp() {
+    if (waiting) return;
+    waiting = 2; bothOk = true; lookedAt = Date.now();
+    fetch(SERVICES_API, { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.services) return settle(false);
+        enabled = {};
+        d.services.forEach(function (s) { if (s.enabled) enabled[s.id] = true; });
+        settle(true);
+      })
+      .catch(function () { settle(false); })
+      .then(pull);
+
+    // Show a signed-in visitor only the apps they hold a privilege for; the owner holds "*" and sees
+    // every tile plus Admin. Nobody signed in (401) gets the default set; a failed lookup keeps last
+    // time's: each app asks for a sign-in and checks access itself, so this only tidies what is offered.
+    fetch(ME_API, { credentials: 'include', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : r.status === 401 ? { privileges: null } : null; })
+      .then(function (me) {
+        if (me && me.privileges === null) { allowed = function (s) { return !s.hidden; }; return settle(true); }
+        if (!me || !Array.isArray(me.privileges)) return settle(false);
+        var all = me.privileges.indexOf('*') >= 0;
+        var prefixes = {};
+        me.privileges.forEach(function (p) { prefixes[String(p).split(':')[0]] = true; });
+        allowed = function (s) { return all || !!prefixes[s.key]; };
+        settle(true);
+      })
+      .catch(function () { settle(false); });
+  }
+  lookUp();
 
   // Coming back to the tab is exactly when a stale reading matters, and on a
   // phone it is most of how the page gets opened. Check immediately instead of
@@ -744,7 +752,7 @@
 
   document.addEventListener('visibilitychange', function () {
     field.classList.toggle('rest', document.hidden || covered());
-    if (!document.hidden && !covered()) pull();
+    if (!document.hidden && !covered()) { pull(); if (Date.now() - lookedAt > 30000) lookUp(); }
   });
 })();
 </script>
