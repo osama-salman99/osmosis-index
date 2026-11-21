@@ -828,7 +828,7 @@
       frame.dataset.url = url;
       // Read by the shared opening script inside: the status bar's height, which a frame can't measure.
       frame.name = 'osmosis-app:' + statusBar();
-      frame.allow = 'geolocation; clipboard-write; web-share; fullscreen';
+      frame.allow = 'geolocation; clipboard-write; web-share; fullscreen; screen-wake-lock; autoplay';   // Cart and Transport keep the screen awake, Media plays videos
       frame.title = tile ? tile.textContent : 'App';
       frame.addEventListener('load', reveal);
       frame.src = url;
