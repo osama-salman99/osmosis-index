@@ -101,10 +101,10 @@
 <!-- Add to Home Screen: this is a launcher, so on a phone it should open like
      one — no browser chrome, dark from the first frame, matching status bar. -->
 <link rel="manifest" href="/manifest.webmanifest">
-<!-- Each app's colour, from the app itself: written once, with its icons, by the icon generator.
+<!-- Each app's colour, from the app itself (its brand.css, written with its icons by the icon generator).
      The page never waits for them: the colours seen last time are put in place before the first frame,
-     and each app's file replaces them when it arrives. Waiting for all fourteen held the first frame
-     back by as long as the slowest app took (3.2 s with one app restarting, against 0.3 s). -->
+     and each app's file, fetched once the page has loaded (see the page script), replaces them. Waiting
+     for all fourteen held the first frame back by as long as the slowest app took (3.2 s against 0.3 s). -->
 <script>
 (function () {
   try {
@@ -114,20 +114,6 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="https://home.example.test/brand.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="https://media.example.test/brand.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="https://mail.example.test/brand.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="https://transport.example.test/brand.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="https://session.example.test/brand.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="https://orders.example.test/brand.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="https://health.example.test/brand.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="https://deploy.example.test/brand.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="https://milestones.example.test/brand.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="https://cart.example.test/brand.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="https://care.example.test/brand.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="https://home-control.example.test/brand.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="https://gold.example.test/brand.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="https://admin.example.test/brand.css" media="print" onload="this.media='all'">
 <meta name="theme-color" content="#F5F1FA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#120E1A" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -813,10 +799,26 @@
   // phone it is most of how the page gets opened. Check immediately instead of
   // showing whatever was true up to forty seconds ago, and let the drift resume.
   // Once every app's colour file has answered, remember the colours for the next first frame.
+  // Each app's colour file is fetched once the page has loaded, never before its first frame. (They were linked
+  // as print sheets switched on when they arrived, but switching made the browser fetch each one again, since
+  // the apps serve them uncached: 27 requests on every open instead of 14.)
   addEventListener('load', function () {
-    var css = getComputedStyle(document.documentElement), keep = {};
-    SERVICES.forEach(function (s) { var v = css.getPropertyValue('--' + s.key).trim(); if (v) keep[s.key] = v; });
-    try { localStorage.setItem('launcher-colours', JSON.stringify(keep)); } catch (e) {}
+    var left = 0;
+    function done() {
+      if (--left) return;
+      var css = getComputedStyle(document.documentElement), keep = {};
+      SERVICES.forEach(function (s) { var v = css.getPropertyValue('--' + s.key).trim(); if (v) keep[s.key] = v; });
+      try { localStorage.setItem('launcher-colours', JSON.stringify(keep)); } catch (e) {}
+    }
+    SERVICES.forEach(function (s) {
+      if (s.key === 'coder') return;   // not ours: its colour is set above
+      var l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = 'https://' + s.key + '.example.test/brand.css';
+      l.onload = l.onerror = done;
+      left++;
+      document.head.appendChild(l);
+    });
   });
 
   document.addEventListener('visibilitychange', function () {
