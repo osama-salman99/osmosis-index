@@ -361,6 +361,20 @@
     background: var(--glass); border: 1px solid rgba(var(--lift),.13);
   }
   .offline[hidden] { display: none; }
+  /* Signed out: one way to sign in, in the header. The tiles stay (each app asks for a sign-in too), but
+     this says why they won't open straight away. */
+  .signin {
+    display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px 0 13px;
+    border-radius: 999px; font-size: 15px; font-weight: 800; text-decoration: none; color: var(--text);
+    background: var(--glass-touch-hi); border: 1px solid rgba(var(--lift),.18);
+    touch-action: manipulation; transition: background 160ms ease, transform 160ms ease;
+  }
+  .signin[hidden] { display: none; }
+  .signin svg { width: 17px; height: 17px; fill: currentColor; flex: none; }
+  .signin:active { background: var(--glass-hi); transform: scale(.97); transition-duration: 90ms; }
+  .signin:focus-visible { outline: 2px solid rgba(var(--lift),.5); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) { .signin:hover { background: var(--glass-hi); } }
+  @media (prefers-reduced-motion: reduce) { .signin, .signin:active { transform: none; } }
   .offline svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
   .alert:active { filter: brightness(1.15); }
 
@@ -478,6 +492,7 @@
   <header>
     <h1 class="mark">osmosis</h1>
     <a class="alert" id="alert" href="https://health.example.test" hidden></a>
+    <a class="signin" id="signin" href="https://auth.example.test/?next=https%3A%2F%2Fexample.test%2F" data-frame hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v1.5c0 .3.2.5.5.5h15c.3 0 .5-.2.5-.5V19c0-2.8-3.6-5-8-5z"/></svg>Sign in</a>
     <p class="offline" id="offline" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.99 9C19.15 5.16 13.8 3.76 8.84 4.78l2.52 2.52c3.47-.17 6.99 1.05 9.63 3.7l2-2zm-4 4c-1.29-1.29-2.84-2.13-4.49-2.56l3.53 3.53.96-.97zM2 3.05L5.07 6.1C3.6 6.82 2.22 7.78 1 9l1.99 2c1.24-1.24 2.67-2.16 4.2-2.77l2.24 2.24C7.81 10.89 6.27 11.73 5 13v.01L6.99 15c1.36-1.36 3.14-2.04 4.92-2.06L18.98 20l1.27-1.26L3.29 1.79 2 3.05zM9 17l3 3 3-3c-1.65-1.66-4.34-1.66-6 0z"/></svg>No connection</p>
   </header>
   <div class="tiles" id="tiles"></div>
@@ -666,7 +681,7 @@
       if (isDown) down.push(s.name);
     });
     var alert = document.getElementById('alert');
-    alert.hidden = !down.length;
+    alert.hidden = !down.length || signedOut;   // signed out, signing in comes first
     if (down.length) {
       alert.innerHTML = WARN + (down.length === 1 ? down[0] + ' is down' : down.length + ' apps down');
       alert.setAttribute('aria-label', down.join(', ') + ' down: open Health');
@@ -689,7 +704,13 @@
   // visitor may use. The grid keeps its remembered shape until both have answered, then shows the
   // real set (once, and only if it differs) and remembers it for next time. A failed lookup counts as
   // "no change": what it would decide stays as last time (or the default, Admin hidden, on a first visit).
-  var allowed = null, waiting = 0, bothOk = true, lookedAt = 0;
+  var allowed = null, waiting = 0, bothOk = true, lookedAt = 0, signedOut = false;
+  var signin = document.getElementById('signin');
+  function signedIn(yes) {
+    signedOut = !yes;
+    signin.hidden = yes || navigator.onLine === false;
+    if (signedOut) document.getElementById('alert').hidden = true;
+  }
   function settle(ok) {
     if (!ok) bothOk = false;
     if (--waiting) return;
@@ -747,8 +768,9 @@
     first('me', ME_API, { credentials: 'include', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : r.status === 401 ? { privileges: null } : null; })
       .then(function (me) {
-        if (me && me.privileges === null) { allowed = function (s) { return !s.hidden; }; return settle(true); }
+        if (me && me.privileges === null) { signedIn(false); allowed = function (s) { return !s.hidden; }; return settle(true); }
         if (!me || !Array.isArray(me.privileges)) return settle(false);
+        signedIn(true);
         var all = me.privileges.indexOf('*') >= 0;
         var prefixes = {};
         me.privileges.forEach(function (p) { prefixes[String(p).split(':')[0]] = true; });
@@ -780,6 +802,7 @@
   function net() {
     var off = navigator.onLine === false;
     offline.hidden = !off;
+    signin.hidden = off || !signedOut;
     if (off) document.getElementById('alert').hidden = true;   // old news; checked again once back
   }
   addEventListener('offline', net);
@@ -1041,6 +1064,7 @@
   function appLink(e) {
     var a = e.target.closest && e.target.closest('a[href]');
     var m = a && /^https:\/\/([a-z0-9-]+)\.example\.test\/?$/.exec(a.href);
+    if (a && a.hasAttribute('data-frame')) return a;   // signing in, in the frame like an app
     return m && m[1] !== 'coder' ? a : null;
   }
   document.addEventListener('click', function (e) {
