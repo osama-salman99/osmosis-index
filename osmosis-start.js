@@ -128,6 +128,11 @@
   // Fonts are often ready only after the page is read. If the data already arrived by then, open now rather than
   // after the quiet wait.
   var parsed = false;
+  // Laying the page out starts loading any font its new text needs; then the font set says whether one is on its way.
+  function fontsLoading() {
+    if (!doc.fonts) { return false; }
+    try { void root.offsetHeight; return doc.fonts.status === 'loading'; } catch (e) { return false; }
+  }
   if (doc.fonts && doc.fonts.ready) {
     doc.fonts.ready.then(function () { fontsIn = true; if (parsed && waited && !held && !soon && !doc.querySelector('.ghost')) { settled(); } });
   } else { fontsIn = true; }
@@ -373,7 +378,12 @@
     if (soon) { return; }
     waiting(); // picks up a hold the app set after the page was read, so it counts from now, not after the quiet wait
     var wait = held || !!doc.querySelector('.ghost');
-    if (wait) { waited = true; } else if (waited && fontsIn) {
+    if (wait) { waited = true; } else if (waited && fontsIn && fontsLoading()) {
+      // The data just drawn uses a font that only now started to load (text that wasn't on the page before):
+      // open when it is in, so the parts don't spring in with a stand-in font and swap mid-move.
+      fontsIn = false;
+      doc.fonts.ready.then(function () { fontsIn = true; if (!soon) { settled(); } });
+    } else if (waited && fontsIn) {
       soon = true; clearTimeout(quiet); quiet = setTimeout(show, ARRIVED); return;
     }
     clearTimeout(quiet);
