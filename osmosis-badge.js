@@ -86,7 +86,15 @@
   el.title = 'Version ' + baked;
 
   // Resolves to true (newer version running), false (this is the latest) or null (unknown).
+  // A return fires pageshow and visibilitychange together: one question to the server is enough.
+  var last = 0, asking = null;
   function check() {
+    if (asking && Date.now() - last < 2000) { return asking; }
+    last = Date.now();
+    asking = ask();
+    return asking;
+  }
+  function ask() {
     var url = src + (src.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now();
     return fetch(url, { cache: 'no-store', credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -155,7 +163,11 @@
     besideKeys();
   }
 
-  check();
+  // The first question waits until the app has opened, so it never shares the opening's
+  // round trips with the page's own data.
+  // (At most 3 s, whatever happens to the opening.)
+  var opened = window.osmosisStartDone, first = function () { if (!last) { check(); } };
+  if (opened && typeof opened.then === 'function') { opened.then(first, first); setTimeout(first, 3000); } else { check(); }
   setInterval(check, 60000);
   // Also on coming back to the front (or out of the back-forward cache), so a reopened
   // home-screen app shows the right colour at once instead of up to a minute later.
