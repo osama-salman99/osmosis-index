@@ -80,6 +80,12 @@
       var done = function (e) {
         if (e && (e.target !== panel || e.propertyName !== 'transform')) { return; }
         stop();
+        // The backup timer ran before the slide got anywhere (a stalled page starts the slide late): land it where it
+        // was going, or it would be held wherever it was, even off the screen.
+        if (!e && Math.abs(shift(panel) - y) >= 1) {
+          panel.style.transition = 'none';
+          panel.style.transform = 'translateY(' + y + 'px)';
+        }
         if (then) { then(); }
       };
       if (!ms || Math.abs(shift(panel) - y) < 1) {
