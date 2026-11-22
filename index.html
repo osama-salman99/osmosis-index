@@ -7,6 +7,20 @@
 <style>html{background:#120E1A}@media (prefers-color-scheme: light){html{background:#F5F1FA}}</style>
 <!-- Opening from the home screen: the parts settle into place like iOS after unlocking; light mode fades up from dark. -->
 <script src="/osmosis-start.js?2"></script>
+<script>
+/* The two questions that decide which tiles show (which apps are switched on, which this visitor may use), asked
+   before anything else loads, so their answers are usually in before the page is even read (they used to be asked
+   only once the page had been built, 120-300 ms in). The page script below takes these answers on its first look. */
+(function () {
+  function ask(url, opts) { var p = fetch(url, opts); p.catch(function () {}); return p; }
+  try {
+    window.__boot = {
+      services: ask('https://health.example.test/api/services', { cache: 'no-store' }),
+      me: ask('https://auth.example.test/api/me', { credentials: 'include', cache: 'no-store' })
+    };
+  } catch (e) {}
+})();
+</script>
 <!-- The font, fetched with the page: the first ever opening then draws in it too (it never swaps in late). -->
 <link rel="preload" href="/fonts/manrope-v23-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>
@@ -719,10 +733,18 @@
 
   // Asked when the page opens, again when an opened app closes (signing in or out happens inside one),
   // and on coming back after half a minute away, so a change of access shows without a reload.
+  // The first look takes the answers asked for at the top of the page; every later one asks afresh.
+  var boot = window.__boot || {};
+  window.__boot = null;
+  function first(name, url, opts) {
+    var p = boot[name];
+    boot[name] = null;
+    return p ? p.catch(function () { return fetch(url, opts); }) : fetch(url, opts);
+  }
   function lookUp() {
     if (waiting) return;
     waiting = 2; bothOk = true; lookedAt = Date.now();
-    fetch(SERVICES_API, { cache: 'no-store' })
+    first('services', SERVICES_API, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         if (!d || !d.services) return settle(false);
@@ -736,7 +758,7 @@
     // Show a signed-in visitor only the apps they hold a privilege for; the owner holds "*" and sees
     // every tile plus Admin. Nobody signed in (401) gets the default set; a failed lookup keeps last
     // time's: each app asks for a sign-in and checks access itself, so this only tidies what is offered.
-    fetch(ME_API, { credentials: 'include', cache: 'no-store' })
+    first('me', ME_API, { credentials: 'include', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : r.status === 401 ? { privileges: null } : null; })
       .then(function (me) {
         if (me && me.privileges === null) { allowed = function (s) { return !s.hidden; }; return settle(true); }
@@ -749,6 +771,21 @@
       })
       .catch(function () { settle(false); });
   }
+
+  // The opening from the home screen (osmosis-start.js) brings the tiles in once this is done, instead of
+  // waiting for the page to sit still for 120 ms: the tiles are already drawn (from what was remembered), so
+  // it waits only for their icons, each to draw with its name. Never longer than 0.7 s after the page started.
+  var ready = [];
+  shownTiles().forEach(function (t) {
+    var img = t.querySelector('.ico img');
+    if (img && !img.complete) {
+      ready.push(new Promise(function (done) { img.addEventListener('load', done); img.addEventListener('error', done); }));
+    }
+  });
+  window.osmosisStartHold = new Promise(function (done) {
+    Promise.all(ready).then(done, done);
+    setTimeout(done, Math.max(0, 700 - performance.now()));
+  });
   lookUp();
 
   // No connection: say so in the header, and a tap on a tile stays on the launcher (the chip nudges)
