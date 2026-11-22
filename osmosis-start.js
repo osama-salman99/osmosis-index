@@ -365,6 +365,7 @@
   var waited = false, soon = false;
   function settled() {
     if (soon) { return; }
+    waiting(); // picks up a hold the app set after the page was read, so it counts from now, not after the quiet wait
     var wait = held || !!doc.querySelector('.ghost');
     if (wait) { waited = true; } else if (waited && fontsIn) {
       soon = true; clearTimeout(quiet); quiet = setTimeout(show, ARRIVED); return;
