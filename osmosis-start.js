@@ -65,6 +65,37 @@
     });
   }
   var app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  // The last data an app drew, kept on the phone, so a reopen draws it at once instead of waiting a round trip
+  // for the same rows (2026-11-22). Only as the home-screen app, never in a browser tab.
+  //   osmosisSnap.get(name, maxAgeMs)  the kept text, or null (none, too old, or not the home-screen app)
+  //   osmosisSnap.keep(name, text)     after each good answer
+  //   osmosisSnap.drawn()              the kept rows are on screen: the opening starts now, not after the reply
+  //   osmosisSnap.forget()             signed out (a redirect, 401 or 403): drop everything kept for this app
+  // Draw the fresh answer after window.osmosisStartDone, and only when it differs, so rows never swap mid-move.
+  var SNAP = 'osmosis-snap:';
+  window.osmosisSnap = {
+    get: function (name, maxAgeMs) {
+      if (!app) { return null; }
+      try {
+        var v = JSON.parse(localStorage.getItem(SNAP + name) || 'null');
+        if (v && typeof v.text === 'string' && Date.now() - v.at < (maxAgeMs || 864e5)) { return v.text; }
+      } catch (e) {}
+      return null;
+    },
+    keep: function (name, text) {
+      if (!app || typeof text !== 'string') { return; }
+      try { localStorage.setItem(SNAP + name, JSON.stringify({ at: Date.now(), text: text })); } catch (e) {}
+    },
+    forget: function () {
+      try {
+        for (var k = localStorage.length - 1; k >= 0; k--) {
+          var key = localStorage.key(k);
+          if (key && key.indexOf(SNAP) === 0) { localStorage.removeItem(key); }
+        }
+      } catch (e) {}
+    },
+    drawn: function () { try { window.osmosisStartHold = Promise.resolve(); } catch (e) {} }
+  };
   var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
   // Opened from the home screen there is no referrer; any referrer means the page was reached by a link,
   // from inside the app or back from signing in at auth.example.test, and must not play the opening again.
