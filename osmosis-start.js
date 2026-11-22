@@ -28,11 +28,15 @@
  * gone it opens, without waiting for the page to stop adding things further down. An app with no
  * placeholders can hold the opening for its first data with window.osmosisStartHold = <a promise>.
  * If anything goes wrong the page simply shows, and it always shows within 2.5 seconds.
+ * window.osmosisStartDone is a promise that resolves once the cover is gone (at once when there is no opening), for
+ * an app that saves heavy work (a 3D view) for after the opening.
  */
 (function () {
   'use strict';
   if (window.osmosisStart) { return; }
   window.osmosisStart = true;
+  var ended = function () {};
+  try { window.osmosisStartDone = new Promise(function (r) { ended = r; }); } catch (e) {}
 
   var doc = document, root = doc.documentElement, tag = doc.currentScript;
   // Opened inside the launcher (example.test shows each app full screen in a frame, because iOS opens a link
@@ -65,7 +69,7 @@
   // Opened from the home screen there is no referrer; any referrer means the page was reached by a link,
   // from inside the app or back from signing in at auth.example.test, and must not play the opening again.
   var inside = !!doc.referrer;
-  if (!app || inside || nav.type === 'back_forward') { return; }
+  if (!app || inside || nav.type === 'back_forward') { ended(); return; }
 
   var dark = tag && tag.getAttribute('data-bg');
   if (!dark) {
@@ -191,7 +195,7 @@
     clearTimeout(quiet);
     if (watch) { watch.disconnect(); }
     try {
-      if (doc.visibilityState !== 'visible' || !veil.animate) { veil.remove(); return; }
+      if (doc.visibilityState !== 'visible' || !veil.animate) { gone(); return; }
       var t = performance.now(), moves = [];
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { moves = settle(parts()); }
       window.osmosisStart = { parts: moves.length, ms: Math.round(performance.now() - t), at: Math.round(t) };
@@ -204,7 +208,7 @@
           var light = matchMedia('(prefers-color-scheme: light)').matches;
           var ms = light ? 950 : 280, easing = light ? 'cubic-bezier(.45,0,.2,1)' : 'ease-out';
           var fade = veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: easing, fill: 'forwards' });
-          fade.onfinish = function () { veil.remove(); };
+          fade.onfinish = function () { gone(); };
         } catch (e) { reveal(moves); }
       }); });
     } catch (e) {
@@ -212,9 +216,11 @@
     }
   }
 
+  function gone() { veil.remove(); ended(); }
+
   function reveal(moves) {
     moves.forEach(function (a) { try { a.cancel(); } catch (e) {} });
-    veil.remove();
+    gone();
   }
 
   var SKIP = /^(SCRIPT|STYLE|LINK|META|TEMPLATE|NOSCRIPT|TITLE|BASE)$/;
