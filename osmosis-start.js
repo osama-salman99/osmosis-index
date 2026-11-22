@@ -121,7 +121,12 @@
   var QUIET = 120, ARRIVED = 34, READY_BY = 1000, HOLD_BY = 1800, SHOW_BY = 2500;
   var shown = false, quiet = 0, watch = null, start = performance.now();
   var fontsIn = false;
-  if (doc.fonts && doc.fonts.ready) { doc.fonts.ready.then(function () { fontsIn = true; }); } else { fontsIn = true; }
+  // Fonts are often ready only after the page is read. If the data already arrived by then, open now rather than
+  // after the quiet wait.
+  var parsed = false;
+  if (doc.fonts && doc.fonts.ready) {
+    doc.fonts.ready.then(function () { fontsIn = true; if (parsed && waited && !held && !soon && !doc.querySelector('.ghost')) { settled(); } });
+  } else { fontsIn = true; }
 
   // iOS's unlock zoom, one value per 60 Hz frame: the size of a part relative to its own (the first six measured
   // from the icons nearest the middle of the screen; the position away from the middle scales the same way). From
@@ -374,7 +379,18 @@
   function deadline() {
     if (waiting() && performance.now() - start < HOLD_BY) { setTimeout(deadline, 50); } else { show(); }
   }
+  // An app that starts its first fetch at the top of <head> can draw its data, and drop its placeholders, before the
+  // page is fully read. Watch from the start so that still counts as "the data arrived" and the page opens 34 ms
+  // later, not after the 120 ms quiet wait (2026-11-22).
+  var early = null;
+  try {
+    early = new MutationObserver(function () { if (!waited && doc.querySelector('.ghost')) { waited = true; } });
+    early.observe(root, { childList: true, subtree: true });
+  } catch (e) {}
   doc.addEventListener('DOMContentLoaded', function () {
+    if (early) { early.disconnect(); }
+    parsed = true;
+    waiting(); // a hold set (and maybe already done) before the page was read counts too
     requestAnimationFrame(count);
     setTimeout(count, 100);
     try {
