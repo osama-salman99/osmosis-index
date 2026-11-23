@@ -22,7 +22,7 @@
  * `touch-action:none`. `keep` names areas of the body that keep every gesture (a 3D view).
  *
  * On a big screen (720px wide and 600 tall or more: tablets and computers) it opens as a card in
- * the middle instead: about 560px wide, every corner rounded, rising and fading in, with no
+ * the middle instead: about 600px wide near the top, every corner rounded, rising and fading in, with no
  * dragging; its `.grab` handle is hidden. A screen that changes size while it is open (a turned
  * tablet, a resized window) moves it between the two at once. Shorter screens, such as a phone on
  * its side, keep the bottom sheet (2026-11-23, the fleet's big-screen pass).
@@ -40,9 +40,11 @@
     if (styled) { return; }
     styled = true;
     var st = document.createElement('style');
-    st.textContent = '.osmosis-sheet-card{top:0!important;bottom:0!important;left:0!important;right:0!important;' +
-      'margin:auto!important;width:min(560px,calc(100% - 48px))!important;max-width:none!important;' +
-      'height:-webkit-fit-content!important;height:fit-content!important;max-height:min(86vh,calc(100% - 48px))!important;' +
+    // Near the top rather than centred, so a card whose content arrives late grows downward and never jumps
+    // (the same as Home Control's panel).
+    st.textContent = '.osmosis-sheet-card{top:clamp(24px,10vh,96px)!important;bottom:auto!important;left:0!important;right:0!important;' +
+      'margin:0 auto!important;width:min(600px,calc(100% - 48px))!important;max-width:none!important;' +
+      'height:auto!important;max-height:calc(100% - clamp(24px,10vh,96px) - 24px)!important;' +
       'border-radius:var(--osmosis-card-r,26px)!important;box-shadow:0 24px 80px rgba(0,0,0,.35)!important}' +
       '.osmosis-sheet-card .grab{visibility:hidden}';
     document.head.appendChild(st);
