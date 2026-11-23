@@ -426,11 +426,13 @@
   }
 
   /* Tablets and computers: the grid grows with the window instead of stopping at 940px wide with
-     150px rows, which left a small grid in the middle of a big screen (2026-11-23). */
+     150px rows, which left a small grid in the middle of a big screen (2026-11-23). From 1120px it
+     fills the whole window, across and down, still on one screen. */
   @media (min-width: 720px) { .wrap { max-width: 1100px; } }
   @media (min-width: 1120px) {
-    .wrap { max-width: 1440px; }
-    .tiles { grid-template-rows: repeat(var(--rows, 5), minmax(0, 200px)); }
+    body { padding-left: calc(16px + env(safe-area-inset-left)); padding-right: calc(16px + env(safe-area-inset-right)); }
+    .wrap { max-width: none; flex: 1 1 auto; margin-block: 0; }
+    .tiles { flex: 1 1 auto; grid-template-rows: repeat(var(--rows, 5), minmax(0, 1fr)); }
   }
 
   /* Then each tile fits its content to its own size: a narrow tile tightens its name, and a short
@@ -490,6 +492,25 @@
   .appview .back svg { width: 13px; height: 13px; margin-left: -1px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
   .appview .back:active { width: 22px; background: rgba(var(--lift), .22); }
   @media (hover: hover) and (pointer: fine) { .appview .back:hover { background: rgba(var(--lift), .2); } }
+
+  /* Under the zoom below, 100vh still means the screen's own height, and the zoom scales it up again,
+     so the page would run off the bottom. Heights taken from the window are divided by the zoom. */
+  html { --z: 1; }   /* not :root, which would outrank the html rules below that set it */
+  @media (min-width: 1800px) and (min-height: 1000px) {
+    body { height: calc(100vh / var(--z)); height: calc(100dvh / var(--z)); }
+    .appview, .appshade { height: calc(100vh / var(--z)); }
+  }
+  @media (min-width: 1800px) and (min-height: 1000px) and (display-mode: standalone) {
+    body { height: calc(100vh / var(--z)); }
+    html #osmosis-ver { bottom: calc(24px + 100% - 100vh / var(--z)); }
+  }
+
+  /* Big monitors and TVs: the page grows as a whole to fill the screen. */
+  @media (min-width: 1800px) and (min-height: 1000px) { html { zoom: 1.25; --z: 1.25; } }
+  @media (min-width: 2160px) and (min-height: 1200px) { html { zoom: 1.5; --z: 1.5; } }
+  @media (min-width: 2520px) and (min-height: 1400px) { html { zoom: 1.75; --z: 1.75; } }
+  @media (min-width: 2880px) and (min-height: 1600px) { html { zoom: 2; --z: 2; } }
+  @media (min-width: 3600px) and (min-height: 2000px) { html { zoom: 2.5; --z: 2.5; } }
 </style>
 </head>
 <body>
@@ -510,6 +531,10 @@
 
 <script>
 (function () {
+  // On a very large screen the whole page is scaled up (the zoom at the end of the style). Places read from
+  // the screen (a tile's box, a finger, the window's width) are in screen pixels; dividing by this turns
+  // them into the page's own pixels, which is what a gradient's position or a translate take.
+  function pageZoom() { return document.body.currentCSSZoom || 1; }
   var SERVICES_API = 'https://health.example.test/api/services';
   var FLEET_API    = 'https://health.example.test/api/fleet';
 
@@ -628,10 +653,11 @@
   // whether the field is fixed to the window (browser) or laid in the page (home-screen app).
   var field = document.getElementById('field');
   function light(shown) {
-    var host = field.offsetParent ? field.offsetParent.getBoundingClientRect() : { left: 0, top: 0 };
-    var fx = host.left + field.offsetLeft, fy = host.top + field.offsetTop;
+    var z = pageZoom(), host = field.offsetParent ? field.offsetParent.getBoundingClientRect() : { left: 0, top: 0 };
+    var fx = host.left / z + field.offsetLeft, fy = host.top / z + field.offsetTop;
     field.style.background = shown.map(function (t) {
-      var r = t.getBoundingClientRect(), c = 'var(--' + t.dataset.key + ', transparent)';
+      var b = t.getBoundingClientRect(), c = 'var(--' + t.dataset.key + ', transparent)';
+      var r = { left: b.left / z, top: b.top / z, width: b.width / z, height: b.height / z };
       var mix = function (p) { return 'color-mix(in srgb, ' + c + ' ' + p + '%, transparent)'; };
       return 'radial-gradient(' + Math.round(r.width * 1.05) + 'px ' + Math.round(r.height * 1.05) + 'px at ' +
         Math.round(r.left + r.width / 2 - fx) + 'px ' + Math.round(r.top + r.height / 2 - fy) + 'px, ' +
@@ -658,7 +684,7 @@
       if (t.style.display === 'none') return;
       var a = was[t.dataset.key], b = t.getBoundingClientRect();
       if (!a) { t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); return; }
-      var dx = a.left - b.left, dy = a.top - b.top;
+      var dx = (a.left - b.left) / pageZoom(), dy = (a.top - b.top) / pageZoom();
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(a.width - b.width) < 1) return;
       t.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }],
                 { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)' });
@@ -865,6 +891,10 @@
    frame), and the shared opening script makes the app inside look as it does from its own icon. In a
    browser tab a tile stays a plain link. Coder isn't ours and stays a link. */
 (function () {
+  // On a very large screen the whole page is scaled up (the zoom at the end of the style). Places read from
+  // the screen (a tile's box, a finger, the window's width) are in screen pixels; dividing by this turns
+  // them into the page's own pixels, which is what a gradient's position or a translate take.
+  function pageZoom() { return document.body.currentCSSZoom || 1; }
   var root = document.documentElement;
   // The launcher itself, reached by a link inside an opened app: go back to the real one instead.
   try { if (window.top !== window.self && window.top.osmosisCloseApp) { window.top.osmosisCloseApp(); return; } } catch (e) {}
@@ -975,7 +1005,7 @@
 
   function at(r) {
     var v = view.getBoundingClientRect();
-    return 'translate(' + r.left + 'px,' + r.top + 'px) scale(' + (r.width / v.width) + ',' + (r.height / v.height) + ')';
+    return 'translate(' + r.left / pageZoom() + 'px,' + r.top / pageZoom() + 'px) scale(' + (r.width / v.width) + ',' + (r.height / v.height) + ')';
   }
 
   function shut() {
@@ -1000,7 +1030,7 @@
   function close(slid) {
     if (!view || view.hidden || view.classList.contains('pending')) return;
     // The tile is measured where it sits once the launcher is back in place, not where it sits sunk.
-    var p0 = slid != null ? slid / innerWidth : 0;
+    var p0 = slid != null ? slid * pageZoom() / innerWidth : 0;
     document.body.style.transform = '';
     var r = from && from.isConnected && from.style.display !== 'none' ? from.getBoundingClientRect() : null;
     var a;
@@ -1009,7 +1039,7 @@
       a = view.animate ? view.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 }) : null;
     } else if (slid != null) {
       var ms = Math.max(120, 260 * (1 - p0));
-      a = view.animate([{ transform: 'translateX(' + slid + 'px)' }, { transform: 'translateX(' + innerWidth + 'px)' }],
+      a = view.animate([{ transform: 'translateX(' + slid + 'px)' }, { transform: 'translateX(' + innerWidth / pageZoom() + 'px)' }],
         { duration: ms, easing: 'ease-out' });
       glideDepth(p0, 1, ms, 'ease-out');
     } else if (r && r.width) {
@@ -1034,21 +1064,21 @@
     }, { passive: true });
     edge.addEventListener('touchmove', function (e) {
       if (!on) return;
-      dx = Math.max(0, e.touches[0].clientX - x0);
+      dx = Math.max(0, e.touches[0].clientX - x0) / pageZoom();
       view.style.transform = 'translateX(' + dx + 'px)';
-      depth(dx / innerWidth);
+      depth(dx * pageZoom() / innerWidth);
     }, { passive: true });
     function end() {
       if (!on) return;
       on = false;
       if (dx < 4) { view.classList.remove('sliding'); view.style.transform = ''; depth(0); return; }   // a tap: the button's click closes
       var fast = dx / Math.max(1, performance.now() - t0) > .5;
-      if (dx > innerWidth / 3 || (fast && dx > 30)) { view.style.transform = ''; close(dx); return; }
+      if (dx * pageZoom() > innerWidth / 3 || (fast && dx > 30)) { view.style.transform = ''; close(dx); return; }
       if (view.animate) {
         view.animate([{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], { duration: 200, easing: EASE })
           .onfinish = function () { view.classList.remove('sliding'); };
       } else { view.classList.remove('sliding'); }
-      glideDepth(dx / innerWidth, 0, 200, EASE);
+      glideDepth(dx * pageZoom() / innerWidth, 0, 200, EASE);
       view.style.transform = '';
     }
     edge.addEventListener('touchend', end);
