@@ -425,6 +425,14 @@
     .tile { padding: clamp(10px, 2.2vh, 20px) clamp(12px, 2vw, 20px); }
   }
 
+  /* Tablets and computers: the grid grows with the window instead of stopping at 940px wide with
+     150px rows, which left a small grid in the middle of a big screen (2026-11-23). */
+  @media (min-width: 720px) { .wrap { max-width: 1100px; } }
+  @media (min-width: 1120px) {
+    .wrap { max-width: 1440px; }
+    .tiles { grid-template-rows: repeat(var(--rows, 5), minmax(0, 200px)); }
+  }
+
   /* Then each tile fits its content to its own size: a narrow tile tightens its name, and a short
      one puts the icon beside the name, so the name always has room. Tiles show no description. */
   @container (max-height: 76px) {
