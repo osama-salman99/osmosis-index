@@ -39,6 +39,11 @@ jobs:
       - name: Bake version
         run: sed -i "s/__OSMOSIS_VERSION__/v${RELEASE_NUMBER}/g" index.html 404.html version.json
 
+      # A script that doesn't parse would break every page that loads it (the shared ones load in every app):
+      # stop the release before it ships instead.
+      - name: Check every script parses
+        run: node .github/check-site.mjs
+
       # Static site: the "artifact" is just the deployable file set, tarred up.
       # The deployer unpacks this into /var/www/osmosis on the VPS.
       # Write the archive to /tmp — tar exits non-zero if it archives its own output.
