@@ -950,6 +950,12 @@
     shade.animate([{ opacity: DIM * (1 - p0) }, { opacity: DIM * (1 - p1) }], o);
   }
 
+  // Tells the app in the frame when it is put away and brought back (osmosis-start.js inside makes it read as
+  // hidden meanwhile), so it pauses, lets the screen sleep, and catches up when it is shown again.
+  function tell(away) {
+    try { if (frame && frame.contentWindow) frame.contentWindow.postMessage({ osmosisLauncher: { away: away } }, '*'); } catch (e) {}
+  }
+
   function reveal() {
     clearTimeout(timer);
     if (view) view.classList.add('ready');
@@ -984,6 +990,7 @@
     view.classList.remove('pending');
     from = tile || null;
     view.hidden = false;
+    tell(false);
     // The launcher underneath rests: out of reach of Tab and screen readers, its light still.
     root.classList.add('app-open');
     document.body.inert = true;
@@ -1017,6 +1024,7 @@
     shade.hidden = true;
     document.body.inert = false;
     if (field) field.classList.toggle('rest', document.hidden);
+    tell(true);
     dispatchEvent(new Event('osmosis-app-closed'));
     dropLater();
   }
@@ -1096,6 +1104,7 @@
     frame.dataset.url = e.origin + '/';
     view.style.setProperty('--app-top', d.underBar ? '0px' : statusBar() + 'px');
     if (typeof d.bg === 'string' && /^rgba?\([\d.,\s]+\)$/.test(d.bg) && !/,\s*0\)$/.test(d.bg)) view.style.setProperty('--app-bg', d.bg);
+    if (view.hidden) tell(true);   // loaded after it was put away (a touch that didn't become a tap)
     reveal();
   });
 
@@ -1120,7 +1129,7 @@
   function settleUnseen() {
     clearTimeout(unprime);
     unprime = setTimeout(function () {
-      if (view && view.classList.contains('pending')) { view.classList.remove('pending'); view.hidden = true; dropLater(); }
+      if (view && view.classList.contains('pending')) { view.classList.remove('pending'); view.hidden = true; tell(true); dropLater(); }
     }, 700);
   }
   document.addEventListener('touchstart', function (e) {

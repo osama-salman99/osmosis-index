@@ -63,6 +63,43 @@
         window.parent.postMessage({ osmosisFrame: { underBar: !!bar && bar.content === 'black-translucent', bg: bg } }, 'https://example.test');
       } catch (e) {}
     });
+    // Put away and brought back. Closing an app in the launcher only hides its frame (kept, to reopen at once), and
+    // a hidden frame still reads as on screen to the page inside: it kept polling and holding the screen awake, never
+    // sent work it saves for when it is left (Cart's deletes), and showed old data when reopened. So the launcher
+    // says when it puts the app away and brings it back, and the page then reads as hidden, exactly as when the app
+    // goes to the background from its own icon: its own visibilitychange handlers do the rest. A screen lock is let
+    // go here, since the phone releases one by itself only for a real background.
+    var away = false, locks = [];
+    try {
+      var hid = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden');
+      var vis = Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState');
+      if (hid && hid.get && vis && vis.get) {
+        Object.defineProperty(doc, 'hidden', { configurable: true, get: function () { return away || hid.get.call(doc); } });
+        Object.defineProperty(doc, 'visibilityState', { configurable: true, get: function () { return away ? 'hidden' : vis.get.call(doc); } });
+      }
+    } catch (e) {}
+    var wake = navigator.wakeLock;
+    if (wake && typeof wake.request === 'function') {
+      var ask = wake.request;
+      try {
+        wake.request = function () {
+          return ask.apply(wake, arguments).then(function (lock) {
+            if (away) { lock.release().catch(function () {}); return lock; }
+            locks.push(lock);
+            lock.addEventListener('release', function () { var i = locks.indexOf(lock); if (i >= 0) { locks.splice(i, 1); } });
+            return lock;
+          });
+        };
+      } catch (e) {}
+    }
+    window.addEventListener('message', function (e) {
+      if (e.source !== window.parent || e.origin !== 'https://example.test') { return; }
+      var d = e.data && e.data.osmosisLauncher;
+      if (!d || typeof d.away !== 'boolean' || d.away === away) { return; }
+      away = d.away;
+      if (away) { locks.splice(0).forEach(function (l) { l.release().catch(function () {}); }); }
+      doc.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    });
   }
   var app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   // The last data an app drew, kept on the phone, so a reopen draws it at once instead of waiting a round trip
