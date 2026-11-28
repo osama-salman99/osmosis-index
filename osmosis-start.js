@@ -97,7 +97,12 @@
       var d = e.data && e.data.osmosisLauncher;
       if (!d || typeof d.away !== 'boolean' || d.away === away) { return; }
       away = d.away;
-      if (away) { locks.splice(0).forEach(function (l) { l.release().catch(function () {}); }); }
+      if (away) {
+        locks.splice(0).forEach(function (l) { l.release().catch(function () {}); });
+        // A video or sound still playing stops, as iOS stops it when the app goes to the background; otherwise it
+        // went on playing out of sight for the ten minutes the launcher keeps the app. It stays paused on return.
+        try { doc.querySelectorAll('video, audio').forEach(function (m) { if (!m.paused) { m.pause(); } }); } catch (e) {}
+      }
       doc.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
     });
   }
