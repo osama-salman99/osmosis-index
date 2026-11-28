@@ -471,12 +471,14 @@
   }
   .appshade[hidden] { display: none; }
   .appview.sliding { box-shadow: -12px 0 32px rgba(0,0,0,.28); }
-  .appview-frame { position: absolute; inset: 0; padding-top: var(--app-top, 0px); }
+  .appview-frame { position: absolute; inset: 0; }
   .appview iframe {
-    display: block; width: 100%; height: 100%; border: 0; background: transparent;
+    position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; border: 0; background: transparent;
     opacity: 0; transition: opacity 160ms ease;
   }
   .appview.ready iframe { opacity: 1; }
+  /* An app kept behind the one on show keeps its size, so it finds its page laid out (and scrolled) as it was left. */
+  .appview iframe[hidden] { display: block; visibility: hidden; }
   .appview-edge { position: absolute; left: 0; top: 0; bottom: 0; width: 14px; z-index: 2; touch-action: none; }
   .appview .back {
     /* Low on the left edge, where a thumb reaches it one-handed, yet ~200pt above the bottom: clear of the
@@ -956,32 +958,70 @@
     try { if (frame && frame.contentWindow) frame.contentWindow.postMessage({ osmosisLauncher: { away: away } }, '*'); } catch (e) {}
   }
 
-  function reveal() {
-    clearTimeout(timer);
-    if (view) view.classList.add('ready');
+  // A frame is ready: it loaded, said hello, or took too long to wait for. The view shows it if it is the one on show.
+  function reveal(f) {
+    if (f) f.dataset.ready = '1';
+    if (!f || f === frame) { clearTimeout(timer); if (view) view.classList.add('ready'); }
   }
 
-  // Loads the app into the frame, unless it is there already.
+  // The app's own background around the frame on show.
+  function dress() {
+    if (frame && frame.dataset.bg) view.style.setProperty('--app-bg', frame.dataset.bg); else view.style.removeProperty('--app-bg');
+  }
+
+  // The last few apps stay loaded behind the launcher, like the apps iOS keeps in memory: going back to one is
+  // instant and finds it where it was left (each is told it was put away, so it pauses meanwhile and catches up
+  // when shown). Past three, the one used longest ago goes; any left alone for ten minutes goes too.
+  var KEEP = 3, KEEP_MS = 600000;
+  var kept = [];   // most recently shown first
+  function forget(f) {
+    var i = kept.indexOf(f);
+    if (i >= 0) kept.splice(i, 1);
+    f.remove();
+    if (f === frame) frame = null;
+  }
+  function sweep() {
+    clearTimeout(drop);
+    var now = Date.now(), next = Infinity;
+    kept.slice().forEach(function (f) {
+      if (f === frame && !view.hidden) return;   // on screen
+      if (!f.dataset.url) { forget(f); return; }   // a launcher that loaded inside: never offered again
+      var left = +f.dataset.left || now;
+      if (now - left >= KEEP_MS - 1000) forget(f); else next = Math.min(next, left + KEEP_MS - now);
+    });
+    if (next < Infinity) drop = setTimeout(sweep, next);
+  }
+
+  // Puts the app's frame on show, loading it first unless it is kept already.
   function load(url, tile) {
     if (!view) build();
-    clearTimeout(drop);
-    if (!frame || frame.dataset.url !== url) {
-      if (frame) frame.remove();
+    var f = null;
+    kept.forEach(function (k) { if (!f && k.dataset.url === url) f = k; });
+    if (f !== frame) {
       view.classList.remove('ready');
-      view.style.removeProperty('--app-top');
-      view.style.removeProperty('--app-bg');
-      frame = document.createElement('iframe');
-      frame.dataset.url = url;
-      // Read by the shared opening script inside: the status bar's height, which a frame can't measure.
-      frame.name = 'osmosis-app:' + statusBar();
-      frame.allow = 'geolocation; clipboard-write; web-share; fullscreen; screen-wake-lock; autoplay';   // Cart and Transport keep the screen awake, Media plays videos
-      frame.title = tile ? tile.textContent : 'App';
-      frame.addEventListener('load', reveal);
-      frame.src = url;
-      box.appendChild(frame);
-      clearTimeout(timer);
-      timer = setTimeout(reveal, 1500);   // a slow page still shows, and draws in as it comes
+      if (frame) frame.hidden = true;
     }
+    if (!f) {
+      f = document.createElement('iframe');
+      f.dataset.url = url;
+      // Read by the shared opening script inside: the status bar's height, which a frame can't measure.
+      f.name = 'osmosis-app:' + statusBar();
+      f.allow = 'geolocation; clipboard-write; web-share; fullscreen; screen-wake-lock; autoplay';   // Cart and Transport keep the screen awake, Media plays videos
+      f.title = tile ? tile.textContent : 'App';
+      f.addEventListener('load', function () { reveal(f); });
+      f.src = url;
+      box.appendChild(f);
+      clearTimeout(timer);
+      timer = setTimeout(function () { reveal(f); }, 1500);   // a slow page still shows, and draws in as it comes
+    }
+    f.hidden = false;
+    frame = f;
+    var i = kept.indexOf(f);
+    if (i >= 0) kept.splice(i, 1);
+    kept.unshift(f);
+    while (kept.length > KEEP) forget(kept[kept.length - 1]);
+    dress();
+    if (f.dataset.ready) reveal(f);
   }
 
   function open(url, tile) {
@@ -1029,10 +1069,10 @@
     dropLater();
   }
 
-  // A reopen within a minute finds the app as it was left; after that it starts afresh.
+  // The app just put away starts its ten minutes.
   function dropLater() {
-    clearTimeout(drop);
-    drop = setTimeout(function () { if (frame && view.hidden) { frame.remove(); frame = null; } }, 60000);
+    if (frame) frame.dataset.left = Date.now();
+    sweep();
   }
 
   function close(slid) {
@@ -1096,16 +1136,24 @@
   // The app inside says, once its page is read, whether it draws under the status bar and what its
   // background is, so the frame starts in the right place and the space around it matches.
   addEventListener('message', function (e) {
-    if (!frame || e.source !== frame.contentWindow || !/^https:\/\/[a-z0-9-]+\.example\.test$/.test(e.origin)) return;
+    var f = null;
+    kept.forEach(function (k) { if (k.contentWindow === e.source) f = k; });
+    if (!f || !/^https:\/\/[a-z0-9-]+\.example\.test$/.test(e.origin)) return;
     var d = e.data && e.data.osmosisFrame;
     if (!d) return;
     // A link inside took the frame on to another app (Sessions to Health, any app to the sign-in page):
     // note which one it shows now, so that app's own tile opens it afresh instead of finding the other.
-    frame.dataset.url = e.origin + '/';
-    view.style.setProperty('--app-top', d.underBar ? '0px' : statusBar() + 'px');
-    if (typeof d.bg === 'string' && /^rgba?\([\d.,\s]+\)$/.test(d.bg) && !/,\s*0\)$/.test(d.bg)) view.style.setProperty('--app-bg', d.bg);
-    if (view.hidden) tell(true);   // loaded after it was put away (a touch that didn't become a tap)
-    reveal();
+    f.dataset.url = e.origin + '/';
+    kept.slice().forEach(function (k) { if (k !== f && k.dataset.url === f.dataset.url) forget(k); });   // that app was kept too: one copy
+    var top = d.underBar ? 0 : statusBar();   // the app starts below the status bar, or draws under it itself
+    f.style.top = top + 'px';
+    f.style.height = 'calc(100% - ' + top + 'px)';
+    if (typeof d.bg === 'string' && /^rgba?\([\d.,\s]+\)$/.test(d.bg) && !/,\s*0\)$/.test(d.bg)) f.dataset.bg = d.bg; else delete f.dataset.bg;
+    if (f !== frame || view.hidden) {   // loaded out of sight (a touch that didn't become a tap)
+      try { e.source.postMessage({ osmosisLauncher: { away: true } }, '*'); } catch (x) {}
+    }
+    if (f === frame) dress();
+    reveal(f);
   });
 
   function appLink(e) {
