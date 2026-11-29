@@ -160,7 +160,10 @@
       el.style.visibility = typing && tallest - v.height > 120 ? 'hidden' : '';
     };
     window.visualViewport.addEventListener('resize', besideKeys);
-    besideKeys();
+    // Measured once the app has opened, not while the page is still loading: reading the window's height
+    // then forced a full layout of a half-built page (40-200 ms on a slow phone). No keyboard is open yet.
+    var o = window.osmosisStartDone;
+    if (o && typeof o.then === 'function') { o.then(besideKeys, besideKeys); } else { setTimeout(besideKeys, 0); }
   }
 
   // The first question waits until the app has opened, so it never shares the opening's
