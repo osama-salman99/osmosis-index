@@ -304,6 +304,7 @@
   var SKIP = /^(SCRIPT|STYLE|LINK|META|TEMPLATE|NOSCRIPT|TITLE|BASE)$/;
   var WHOLE = /^(CANVAS|SVG|IMG|VIDEO|IFRAME|PICTURE|INPUT|TEXTAREA|SELECT|BUTTON|A|LABEL|TABLE|UL|OL)$/i;
   var LIST = /^(UL|OL)$/i;
+  var SVG_NS = 'http://www.w3.org/2000/svg';
 
   function shows(cs, r) {
     return !(r.width === 0 || r.height === 0 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) &&
@@ -342,15 +343,22 @@
   // something fixed, or the scrolling area, is always opened up into its children, because moving it would
   // carry those along. If a page has too many parts, groups are split less finely.
   function parts() {
-    var holders = new Set(), scrollers = new Set(), all = doc.body.getElementsByTagName('*'), big = innerWidth * innerHeight * 0.3;
-    for (var a = 0; a < all.length; a++) {
-      var cs = getComputedStyle(all[a]);
-      var scrolls = /auto|scroll/.test(cs.overflowY) && all[a].clientWidth * all[a].clientHeight >= big;
-      if (scrolls) { scrollers.add(all[a]); }
-      if (scrolls || cs.position === 'fixed') {
-        for (var up = all[a].parentElement; up && up !== doc.body && !holders.has(up); up = up.parentElement) { holders.add(up); }
+    var holders = new Set(), scrollers = new Set(), big = innerWidth * innerHeight * 0.3;
+    // Looks for what is fixed or scrolls. Nothing inside a drawing (an SVG) or a hidden part can be either, so
+    // those are not opened: on a long page that is most of the cost (Home Control's plan, a long list's icons).
+    (function find(el) {
+      for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
+        if (SKIP.test(c.tagName)) { continue; }
+        var cs = getComputedStyle(c);
+        if (cs.display === 'none') { continue; }
+        var scrolls = /auto|scroll/.test(cs.overflowY) && c.clientWidth * c.clientHeight >= big;
+        if (scrolls) { scrollers.add(c); }
+        if (scrolls || cs.position === 'fixed') {
+          for (var up = c.parentElement; up && up !== doc.body && !holders.has(up); up = up.parentElement) { holders.add(up); }
+        }
+        if (c.namespaceURI !== SVG_NS) { find(c); }
       }
-    }
+    })(doc.body);
     var tries = [150, 300, 600, Infinity], out;
     for (var t = 0; t < tries.length; t++) {
       out = collect(holders, scrollers, tries[t]);
