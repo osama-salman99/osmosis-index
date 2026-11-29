@@ -26,6 +26,10 @@
  * dragging; its `.grab` handle is hidden. A screen that changes size while it is open (a turned
  * tablet, a resized window) moves it between the two at once. Shorter screens, such as a phone on
  * its side, keep the bottom sheet (2026-11-23, the fleet's big-screen pass).
+ *
+ * While a field in it has the phone's keyboard, the sheet sits right on the keyboard, no taller than what still shows,
+ * so its title bar stays below the status bar and the field in sight; it does not drag meanwhile (2026-11-29: iOS slid
+ * Deploy's "Add an app" sheet up under the clock).
  */
 (function () {
   'use strict';
@@ -35,6 +39,15 @@
   function still() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
   // Big enough for a card in the middle (Home Control's spec: width only for columns; a card also needs the height).
   function roomy() { return innerWidth >= 720 && innerHeight >= 600; }
+  var keysStyled = false;
+  function keysStyle() {
+    if (keysStyled) { return; }
+    keysStyled = true;
+    var st = document.createElement('style');
+    st.textContent = '.osmosis-sheet-keys{top:auto!important;bottom:var(--osmosis-keys-bottom,0px)!important;transform:none!important;' +
+      'transition:none!important;max-height:calc(var(--osmosis-keys-h,100vh) - env(safe-area-inset-top,0px) - 8px)!important}';
+    document.head.appendChild(st);
+  }
   var styled = false;
   function cardStyle() {
     if (styled) { return; }
@@ -197,6 +210,12 @@
       if (state === 'shut' && !drag) { if (then) { then(); } return; }
       drag = touch = null;
       state = 'shut';
+      // Closed while typing (Cancel, Add): the keyboard goes with it and it slides away as usual.
+      if (typing()) {
+        var f = document.activeElement;
+        if (f && panel.contains(f)) { f.blur(); }
+        panel.classList.remove('osmosis-sheet-keys');
+      }
       if (card) {
         // The card fades out where it is; once gone it is put back below the screen as a sheet, then the app hides it.
         outCurve = '';
@@ -222,6 +241,41 @@
           slide(0, MS, EASE, function () { rest(0); });
         }
       }).observe(panel);
+    }
+
+    // ── the keyboard ──
+    // A phone with its keyboard up shows only the part of the page above it, and iOS slides the page up under the
+    // status bar to reach the field. While a field in the sheet is typed in, the sheet's bottom sits on the
+    // keyboard and its height fits what still shows.
+    var vv = window.visualViewport, tallest = 0, wide = innerWidth;
+    function typing() { return panel.classList.contains('osmosis-sheet-keys'); }
+    function fitKeys() {
+      if (!panel.isConnected) { return; }
+      if (innerWidth !== wide) { wide = innerWidth; tallest = 0; }
+      if (vv.scale > 1.01) { return; }  // pinched to zoom: what shows is smaller, but no keyboard came
+      tallest = Math.max(tallest, vv.height, innerHeight);
+      var f = document.activeElement;
+      var on = !card && state !== 'shut' && !!f && panel.contains(f) && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) &&
+        tallest - vv.height > 120 && getComputedStyle(panel).position === 'fixed';
+      var was = typing();
+      if (on) {
+        keysStyle();
+        panel.style.setProperty('--osmosis-keys-bottom', Math.max(0, innerHeight - vv.offsetTop - vv.height) + 'px');
+        panel.style.setProperty('--osmosis-keys-h', vv.height + 'px');
+      }
+      if (on !== was) { panel.classList.toggle('osmosis-sheet-keys', on); }
+      // The field stays in sight in the shorter sheet.
+      if (on && !was && body.contains(f)) {
+        var b = body.getBoundingClientRect(), r = f.getBoundingClientRect();
+        if (r.bottom > b.bottom - 12) { body.scrollTop += r.bottom - b.bottom + 12; }
+        else if (r.top < b.top + 12) { body.scrollTop -= b.top + 12 - r.top; }
+      }
+    }
+    if (vv && matchMedia('(pointer: coarse)').matches) {
+      vv.addEventListener('resize', fitKeys);
+      vv.addEventListener('scroll', fitKeys);
+      panel.addEventListener('focusin', function () { setTimeout(fitKeys, 0); });
+      panel.addEventListener('focusout', function () { setTimeout(fitKeys, 0); });
     }
 
     // ── dragging ──
@@ -277,7 +331,7 @@
 
     // A grip: pointer drags (mouse, pen, and touch on a grip outside the scrolling body).
     panel.addEventListener('pointerdown', function (e) {
-      if (!o.grips || drag || card || state === 'shut' || e.button > 0) { return; }
+      if (!o.grips || drag || card || typing() || state === 'shut' || e.button > 0) { return; }
       var g = e.target.closest(o.grips);
       if (!g || !panel.contains(g) || e.target.closest('button, a, input, select, textarea, label, [contenteditable]')) { return; }
       if (e.pointerType === 'touch' && body.contains(e.target)) { return; }  // the body's own touch handling has it
@@ -300,7 +354,7 @@
     }
     body.addEventListener('touchstart', function (e) {
       touch = null;
-      if (drag || card || state === 'shut' || e.touches.length !== 1) { return; }
+      if (drag || card || typing() || state === 'shut' || e.touches.length !== 1) { return; }
       if (e.target.closest('textarea, [contenteditable], input[type=range]' + (o.keep ? ', ' + o.keep : ''))) { return; }
       var f = e.touches[0];
       touch = { id: f.identifier, x: f.clientX, y: f.clientY, taken: false, inner: scrolledInside(e.target) };
