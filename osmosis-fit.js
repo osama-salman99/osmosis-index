@@ -60,11 +60,14 @@
     for (var c = el.firstElementChild; c; c = c.nextElementSibling) { sizes.observe(c); }
   }
 
+  // Shapes inside a drawing (an SVG) never scroll, so a drawing is not opened: a list of rows with
+  // icons drawn in SVG would otherwise have each shape's style looked up whenever it is redrawn.
+  var SVG = 'http://www.w3.org/2000/svg';
   function scan(root) {
     if (root.nodeType !== 1) { return; }
     consider(root);
-    var all = root.getElementsByTagName('*');
-    for (var i = 0; i < all.length; i++) { consider(all[i]); }
+    if (root.namespaceURI === SVG) { return; }
+    for (var c = root.firstElementChild; c; c = c.nextElementSibling) { scan(c); }
   }
 
   // Whether what is on top at a point is a bar fixed to the screen (a dock, a sheet).
