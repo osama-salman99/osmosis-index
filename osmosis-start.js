@@ -242,6 +242,9 @@
   // The opening also waits until iOS has finished fitting the window around the status bar: the size and
   // the top safe area unchanged for three frames and 50 ms (a 120 Hz screen draws three frames in 25), and that safe area known (upright, as the home-screen app),
   // at most 900 ms after the script started. Starting during that hand-over put its parts in the strip.
+  // An app whose page stops at the status bar (no viewport-fit=cover, as Health) never gets a top safe area: for it,
+  // the fit is done once iOS has taken the status bar out of the window (the window shorter than the screen). It
+  // used to wait for a safe area that never came, so it always opened at the 900 ms limit (~0.8 s late, 2026-11-30).
   var gauge = doc.createElement('div');
   gauge.style.cssText = 'position:fixed;left:0;top:0;width:0;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none';
   root.appendChild(gauge);
@@ -253,8 +256,10 @@
     if (key === steadyKey) { steadyFor++; } else { steadyFor = 0; steadySince = now; }
     steadyKey = key;
     var upright = navigator.standalone === true && matchMedia('(orientation: portrait)').matches;
+    var vp = doc.querySelector('meta[name="viewport"]');
+    var fitted = vp && !/viewport-fit\s*=\s*cover/i.test(vp.content) ? innerHeight < screen.height : top > 0;
     var late = now - start > STEADY_BY;
-    if (late || (steadyFor >= STEADY_FRAMES && now - steadySince >= STEADY_MS && (top > 0 || !upright))) {
+    if (late || (steadyFor >= STEADY_FRAMES && now - steadySince >= STEADY_MS && (fitted || !upright))) {
       looking = false; gauge.remove();
       if (wanted) { show(); }
       return;
