@@ -136,8 +136,9 @@
         }
       } catch (e) {}
     },
-    drawn: function () { try { window.osmosisStartHold = Promise.resolve(); } catch (e) {} }
+    drawn: function () { try { window.osmosisStartHold = Promise.resolve(); } catch (e) {} if (kick) { kick(); } }
   };
+  var kick = null;
   var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
   // Opened from the home screen there is no referrer; any referrer means the page was reached by a link,
   // from inside the app or back from signing in at auth.example.test, and must not play the opening again.
@@ -195,7 +196,7 @@
     mark.remove();
   }
 
-  var QUIET = 120, ARRIVED = 34, READY_BY = 1000, HOLD_BY = 1800, SHOW_BY = 2500;
+  var QUIET = 120, ARRIVED = 0, READY_BY = 1000, HOLD_BY = 1800, SHOW_BY = 2500;
   var shown = false, quiet = 0, watch = null, start = performance.now();
   var fontsIn = false;
   // Fonts are often ready only after the page is read. If the data already arrived by then, open now rather than
@@ -468,13 +469,16 @@
 
   // Ready = the page stopped adding things for a moment, its fonts are in and its data has arrived, or
   // one second passed (1.8 seconds while it still waits for data).
-  // Once the placeholders are gone (or the app's hold is done), the data is in: open two frames later, and let
-  // nothing the page adds after that (a chart further down, a late figure) push the opening back.
+  // Once the placeholders are gone (or the app's hold is done), the data is in: open at once, and let nothing the
+  // page adds after that (a chart further down, a late figure) push the opening back. It used to wait two frames
+  // more; the same parts move on all 16 apps without them (2026-12-01).
   var waited = false, soon = false;
   function settled() {
     if (soon) { return; }
     waiting(); // picks up a hold the app set after the page was read, so it counts from now, not after the quiet wait
     var wait = held || !!doc.querySelector('.ghost');
+    // No font on its way: they are in, without waiting a turn for the font set's own promise.
+    if (!wait && waited && parsed && !fontsIn && !fontsLoading()) { fontsIn = true; }
     if (wait) { waited = true; } else if (waited && fontsIn && fontsLoading()) {
       // The data just drawn uses a font that only now started to load (text that wasn't on the page before):
       // open when it is in, so the parts don't spring in with a stand-in font and swap mid-move.
@@ -501,7 +505,10 @@
     early = new MutationObserver(function () { if (!waited && doc.querySelector('.ghost')) { waited = true; } });
     early.observe(root, { childList: true, subtree: true });
   } catch (e) {}
-  doc.addEventListener('DOMContentLoaded', function () {
+  var read = false;
+  function pageRead() {
+    if (read) { return; }
+    read = true;
     if (early) { early.disconnect(); }
     parsed = true;
     waiting(); // a hold set (and maybe already done) before the page was read counts too
@@ -513,6 +520,13 @@
     } catch (e) {}
     settled();
     setTimeout(deadline, Math.max(0, READY_BY - (performance.now() - start)));
-  });
+  }
+  doc.addEventListener('DOMContentLoaded', pageRead);
+  // An app that drew its kept rows (osmosisSnap.drawn) has what the opening shows: it starts the moment the page is
+  // read, not after the deferred scripts the browser runs before it calls the page read (Closet's finding, 2026-12-01).
+  kick = function () {
+    if (doc.readyState !== 'loading') { setTimeout(pageRead, 0); return; }
+    doc.addEventListener('readystatechange', function () { if (doc.readyState !== 'loading') { pageRead(); } });
+  };
   setTimeout(show, SHOW_BY);
 })();
