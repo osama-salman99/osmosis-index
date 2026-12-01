@@ -30,6 +30,8 @@
  * If anything goes wrong the page simply shows, and it always shows within 2.5 seconds.
  * window.osmosisStartDone is a promise that resolves once the cover is gone (at once when there is no opening), for
  * an app that saves heavy work (a 3D view) for after the opening.
+ * Each opening that plays sends its own timings, numbers only, to Health (health.example.test/api/opens) once the
+ * page has loaded, so the real phone's opening times can be read there instead of guessed from a test browser.
  */
 (function () {
   'use strict';
@@ -197,7 +199,7 @@
   }
 
   var QUIET = 120, ARRIVED = 0, READY_BY = 1000, HOLD_BY = 1800, SHOW_BY = 2500;
-  var shown = false, quiet = 0, watch = null, start = performance.now();
+  var shown = false, quiet = 0, watch = null, start = performance.now(), marks = {};
   var fontsIn = false;
   // Fonts are often ready only after the page is read. If the data already arrived by then, open now rather than
   // after the quiet wait.
@@ -260,8 +262,9 @@
     var vp = doc.querySelector('meta[name="viewport"]');
     var fitted = vp && !/viewport-fit\s*=\s*cover/i.test(vp.content) ? innerHeight < screen.height : top > 0;
     var late = now - start > STEADY_BY;
+    note('frame'); if (fitted) { note('fit'); }
     if (late || (steadyFor >= STEADY_FRAMES && now - steadySince >= STEADY_MS && (fitted || !upright))) {
-      looking = false; gauge.remove();
+      looking = false; gauge.remove(); note('steady');
       if (wanted) { show(); }
       return;
     }
@@ -300,7 +303,35 @@
     }
   }
 
-  function gone() { veil.remove(); ended(); }
+  function gone() { veil.remove(); ended(); note('gone'); report(); }
+
+  // The real phone's timings for this opening, in ms from the start of the page's load: the connection and the
+  // page from the browser's own record, then the opening's own steps. Sent once, after the page's load event.
+  function note(k) { if (marks[k] == null) { marks[k] = Math.round(performance.now()); } }
+  function report() {
+    try {
+      // Test browsers (driven by a tool: navigator.webdriver) and local copies don't count.
+      if (!navigator.sendBeacon || navigator.webdriver || !/(^|\.)example\.test$/.test(location.hostname)) { return; }
+      var send = function () {
+        setTimeout(function () {
+          var r = function (v) { return v > 0 ? Math.round(v) : 0; }, o = {};
+          var nav = performance.getEntriesByType('navigation')[0] || {};
+          o.dns = r(nav.domainLookupEnd - nav.domainLookupStart); o.conn = r(nav.connectEnd - nav.connectStart);
+          o.first = r(nav.responseStart); o.page = r(nav.responseEnd);
+          if (typeof nav.transferSize === 'number') { o.kept = nav.transferSize === 0 ? 1 : 0; }
+          o.read = r(nav.domContentLoadedEventStart); o.load = r(nav.loadEventStart);
+          for (var k in marks) { o[k] = marks[k]; }
+          var s = window.osmosisStart;
+          if (s && typeof s === 'object') { o.at = s.at; o.ms = s.ms; }
+          o.light = matchMedia('(prefers-color-scheme: light)').matches ? 1 : 0;
+          var own = tag && tag.src && performance.getEntriesByName ? performance.getEntriesByName(tag.src)[0] : null;
+          if (own) { o.script = r(own.duration); }
+          navigator.sendBeacon('https://health.example.test/api/opens', JSON.stringify(o));
+        }, 0);
+      };
+      if (doc.readyState === 'complete') { send(); } else { window.addEventListener('load', send, { once: true }); }
+    } catch (e) {}
+  }
 
   function reveal(moves) {
     moves.forEach(function (a) { try { a.cancel(); } catch (e) {} });
