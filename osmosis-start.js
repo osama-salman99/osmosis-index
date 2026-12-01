@@ -312,8 +312,14 @@
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
   function shows(cs, r) {
-    return !(r.width === 0 || r.height === 0 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) &&
-      cs.visibility !== 'hidden' && +cs.opacity !== 0;
+    return !(r.width === 0 || r.height === 0 || offScreen(r)) && cs.visibility !== 'hidden' && +cs.opacity !== 0;
+  }
+  // A box with a size that lies wholly outside the screen. Nothing in it is a part (collect() never opens it), so it is
+  // passed over before its style is read: on a long list most of the page is below the screen, and reading every
+  // row's style cost Orders ~100 ms at phone speed between the decision and the fade (2026-12-01). An empty box
+  // (a display:contents wrapper, a zero-height holder) is still opened, since what it holds can show.
+  function offScreen(r) {
+    return r.width > 0 && r.height > 0 && (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth);
   }
   // Draws something of its own (a card's surface, a border, a shadow, frosted glass), so its children can't
   // move without it.
@@ -353,7 +359,7 @@
     // those are not opened: on a long page that is most of the cost (Home Control's plan, a long list's icons).
     (function find(el) {
       for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
-        if (SKIP.test(c.tagName)) { continue; }
+        if (SKIP.test(c.tagName) || offScreen(c.getBoundingClientRect())) { continue; }
         var cs = getComputedStyle(c);
         if (cs.display === 'none') { continue; }
         var scrolls = /auto|scroll/.test(cs.overflowY) && c.clientWidth * c.clientHeight >= big;
@@ -376,6 +382,8 @@
     (function walk(el, depth, content, inner) {
       for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
         if (SKIP.test(c.tagName) || c === veil) { continue; }
+        var r = c.getBoundingClientRect();
+        if (!holders.has(c) && offScreen(r)) { continue; }
         var cs = getComputedStyle(c);
         if (cs.display === 'none') { continue; }
         if (cs.display === 'contents') { walk(c, depth, content, inner); continue; }
@@ -386,7 +394,6 @@
         }
         // A bar that sticks to the screen's edge stays put too; a sticky heading inside the scrolling area is content.
         if (!mine || cs.position === 'fixed' || (cs.position === 'sticky' && !inner) || c.id === 'osmosis-ver') { continue; }
-        var r = c.getBoundingClientRect();
         if (!shows(cs, r)) { continue; }
         if (depth < 8 && split(c, cs, r, tall)) { walk(c, depth + 1, mine, inner || scrollers.has(c)); continue; }
         // A part that already animates itself only fades in: moving it would stop its own animation and
@@ -401,17 +408,21 @@
   // Each part follows iOS's curve around the middle of the screen, starting later the further out it sits.
   function settle(list) {
     var mx = innerWidth / 2, my = innerHeight / 2;
+    // Every style is read before the first animation is made: a computed style is live, and reading one after an
+    // animation was added makes the browser work out the whole page's style again, once per part (27 ms for Orders'
+    // ten parts at phone speed, 2026-12-01).
+    list.forEach(function (p) { p.to = +p.cs.opacity || 1; p.origin = p.cs.transformOrigin; p.transform = p.cs.transform; });
     return list.map(function (p) {
-      var to = +p.cs.opacity || 1, a;
+      var to = p.to, a;
       if (p.still) {
         a = p.el.animate([{ opacity: 0 }, { opacity: to }], { duration: 260, easing: 'ease-out' });
         a.pause(); a.currentTime = 0;
         return a;
       }
-      var o = p.cs.transformOrigin.split(' ').map(parseFloat);
+      var o = p.origin.split(' ').map(parseFloat);
       var ox = p.r.left + (isNaN(o[0]) ? p.r.width / 2 : o[0]);
       var oy = p.r.top + (isNaN(o[1]) ? p.r.height / 2 : o[1]);
-      var base = p.cs.transform === 'none' ? '' : ' ' + p.cs.transform;
+      var base = p.transform === 'none' ? '' : ' ' + p.transform;
       var away = Math.hypot(p.r.left + p.r.width / 2 - mx, p.r.top + p.r.height / 2 - my);
       var delay = Math.max(0, Math.min(40, (away - 125) * 0.4));
       var frames = SMOOTH.map(function (s, i) {
