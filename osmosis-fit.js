@@ -219,5 +219,9 @@
     if (document.scrollingElement) { edge(document.scrollingElement, true); }
   }, { capture: true, passive: true });
 
-  if (document.body) { start(); } else { document.addEventListener('DOMContentLoaded', start); }
+  function go() { if (document.body) { start(); } else { document.addEventListener('DOMContentLoaded', start); } }
+  // The first look reads every element's style and lays the page out, ~40 ms at phone speed on Orders: not while the
+  // app is still opening, when nobody can scroll yet anyway (2026-12-01).
+  var opened = window.osmosisStartDone;
+  if (opened && typeof opened.then === 'function') { opened.then(go, go); } else { go(); }
 })();
