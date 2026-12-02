@@ -414,6 +414,10 @@
      height and the rows share what the name leaves, up to 150px each, so a big window
      looks as it always did and a short one gets shorter tiles (tablet sideways, 2026-11-05). */
   body { height: 100vh; height: 100dvh; min-height: 0; }
+  /* ...except as a home-screen app, where 100dvh is iOS's short 812pt and the page, its light and the
+     version badge stopped 62pt above the bottom edge, over a dark band. 100vh is the whole screen there
+     (see the standalone rule near the top, which this line used to override). */
+  @media (display-mode: standalone) { body { height: 100vh; } }
   .wrap { margin-block: auto; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .tiles { flex: 0 1 auto; min-height: 0; grid-template-rows: repeat(var(--rows, 5), minmax(0, 150px)); }
 
