@@ -452,9 +452,17 @@
 
   /* Then each tile fits its content to its own size: a narrow tile tightens its name, and a short
      one puts the icon beside the name, so the name always has room. Tiles show no description. */
-  @container (max-height: 76px) {
+  @container (max-height: 76px) and (min-width: 170px) {
     .tile-in { flex-direction: row; align-items: center; gap: 10px; }
     .ico { --s: min(44cqh, 36px); margin-bottom: 0; }
+  }
+  /* A tile short AND narrow (three to a row on a phone) keeps the icon over the name: beside it,
+     "Milestones" ran off both edges. The icon takes the height the one-line name leaves (gap 8px,
+     line ~18px), and a name too long for one line is set a little smaller by fitNames(). */
+  @container (max-height: 76px) and (max-width: 169.98px) {
+    .tile-in { gap: 8px; }
+    .ico { --s: max(20px, min(50cqw, calc(100cqh - 26px), 64px)); margin-bottom: 0; }
+    .t-name { white-space: nowrap; }
   }
   @container (max-height: 64px) {
     .t-name { font-size: 16px; }
@@ -662,8 +670,30 @@
       t.style.gridColumn = 'span ' + (wide ? cols / last : cols / c);
       t.classList.toggle('wide', wide);
     });
+    fitNames(shown);
     light(shown);
   }
+
+  // A name too long for its tile (Milestones beside its icon on a phone) is set a little smaller
+  // until icon and name fit, instead of running off both edges; every other name keeps its size.
+  function fitNames(shown) {
+    shown.forEach(function (t) {
+      var n = t.querySelector('.t-name'), box = n && n.parentNode;
+      if (!box) return;
+      n.style.fontSize = '';
+      var cs = getComputedStyle(box), gap = parseFloat(cs.columnGap) || 0, row = cs.flexDirection === 'row';
+      var need = 0;
+      Array.prototype.forEach.call(box.children, function (c, i) {
+        need = row ? need + c.offsetWidth + (i ? gap : 0) : Math.max(need, c.offsetWidth);
+      });
+      var over = need - box.clientWidth, w = n.offsetWidth;
+      if (over > 0 && w > 0) {
+        var f = parseFloat(getComputedStyle(n).fontSize);
+        n.style.fontSize = Math.max(11, Math.floor(f * (w - over - 2) / w * 2) / 2) + 'px';
+      }
+    });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
 
   // One light per tile shown, centred on that tile and about its size, in that app's colour (none
   // if its brand.css could not be reached). Measured against the field's own box, so it matches
