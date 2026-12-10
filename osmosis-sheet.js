@@ -1,7 +1,6 @@
 /*
- * Bottom sheets that move the same way in every example.test app (taken from Home Control,
- * 2026-11-18). Loaded next to the version badge:
- *   <script src="https://example.test/osmosis-sheet.js" defer></script>
+ * Bottom sheets that move the same way in every app of the site. Loaded next to the version badge:
+ *   <script src="https://example.org/osmosis-sheet.js" defer></script>
  *
  *   var s = osmosisSheet(panel, { body: scroller, grips: '.grab, .head', close: closeIt });
  *   s.open();                 // after the app has put the panel on the page
@@ -25,10 +24,10 @@
  * the middle instead: about 600px wide near the top, every corner rounded, rising and fading in, with no
  * dragging; its `.grab` handle is hidden. A screen that changes size while it is open (a turned
  * tablet, a resized window) moves it between the two at once. Shorter screens, such as a phone on
- * its side, keep the bottom sheet (2026-11-23, the fleet's big-screen pass).
+ * its side, keep the bottom sheet.
  *
  * While a field in it has the phone's keyboard, the sheet sits right on the keyboard, no taller than what still shows,
- * so its title bar stays below the status bar and the field in sight; it does not drag meanwhile (2026-11-29: iOS slid
+ * so its title bar stays below the status bar and the field in sight; it does not drag meanwhile (iOS slid
  * Deploy's "Add an app" sheet up under the clock).
  */
 (function () {

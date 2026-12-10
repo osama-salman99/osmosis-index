@@ -1,12 +1,12 @@
 /*
- * Lists that fit on the screen don't scroll. Shared by every example.test app, loaded
+ * Lists that fit on the screen don't scroll. Shared by every app of the site, loaded
  * next to the version badge:
- *   <script src="https://example.test/osmosis-fit.js" defer></script>
+ *   <script src="https://example.org/osmosis-fit.js" defer></script>
  *
  * A scrolling list keeps empty space below its last item, so that item can be scrolled
  * clear of the version badge, the home bar or a dock. When the whole list fits on the
  * screen, that empty space alone could make it a few pixels too tall, and the list could
- * still be dragged up and bounce (Gold, 2026-10-30). This script finds every scrolling
+ * still be dragged up and bounce (Gold). This script finds every scrolling
  * area and switches its scrolling off, up-down and sideways separately, while all of its
  * content is visible without that space. It switches it back on as soon as the content
  * grows.
@@ -17,7 +17,7 @@
  * fields are left alone, since their text changes without the page noticing.
  *
  * It also stops the bounce at the top of sheets, dialogs and small scrolling boxes while
- * keeping it at the bottom (Home Control, 2026-11-18): there a pull down at the top moves
+ * keeping it at the bottom (Home Control): there a pull down at the top moves
  * the sheet, and a bounce would only show the box's edge. iOS can only switch the bounce off
  * for both ends at once, so it follows the way the area is going: off the moment it heads
  * for the top (a fling from far down still stops dead there), back on while it heads for
@@ -95,7 +95,7 @@
   // Scrolling set on the body (or the page) moves the whole screen, not the body's own
   // box: the browser hands it to the window, unless the page sets its own scrolling. That
   // box is as tall as everything in it, so measured on its own the page always "fits", and
-  // switching it off left a tablet held sideways unable to scroll (2026-11-05). The page
+  // switching it off left a tablet held sideways unable to scroll. The page
   // is measured against the window instead.
   function isPage(el) {
     var root = document.documentElement;
@@ -221,7 +221,7 @@
 
   function go() { if (document.body) { start(); } else { document.addEventListener('DOMContentLoaded', start); } }
   // The first look reads every element's style and lays the page out, ~40 ms at phone speed on Orders: not while the
-  // app is still opening, when nobody can scroll yet anyway (2026-12-01).
+  // app is still opening, when nobody can scroll yet anyway.
   var opened = window.osmosisStartDone;
   if (opened && typeof opened.then === 'function') { opened.then(go, go); } else { go(); }
 })();

@@ -1,21 +1,21 @@
 /*
- * Opening an example.test app from the home screen, the same way in every app:
+ * Opening an app from the home screen, the same way in every app of the site:
  *
  *   1. iOS shows the launch picture, which is only the app's empty dark background.
  *   2. The page's first frame is that same background, so the hand-over can't be seen.
  *   3. When the page is ready, its parts come in the way iOS's home screen does after unlocking
- *      (measured frame by frame from a recording of an iPhone, 2026-11-15). Each part (a card, a row,
+ *      (measured frame by frame from a recording of an iPhone). Each part (a card, a row,
  *      a title, a button, a bar) moves on its own: it starts twice its size and pushed out from the
  *      middle of the screen, shrinks into place in about 100 ms and eases to rest over the next 100 ms,
- *      without dipping below its size (the iPhone's 5% dip made the list wobble; a recording,
- *      2026-11-18). Parts near the middle go first; those further out follow up to 40 ms later, so the
+ *      without dipping below its size (the iPhone's 5% dip made the list wobble). Parts near the middle go
+ *      first; those further out follow up to 40 ms later, so the
  *      screen ripples in from its centre without the edges arriving after the rest has landed. Only the content moves: what stays put on the
  *      screen (a title bar, a tab bar, the background) is simply there when the cover lifts.
  *   4. In light mode the dark screen turns light over about a second; in dark mode it stays dark.
  *
  * Load it straight after the page's inline html background (the fleet's first <head> line), as a
  * plain blocking script: it has to draw the first frame, so never defer or async it.
- *   <script src="https://example.test/osmosis-start.js"></script>
+ *   <script src="https://example.org/osmosis-start.js"></script>   (the site's own address)
  * The dark colour is read from that inline background (html{background:#hex}); data-bg="#hex" on
  * the tag overrides it. The launch picture must be a plain fill of the same colour.
  * A tall group of parts is split into its parts unless it draws a surface of its own (a card moves as
@@ -30,7 +30,7 @@
  * If anything goes wrong the page simply shows, and it always shows within 2.5 seconds.
  * window.osmosisStartDone is a promise that resolves once the cover is gone (at once when there is no opening), for
  * an app that saves heavy work (a 3D view) for after the opening.
- * Each opening that plays sends its own timings, numbers only, to Health (health.example.test/api/opens) once the
+ * Each opening that plays sends its own timings, numbers only, to the address set at release (if any) once the
  * page has loaded, so the real phone's opening times can be read there instead of guessed from a test browser.
  */
 (function () {
@@ -41,7 +41,13 @@
   try { window.osmosisStartDone = new Promise(function (r) { ended = r; }); } catch (e) {}
 
   var doc = document, root = doc.documentElement, tag = doc.currentScript;
-  // Opened inside the launcher (example.test shows each app full screen in a frame, because iOS opens a link
+  // The site's start page: wherever this script was loaded from (an app at app.example.org loads it from
+  // example.org). Its frame messages go only there.
+  var site = tag && tag.src ? new URL(tag.src, location.href).origin : location.origin;
+  var siteHost = new URL(site).hostname;
+  // Where each opening's timings go (filled in at release; empty: nowhere).
+  var OPENS = '__OSMOSIS_OPENS__';
+  // Opened inside the launcher (the start page shows each app full screen in a frame, because iOS opens a link
   // to another address in an in-app browser), the app must look exactly as it does from its own icon. A frame
   // may not report itself as the home-screen app or know the status bar's height, so the launcher names the
   // frame "osmosis-app:<status bar height>" and this sets both before the page's own status-bar check runs.
@@ -62,7 +68,7 @@
       var cs = getComputedStyle(root), bg = cs.backgroundColor;
       if (/,\s*0\)$/.test(bg) && doc.body) { bg = getComputedStyle(doc.body).backgroundColor; }
       try {
-        window.parent.postMessage({ osmosisFrame: { underBar: !!bar && bar.content === 'black-translucent', bg: bg } }, 'https://example.test');
+        window.parent.postMessage({ osmosisFrame: { underBar: !!bar && bar.content === 'black-translucent', bg: bg } }, site);
       } catch (e) {}
     });
     // Put away and brought back. Closing an app in the launcher only hides its frame (kept, to reopen at once), and
@@ -95,7 +101,7 @@
       } catch (e) {}
     }
     window.addEventListener('message', function (e) {
-      if (e.source !== window.parent || e.origin !== 'https://example.test') { return; }
+      if (e.source !== window.parent || e.origin !== site) { return; }
       var d = e.data && e.data.osmosisLauncher;
       if (!d || typeof d.away !== 'boolean' || d.away === away) { return; }
       away = d.away;
@@ -110,7 +116,7 @@
   }
   var app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   // The last data an app drew, kept on the phone, so a reopen draws it at once instead of waiting a round trip
-  // for the same rows (2026-11-22). Only as the home-screen app, never in a browser tab.
+  // for the same rows. Only as the home-screen app, never in a browser tab.
   //   osmosisSnap.get(name, maxAgeMs)  the kept text, or null (none, too old, or not the home-screen app)
   //   osmosisSnap.keep(name, text)     after each good answer
   //   osmosisSnap.drawn()              the kept rows are on screen: the opening starts now, not after the reply
@@ -143,7 +149,7 @@
   var kick = null;
   var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
   // Opened from the home screen there is no referrer; any referrer means the page was reached by a link,
-  // from inside the app or back from signing in at auth.example.test, and must not play the opening again.
+  // from inside the app or back from signing in, and must not play the opening again.
   var inside = !!doc.referrer;
   if (!app || inside || nav.type === 'back_forward') { ended(); return; }
 
@@ -163,7 +169,7 @@
   // iOS starts fading its launch picture the moment the page first counts as having content, and shows an
   // empty web view until that first frame is actually drawn: a flash (two frames on a phone, lighter by a
   // tenth; five in the simulator). Three things shorten that wait to the least a page can make it (measured
-  // in the iOS 27 simulator, 2026-11-15):
+  // in the iOS 27 simulator):
   //   1. The page can't count as having content while it is busy starting up (a hidden <body> never
   //      counts). It is let through at the start of a quiet frame once it has been read, so the frame that
   //      counts and the frame that is drawn are the same one.
@@ -180,7 +186,7 @@
   // The page's parts stay unpainted until the opening starts, not only for that first frame. Around iOS's
   // hand-over from the launch picture there is a frame in which the cover is drawn only down to 62 points
   // above the bottom of the screen (the status bar's height), whatever its size; filmed on an iPhone
-  // with the cover and the page tinted apart, 2026-11-18. With nothing painted, that strip shows only the
+  // with the cover and the page tinted apart. With nothing painted, that strip shows only the
   // page's background, which is the cover's colour, so it can't be seen; painted, the parts showed through.
   var UNPAINTED = 'body > *{visibility:hidden!important}';
   var hold = doc.createElement('style'), stage = 0;
@@ -247,7 +253,7 @@
   // at most 900 ms after the script started. Starting during that hand-over put its parts in the strip.
   // An app whose page stops at the status bar (no viewport-fit=cover, as Health) never gets a top safe area: for it,
   // the fit is done once iOS has taken the status bar out of the window (the window shorter than the screen). It
-  // used to wait for a safe area that never came, so it always opened at the 900 ms limit (~0.8 s late, 2026-11-30).
+  // used to wait for a safe area that never came, so it always opened at the 900 ms limit (~0.8 s late).
   var gauge = doc.createElement('div');
   gauge.style.cssText = 'position:fixed;left:0;top:0;width:0;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none';
   root.appendChild(gauge);
@@ -311,7 +317,8 @@
   function report() {
     try {
       // Test browsers (driven by a tool: navigator.webdriver) and local copies don't count.
-      if (!navigator.sendBeacon || navigator.webdriver || !/(^|\.)example\.test$/.test(location.hostname)) { return; }
+      var ours = location.hostname === siteHost || location.hostname.slice(-siteHost.length - 1) === '.' + siteHost;
+      if (!OPENS || OPENS.indexOf('__') === 0 || !navigator.sendBeacon || navigator.webdriver || !ours) { return; }
       var send = function () {
         setTimeout(function () {
           var r = function (v) { return v > 0 ? Math.round(v) : 0; }, o = {};
@@ -326,7 +333,7 @@
           o.light = matchMedia('(prefers-color-scheme: light)').matches ? 1 : 0;
           var own = tag && tag.src && performance.getEntriesByName ? performance.getEntriesByName(tag.src)[0] : null;
           if (own) { o.script = r(own.duration); }
-          navigator.sendBeacon('https://health.example.test/api/opens', JSON.stringify(o));
+          navigator.sendBeacon(OPENS, JSON.stringify(o));
         }, 0);
       };
       if (doc.readyState === 'complete') { send(); } else { window.addEventListener('load', send, { once: true }); }
@@ -348,7 +355,7 @@
   }
   // A box with a size that lies wholly outside the screen. Nothing in it is a part (collect() never opens it), so it is
   // passed over before its style is read: on a long list most of the page is below the screen, and reading every
-  // row's style cost Orders ~100 ms at phone speed between the decision and the fade (2026-12-01). An empty box
+  // row's style cost Orders ~100 ms at phone speed between the decision and the fade. An empty box
   // (a display:contents wrapper, a zero-height holder) is still opened, since what it holds can show.
   function offScreen(r) {
     return r.width > 0 && r.height > 0 && (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth);
@@ -380,7 +387,7 @@
   }
 
   // The page's visible parts, as fine as iOS moves them. Only the page's content moves. What stays put on
-  // the screen is left out and is simply there when the cover lifts: anything
+  // the screen is left out and is simply there when the cover lifts : anything
   // fixed to the screen, and, in an app whose content scrolls inside a frame, everything outside that
   // scrolling area (the title bar, the tab bar, the background), and always the version badge. A part that holds
   // something fixed, or the scrolling area, is always opened up into its children, because moving it would
@@ -442,7 +449,7 @@
     var mx = innerWidth / 2, my = innerHeight / 2;
     // Every style is read before the first animation is made: a computed style is live, and reading one after an
     // animation was added makes the browser work out the whole page's style again, once per part (27 ms for Orders'
-    // ten parts at phone speed, 2026-12-01).
+    // ten parts at phone speed).
     list.forEach(function (p) { p.to = +p.cs.opacity || 1; p.origin = p.cs.transformOrigin; p.transform = p.cs.transform; });
     return list.map(function (p) {
       var to = p.to, a;
@@ -502,7 +509,7 @@
   // one second passed (1.8 seconds while it still waits for data).
   // Once the placeholders are gone (or the app's hold is done), the data is in: open at once, and let nothing the
   // page adds after that (a chart further down, a late figure) push the opening back. It used to wait two frames
-  // more; the same parts move on all 16 apps without them (2026-12-01).
+  // more; the same parts move on all 16 apps without them.
   var waited = false, soon = false;
   function settled() {
     if (soon) { return; }
@@ -530,7 +537,7 @@
   }
   // An app that starts its first fetch at the top of <head> can draw its data, and drop its placeholders, before the
   // page is fully read. Watch from the start so that still counts as "the data arrived" and the page opens 34 ms
-  // later, not after the 120 ms quiet wait (2026-11-22).
+  // later, not after the 120 ms quiet wait.
   var early = null;
   try {
     early = new MutationObserver(function () { if (!waited && doc.querySelector('.ghost')) { waited = true; } });
@@ -554,7 +561,7 @@
   }
   doc.addEventListener('DOMContentLoaded', pageRead);
   // An app that drew its kept rows (osmosisSnap.drawn) has what the opening shows: it starts the moment the page is
-  // read, not after the deferred scripts the browser runs before it calls the page read (Closet's finding, 2026-12-01).
+  // read, not after the deferred scripts the browser runs before it calls the page read (Closet's finding).
   kick = function () {
     if (doc.readyState !== 'loading') { setTimeout(pageRead, 0); return; }
     doc.addEventListener('readystatechange', function () { if (doc.readyState !== 'loading') { pageRead(); } });

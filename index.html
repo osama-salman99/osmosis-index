@@ -15,8 +15,8 @@
   function ask(url, opts) { var p = fetch(url, opts); p.catch(function () {}); return p; }
   try {
     window.__boot = {
-      services: ask('https://health.example.test/api/services', { cache: 'no-store' }),
-      me: ask('https://auth.example.test/api/me', { credentials: 'include', cache: 'no-store' })
+      services: ask('https://health.' + location.hostname + '/api/services', { cache: 'no-store' }),
+      me: ask('https://auth.' + location.hostname + '/api/me', { credentials: 'include', cache: 'no-store' })
     };
   } catch (e) {}
 })();
@@ -71,40 +71,30 @@
 /* The tiles, and their icons started here, before the stylesheets, so each icon has arrived by the
    page's first frame and draws with its name (built later in the page, they came 150-190 ms late). */
 (function () {
-  // svc is the deployer's id for the unit behind the tile. Coder has none: it is
-  // the workspace this all runs in, not a service the fleet watches.
-  // In the chosen order (2026-11-14), Coder last; the grid's shape comes from refit().
-  var SERVICES = window.LAUNCHER_SERVICES = [
-    { key: 'home',      svc: 'home-app',           name: 'Home' },
-    { key: 'orders',    svc: 'orders-app',         name: 'Orders' },
-    { key: 'care',      svc: 'care',               name: 'Care' },
-    { key: 'cart',      svc: 'cart',               name: 'Cart' },
-    { key: 'transport', svc: 'transport-service',  name: 'Transport' },
-    { key: 'session',   svc: 'session-controller', name: 'Sessions' },
-    { key: 'milestones', svc: 'milestones',        name: 'Milestones' },
-    { key: 'health',    svc: 'vps-health',         name: 'Health' },
-    { key: 'home-control', svc: 'home-control',    name: 'Home Control' },
-    { key: 'media',     svc: 'media-app',          name: 'Media' },
-    { key: 'mail',      svc: 'mail',               name: 'Mail' },
-    { key: 'gold',      svc: 'gold',               name: 'Gold' },
-    { key: 'closet',    svc: 'closet',             name: 'Closet' },
-    { key: 'stream',    svc: 'stream',             name: 'Stream' },
+  // Each tile opens https://<key>.<this site>/. svc is the deployer's id for the unit behind it; a tile with none
+  // (a workspace such as Coder, or Admin) is not one the health page watches. The grid's shape comes from refit().
+  // The tiles, in order. The release fills in the site's own list from the repository variable TILES (a JSON
+  // list like this one); this made-up list is what a copy without it shows.
+  var SERVICES = window.LAUNCHER_SERVICES = /*tiles*/[
+    { key: 'cart',       svc: 'cart',       name: 'Cart' },
+    { key: 'milestones', svc: 'milestones', name: 'Milestones' },
+    { key: 'gold',       svc: 'gold',       name: 'Gold' },
+    { key: 'health',     svc: 'vps-health', name: 'Health' },
     // Who may use what. Hidden until the login service says this visitor holds an admin privilege.
-    { key: 'admin',     svc: null,                 name: 'Admin', hidden: true },
-    { key: 'deploy',    svc: 'deploy',             name: 'Deploy' },
-    { key: 'coder',     svc: null,                 name: 'Coder' }
-  ];
+    { key: 'admin',      svc: null,         name: 'Admin', hidden: true },
+    { key: 'deploy',     svc: 'deploy',     name: 'Deploy' }
+  ]/*end tiles*/;
   SERVICES.forEach(function (s) {
     var img = s.img = new Image();
-    s.own = 'https://' + s.key + '.example.test/' + (s.key === 'coder' ? 'favicon.ico' : 'favicon.svg');
+    s.own = 'https://' + s.key + '.' + location.hostname + '/' + (s.key === 'coder' ? 'favicon.ico' : 'favicon.svg');
     img.alt = '';
     img.onerror = function () { s.failed = true; };
-    img.src = s.svc ? 'https://health.example.test/icons/' + s.svc + '.svg' : s.own;
+    img.src = s.svc ? 'https://health.' + location.hostname + '/icons/' + s.svc + '.svg' : s.own;
   });
 })();
 </script>
-<title>osmosis</title>
-<meta name="description" content="Personal tools by osmosis.">
+<title>__SITE_NAME__</title>
+<meta name="description" content="__SITE_DESCRIPTION__">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -248,10 +238,10 @@
   header { margin-bottom: clamp(22px, 4vw, 40px); }
   .mark { font-size: clamp(26px, 5vw, 40px); font-weight: 800; letter-spacing: -.035em; margin: 0; }
 
-  /* C tiles to a row (2026-11-05): every row full, and the last N % C tiles
+  /* C tiles to a row: every row full, and the last N % C tiles
      share the final row equally. C depends on the screen (--cols below); the script reads it and
      sets the columns, each tile's span and the row count (--rows), from the tiles actually shown,
-     so switching a service off keeps the rule. The order is the chosen one (2026-11-14). */
+     so switching a service off keeps the rule. */
   .tiles { --cols: 5; display: grid; gap: clamp(10px, 1.8vw, 14px); grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
   /* Wide screens (desktops, phones and tablets held sideways) take five across: three rows,
      the last one shared by three. Upright phones and tablets take three. */
@@ -413,7 +403,7 @@
 
   /* Every screen: all the tiles on one screen, never a scroll. The page is exactly the window's
      height and the rows share what the name leaves, up to 150px each, so a big window
-     looks as it always did and a short one gets shorter tiles (tablet sideways, 2026-11-05). */
+     looks as it always did and a short one gets shorter tiles (tablet sideways). */
   body { height: 100vh; height: 100dvh; min-height: 0; }
   /* ...except as a home-screen app, where 100dvh is iOS's short 812pt and the page, its light and the
      version badge stopped 62pt above the bottom edge, over a dark band. 100vh is the whole screen there
@@ -442,7 +432,7 @@
   }
 
   /* Tablets and computers: the grid grows with the window instead of stopping at 940px wide with
-     150px rows, which left a small grid in the middle of a big screen (2026-11-23). From 1120px it
+     150px rows, which left a small grid in the middle of a big screen. From 1120px it
      fills the whole window, across and down, still on one screen. */
   @media (min-width: 720px) { .wrap { max-width: 1100px; } }
   @media (min-width: 1120px) {
@@ -477,7 +467,7 @@
 
   /* An app opened from a tile, as the home-screen app. iOS shows a link from one home-screen app to
      another address in its in-app browser, so the launcher shows the app itself, full screen, in a
-     frame (2026-11-18), down to the screen's bottom edge so its own tab bar and badge sit where they
+     frame, down to the screen's bottom edge so its own tab bar and badge sit where they
      always do. The way back is a small glass tab on the left edge, out of the way of tab bars and
      titles: tap it, or swipe in from anywhere along that edge. Above the version badge. */
   .appview {
@@ -545,9 +535,9 @@
 
 <div class="wrap">
   <header>
-    <h1 class="mark">osmosis</h1>
-    <a class="alert" id="alert" href="https://health.example.test" hidden></a>
-    <a class="signin" id="signin" href="https://auth.example.test/?next=https%3A%2F%2Fexample.test%2F" data-frame hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v1.5c0 .3.2.5.5.5h15c.3 0 .5-.2.5-.5V19c0-2.8-3.6-5-8-5z"/></svg>Sign in</a>
+    <h1 class="mark">__SITE_NAME__</h1>
+    <a class="alert" id="alert" href="/" hidden></a>
+    <a class="signin" id="signin" href="/" data-frame hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v1.5c0 .3.2.5.5.5h15c.3 0 .5-.2.5-.5V19c0-2.8-3.6-5-8-5z"/></svg>Sign in</a>
     <p class="offline" id="offline" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.99 9C19.15 5.16 13.8 3.76 8.84 4.78l2.52 2.52c3.47-.17 6.99 1.05 9.63 3.7l2-2zm-4 4c-1.29-1.29-2.84-2.13-4.49-2.56l3.53 3.53.96-.97zM2 3.05L5.07 6.1C3.6 6.82 2.22 7.78 1 9l1.99 2c1.24-1.24 2.67-2.16 4.2-2.77l2.24 2.24C7.81 10.89 6.27 11.73 5 13v.01L6.99 15c1.36-1.36 3.14-2.04 4.92-2.06L18.98 20l1.27-1.26L3.29 1.79 2 3.05zM9 17l3 3 3-3c-1.65-1.66-4.34-1.66-6 0z"/></svg>No connection</p>
   </header>
   <div class="tiles" id="tiles"></div>
@@ -561,16 +551,19 @@
   // the screen (a tile's box, a finger, the window's width) are in screen pixels; dividing by this turns
   // them into the page's own pixels, which is what a gradient's position or a translate take.
   function pageZoom() { return document.body.currentCSSZoom || 1; }
-  var SERVICES_API = 'https://health.example.test/api/services';
-  var FLEET_API    = 'https://health.example.test/api/fleet';
+  var SERVICES_API = 'https://health.' + location.hostname + '/api/services';
+  var FLEET_API    = 'https://health.' + location.hostname + '/api/fleet';
 
   var SERVICES = window.LAUNCHER_SERVICES;
-  // Each tile's key is also the start of the privileges that open it (home-control:lights opens
-  // Home Control), so the grid can show a signed-in visitor only the apps they can use.
-  var ME_API = 'https://auth.example.test/api/me';
+  // Each tile's key is also the start of the privileges that open it (notes:edit opens Notes), so the
+  // grid can show a signed-in visitor only the apps they can use.
+  var ME_API = 'https://auth.' + location.hostname + '/api/me';
 
   var tiles = document.getElementById('tiles');
   var noAccess = document.getElementById('no-access');
+  // The health page and the sign-in, on this site's own domain.
+  document.getElementById('alert').href = 'https://health.' + location.hostname;
+  document.getElementById('signin').href = 'https://auth.' + location.hostname + '/?next=' + encodeURIComponent('https://' + location.hostname + '/');
 
   // The tiles this visitor saw last time (which apps are switched on, which they may use). The grid
   // starts with exactly those, so it doesn't re-shape under the thumb when the two lookups below
@@ -587,7 +580,7 @@
   SERVICES.forEach(function (s) {
     var a = document.createElement('a');
     a.className = 'tile';
-    a.href = 'https://' + s.key + '.example.test';
+    a.href = 'https://' + s.key + '.' + location.hostname;
     a.dataset.key = s.key;
     if (s.svc) a.dataset.svc = s.svc;
     a.style.setProperty('--c', 'var(--' + s.key + ', var(--soft))');   // grey if that app's brand.css can't be reached
@@ -919,7 +912,7 @@
       if (s.key === 'coder') return;   // not ours: its colour is set above
       var l = document.createElement('link');
       l.rel = 'stylesheet';
-      l.href = 'https://' + s.key + '.example.test/brand.css';
+      l.href = 'https://' + s.key + '.' + location.hostname + '/brand.css';
       l.onload = l.onerror = done;
       left++;
       document.head.appendChild(l);
@@ -935,7 +928,7 @@
 
 <script>
 /* Opening an app as the home-screen app: in a full-screen frame over the launcher, not in iOS's in-app
-   browser. Each app's own address still loads (every app lets example.test, and only it, show it in a
+   browser. Each app's own address still loads (every app lets this site, and only it, show it in a
    frame), and the shared opening script makes the app inside look as it does from its own icon. In a
    browser tab a tile stays a plain link. Coder isn't ours and stays a link. */
 (function () {
@@ -1181,10 +1174,14 @@
 
   // The app inside says, once its page is read, whether it draws under the status bar and what its
   // background is, so the frame starts in the right place and the space around it matches.
+  // An app of this site: a subdomain of the page's own host.
+  var HOST = location.hostname.replace(/[.]/g, '\\.');
+  var APP_ORIGIN = new RegExp('^https://[a-z0-9-]+\\.' + HOST + '$');
+  var APP_LINK = new RegExp('^https://([a-z0-9-]+)\\.' + HOST + '/?$');
   addEventListener('message', function (e) {
     var f = null;
     kept.forEach(function (k) { if (k.contentWindow === e.source) f = k; });
-    if (!f || !/^https:\/\/[a-z0-9-]+\.example\.test$/.test(e.origin)) return;
+    if (!f || !APP_ORIGIN.test(e.origin)) return;
     var d = e.data && e.data.osmosisFrame;
     if (!d) return;
     // A link inside took the frame on to another app (Sessions to Health, any app to the sign-in page):
@@ -1204,7 +1201,7 @@
 
   function appLink(e) {
     var a = e.target.closest && e.target.closest('a[href]');
-    var m = a && /^https:\/\/([a-z0-9-]+)\.example\.test\/?$/.exec(a.href);
+    var m = a && APP_LINK.exec(a.href);
     if (a && a.hasAttribute('data-frame')) return a;   // signing in, in the frame like an app
     return m && m[1] !== 'coder' ? a : null;
   }

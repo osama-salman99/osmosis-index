@@ -1,7 +1,7 @@
 /*
- * The fleet's version badge, shared by every example.test app. Each page carries
+ * The version badge, shared by every app of the site. Each page carries
  *   <div id="osmosis-ver">v12</div>
- *   <script src="https://example.test/osmosis-badge.js"></script>
+ *   <script src="https://example.org/osmosis-badge.js"></script>   (the site's own address)
  * with the version baked in at build time; this script does the rest. It asks the
  * app which version is running (data-src on the badge, /version by default) every
  * minute and whenever the page comes back to the front, and turns the badge red when
@@ -30,7 +30,7 @@
   // the rounded corner, with the text tilted along it.
   // A tablet (a touch screen whose short side is at least 600; phones are 360-440) shows the
   // page right into the screen's corner, but a much tighter one than a phone's: about 15px on
-  // one tablet, where the band floated inside it. There the badge is a
+  // one tablet, where the band floated inside it . There the badge is a
   // pill set 5px in from both edges, its 10px curve running alongside the screen's.
   var tablet = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) >= 600;
   var curved = tablet ? '@media not all' : '@media (display-mode:standalone),(hover:hover) and (pointer:fine)';

@@ -1,7 +1,7 @@
 {
-  "name": "osmosis",
-  "short_name": "osmosis",
-  "description": "Personal tools by osmosis.",
+  "name": "__SITE_NAME__",
+  "short_name": "__SITE_NAME__",
+  "description": "__SITE_DESCRIPTION__",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
