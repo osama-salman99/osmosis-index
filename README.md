@@ -25,3 +25,5 @@ publishes the files as a tarball for a web server to serve. Settings are reposit
 
 The page asks the health page (`health.<domain>/api/services`) which apps are switched on and the sign-in service
 (`auth.<domain>/api/me`) which ones this visitor may use.
+
+`tools/icons/` draws every app's icons and colour file from one list of colours; see its README.

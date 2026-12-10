@@ -1,0 +1,7 @@
+{
+  "name": "osmosis-icons",
+  "private": true,
+  "type": "module",
+  "description": "Draws every app's icons and brand.css from colours.mjs and the logos in glyphs3.mjs",
+  "dependencies": { "playwright-core": "^1.49.1" }
+}

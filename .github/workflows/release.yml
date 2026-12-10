@@ -59,6 +59,8 @@ jobs:
             --exclude='./.git' \
             --exclude='./.github' \
             --exclude='./README.md' \
+            --exclude='./tools' \
+            --exclude='./.gitignore' \
             .
           mv /tmp/osmosis-index.tar.gz .
           tar tzf osmosis-index.tar.gz
