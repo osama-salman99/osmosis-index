@@ -80,16 +80,22 @@
     return false;
   }
 
-  // How far down the area shows itself: the first point, looking up from its bottom
-  // along its middle, not under a bar. Off the screen counts as showing. Null when it is
-  // covered up to half its height (a sheet over it).
+  // How far down the area shows itself: looking up from its bottom along its middle, the
+  // top of the bar over its lower part, or its bottom when no bar is there. A bar may float
+  // a little above the bottom with the list showing under it (Health's tab bar): the list is
+  // still hidden behind it, so up to GAP of showing list below a bar is looked past. Points
+  // off the screen are skipped. Null when it is covered up to half its height (a sheet over it).
+  var GAP = 48;
   function shownTo(el, r) {
-    var x = r.left + r.width / 2;
+    var x = r.left + r.width / 2, under = false, seen = 0;
     for (var y = r.bottom - 1; y > r.top + r.height / 2; y -= 4) {
       var hit = document.elementFromPoint(x, y);
-      if (!hit || el.contains(hit) || !bar(hit, el)) { return y + 1; }
+      if (!hit) { continue; }
+      if (!el.contains(hit) && bar(hit, el)) { under = true; continue; }
+      if (under) { return y + 1; }
+      if ((seen += 4) > GAP) { return r.bottom; }
     }
-    return null;
+    return under ? null : r.bottom;
   }
 
   // Scrolling set on the body (or the page) moves the whole screen, not the body's own
