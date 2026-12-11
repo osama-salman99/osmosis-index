@@ -45,8 +45,10 @@
   // example.org). Its frame messages go only there.
   var site = tag && tag.src ? new URL(tag.src, location.href).origin : location.origin;
   var siteHost = new URL(site).hostname;
-  // Where each opening's timings go (filled in at release; empty: nowhere).
-  var OPENS = '__OSMOSIS_OPENS__';
+  // Which of the site's apps collects each opening's timings (filled in at release; empty: none). They go to that
+  // app's /api/opens on this site, so the release holds only the app's short name, never an address.
+  var OPENS_APP = '__OSMOSIS_OPENS__';
+  var OPENS = /^[a-z0-9-]+$/.test(OPENS_APP) ? 'https://' + OPENS_APP + '.' + siteHost + '/api/opens' : '';
   // Opened inside the launcher (the start page shows each app full screen in a frame, because iOS opens a link
   // to another address in an in-app browser), the app must look exactly as it does from its own icon. A frame
   // may not report itself as the home-screen app or know the status bar's height, so the launcher names the
@@ -318,7 +320,7 @@
     try {
       // Test browsers (driven by a tool: navigator.webdriver) and local copies don't count.
       var ours = location.hostname === siteHost || location.hostname.slice(-siteHost.length - 1) === '.' + siteHost;
-      if (!OPENS || OPENS.indexOf('__') === 0 || !navigator.sendBeacon || navigator.webdriver || !ours) { return; }
+      if (!OPENS || !navigator.sendBeacon || navigator.webdriver || !ours) { return; }
       var send = function () {
         setTimeout(function () {
           var r = function (v) { return v > 0 ? Math.round(v) : 0; }, o = {};

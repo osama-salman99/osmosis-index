@@ -36,13 +36,14 @@ jobs:
           last=$(printf '%s\n' "$refs" | sed -n 's#^refs/tags/v\([0-9][0-9]*\)-.*#\1#p' | sort -n | tail -1)
           echo "RELEASE_NUMBER=$(( ${last:-0} + 1 ))" >> "$GITHUB_ENV"
 
-      # The release number and the site's own settings (repository variables; see bake.mjs).
+      # The release number and the site's own settings (repository secrets, so the build log shows them as ***;
+      # see bake.mjs).
       - name: Fill in the settings
         env:
-          SITE_NAME: ${{ vars.SITE_NAME }}
-          SITE_DESCRIPTION: ${{ vars.SITE_DESCRIPTION }}
-          TILES: ${{ vars.TILES }}
-          OPENS_URL: ${{ vars.OPENS_URL }}
+          SITE_NAME: ${{ secrets.SITE_NAME }}
+          SITE_DESCRIPTION: ${{ secrets.SITE_DESCRIPTION }}
+          TILES: ${{ secrets.TILES }}
+          OPENS_APP: ${{ secrets.OPENS_APP }}
         run: node .github/bake.mjs
 
       # A script that doesn't parse would break every page that loads it (the shared ones load in every app):

@@ -3,7 +3,7 @@
 //   SITE_NAME          the name on the page and on the home-screen app
 //   SITE_DESCRIPTION   the page's description
 //   TILES              the launcher's tiles, as a JSON list like the one in index.html
-//   OPENS_URL          where the opening script sends each opening's timings (empty: nowhere)
+//   OPENS_APP          the app (its short name, as in its address) that collects each opening's timings (empty: none)
 //   RELEASE_NUMBER     the release, for the version badge
 // usage: node .github/bake.mjs   (from the repo root)
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -12,7 +12,8 @@ const env = process.env;
 const name = env.SITE_NAME || 'Apps';
 const description = env.SITE_DESCRIPTION || 'Personal tools.';
 const version = env.RELEASE_NUMBER ? 'v' + env.RELEASE_NUMBER : 'dev';
-const opens = env.OPENS_URL || '';
+const opens = env.OPENS_APP || '';
+if (opens && !/^[a-z0-9-]+$/.test(opens)) throw new Error('OPENS_APP must be an app\'s short name, like health');
 
 let tiles = null;
 if (env.TILES) {

@@ -13,14 +13,14 @@ The start page of the site: a launcher with one tile per app, served as plain fi
 Each app loads them from the root domain and works without them.
 
 The release (`.github/workflows/release.yml`) checks every script parses, fills in the settings below, and
-publishes the files as a tarball for a web server to serve. Settings are repository variables:
+publishes the files as a tarball for a web server to serve. Settings are repository secrets, so the build log shows them as ***:
 
-| Variable | What it is |
+| Secret | What it is |
 |---|---|
 | `SITE_NAME` | The name on the page and the home-screen app (default `Apps`) |
 | `SITE_DESCRIPTION` | The page's description |
 | `TILES` | The tiles, as a JSON list like the one in `index.html` (default: a made-up list) |
-| `OPENS_URL` | Where openings send their timings, e.g. the health page's `/api/opens` (default: nowhere) |
+| `OPENS_APP` | The app that collects opening timings, by its short name (e.g. `health` sends them to `health.<site>/api/opens`; default: none) |
 | `RUNS_ON` | Which runner builds it, as a JSON list (default: GitHub's own) |
 
 The page asks the health page (`health.<domain>/api/services`) which apps are switched on and the sign-in service
