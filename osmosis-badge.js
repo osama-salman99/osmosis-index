@@ -31,7 +31,8 @@
   // A tablet (a touch screen whose short side is at least 600; phones are 360-440) shows the
   // page right into the screen's corner, but a much tighter one than a phone's: about 15px on
   // one tablet, where the band floated inside it . There the badge is a
-  // pill set 5px in from both edges, its 10px curve running alongside the screen's.
+  // pill set 5px in from both edges, its 10px curve running alongside the screen's. Android's installed app
+  // draws the page under the gesture bar and reports the bar as the bottom safe area: the pill stands above it.
   var tablet = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) >= 600;
   var curved = tablet ? '@media not all' : '@media (display-mode:standalone),(hover:hover) and (pointer:fine)';
   var look = document.createElement('style');
@@ -53,7 +54,7 @@
     '@media (prefers-color-scheme:dark){#osmosis-ver{--vb:rgba(22,27,34,.92);--vl:rgba(255,255,255,.16);color:#3fb950}' +
     '#osmosis-ver.stale{color:#f87171}}}' +
     '@media (hover:hover) and (pointer:fine){#osmosis-ver{left:14px;bottom:14px}}' +
-    (tablet ? '#osmosis-ver{left:5px;bottom:5px;margin:0;padding:3px 7px;border:1px solid rgba(0,0,0,.12);border-radius:10px;' +
+    (tablet ? '#osmosis-ver{left:calc(5px + env(safe-area-inset-left,0px));bottom:calc(5px + env(safe-area-inset-bottom,0px));margin:0;padding:3px 7px;border:1px solid rgba(0,0,0,.12);border-radius:10px;' +
       'box-shadow:0 1px 4px rgba(0,0,0,.12)}' +
       '@media (prefers-color-scheme:dark){#osmosis-ver{border-color:rgba(255,255,255,.14);box-shadow:0 1px 4px rgba(0,0,0,.35)}}' : '');
   document.head.insertBefore(look, document.head.firstChild);
