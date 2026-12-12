@@ -33,6 +33,15 @@ for (const f of files.filter(f => f.endsWith('.webmanifest') || f.endsWith('.jso
   try { JSON.parse(readFileSync(f, 'utf8')); } catch (e) { bad.push(`${f}: ${e.message}`); }
 }
 
+// Messages to another window name who may read them, and the tiles' names go in as text, never as markup.
+for (const f of files.filter(f => f.endsWith('.js') || f.endsWith('.html'))) {
+  const src = readFileSync(f, 'utf8');
+  src.split('\n').forEach((l, i) => {
+    if (/postMessage\([^;]*,\s*['"]\*['"]\s*\)/.test(l)) bad.push(`${f}:${i + 1}: postMessage to any page ('*')`);
+    if (/innerHTML\s*=[^;]*\b(s|t|svc|tile)\.name\b/.test(l)) bad.push(`${f}:${i + 1}: an app's name put in as markup`);
+  });
+}
+
 if (bad.length) {
   for (const b of bad) console.log(`::error::${b}`);
   process.exit(1);

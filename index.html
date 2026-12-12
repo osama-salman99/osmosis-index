@@ -584,8 +584,12 @@
     a.dataset.key = s.key;
     if (s.svc) a.dataset.svc = s.svc;
     a.style.setProperty('--c', 'var(--' + s.key + ', var(--soft))');   // grey if that app's brand.css can't be reached
-    a.innerHTML = '<span class="tile-in"><span class="ico"></span><span class="t-name">' + s.name + '</span></span>';
-    var ico = a.querySelector('.ico'), img = s.img, own = s.own;
+    // Built piece by piece: the name is set as text, so a name can never be read as markup.
+    var inner = document.createElement('span'), ico = document.createElement('span'), label = document.createElement('span');
+    inner.className = 'tile-in'; ico.className = 'ico'; label.className = 't-name';
+    label.textContent = s.name;
+    inner.appendChild(ico); inner.appendChild(label); a.appendChild(inner);
+    var img = s.img, own = s.own;
     img.onload = function () { if (shown) img.classList.add('late'); };
     img.onerror = function () {
       // Health's copy missing: the app's own file; that missing too: the letter.
@@ -758,7 +762,8 @@
     var alert = document.getElementById('alert');
     alert.hidden = !down.length || signedOut;   // signed out, signing in comes first
     if (down.length) {
-      alert.innerHTML = WARN + (down.length === 1 ? down[0] + ' is down' : down.length + ' apps down');
+      alert.innerHTML = WARN;   // the icon is fixed markup; the app names go in as text
+      alert.appendChild(document.createTextNode(down.length === 1 ? down[0] + ' is down' : down.length + ' apps down'));
       alert.setAttribute('aria-label', down.join(', ') + ' down: open Health');
     }
   }
@@ -993,8 +998,10 @@
 
   // Tells the app in the frame when it is put away and brought back (osmosis-start.js inside makes it read as
   // hidden meanwhile), so it pauses, lets the screen sleep, and catches up when it is shown again.
+  // Sent only to the app the frame is known to show (its address when opened, or the app that last said hello), so a
+  // page the frame has gone on to elsewhere hears nothing.
   function tell(away) {
-    try { if (frame && frame.contentWindow) frame.contentWindow.postMessage({ osmosisLauncher: { away: away } }, '*'); } catch (e) {}
+    try { if (frame && frame.contentWindow && frame.dataset.origin) frame.contentWindow.postMessage({ osmosisLauncher: { away: away } }, frame.dataset.origin); } catch (e) {}
   }
 
   // A frame is ready: it loaded, said hello, or took too long to wait for. The view shows it if it is the one on show.
@@ -1043,6 +1050,7 @@
     if (!f) {
       f = document.createElement('iframe');
       f.dataset.url = url;
+      f.dataset.origin = new URL(url).origin;
       // Read by the shared opening script inside: the status bar's height, which a frame can't measure.
       f.name = 'osmosis-app:' + statusBar();
       f.allow = 'geolocation; clipboard-write; web-share; fullscreen; screen-wake-lock; autoplay';   // Cart and Transport keep the screen awake, Media plays videos
@@ -1187,13 +1195,14 @@
     // A link inside took the frame on to another app (Sessions to Health, any app to the sign-in page):
     // note which one it shows now, so that app's own tile opens it afresh instead of finding the other.
     f.dataset.url = e.origin + '/';
+    f.dataset.origin = e.origin;
     kept.slice().forEach(function (k) { if (k !== f && k.dataset.url === f.dataset.url) forget(k); });   // that app was kept too: one copy
     var top = d.underBar ? 0 : statusBar();   // the app starts below the status bar, or draws under it itself
     f.style.top = top + 'px';
     f.style.height = 'calc(100% - ' + top + 'px)';
     if (typeof d.bg === 'string' && /^rgba?\([\d.,\s]+\)$/.test(d.bg) && !/,\s*0\)$/.test(d.bg)) f.dataset.bg = d.bg; else delete f.dataset.bg;
     if (f !== frame || view.hidden) {   // loaded out of sight (a touch that didn't become a tap)
-      try { e.source.postMessage({ osmosisLauncher: { away: true } }, '*'); } catch (x) {}
+      try { e.source.postMessage({ osmosisLauncher: { away: true } }, e.origin); } catch (x) {}
     }
     if (f === frame) dress();
     reveal(f);
