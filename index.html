@@ -441,6 +441,22 @@
     .tiles { flex: 1 1 auto; grid-template-rows: repeat(var(--rows, 5), minmax(0, 1fr)); }
   }
 
+  /* A phone on its side: six to a row, so there are three rows instead of four and each tile is tall
+     enough for its icon over its name, from one side of the notch to the other. */
+  @media (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px) {
+    body { padding: 8px max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+    .wrap { max-width: none; flex: 1 1 auto; margin-block: 0; }
+    .wrap::after { display: none; }
+    header { min-height: 40px; margin-bottom: 6px; }
+    .alert, .signin { min-height: 40px; }
+    .tiles { --cols: 6; gap: 10px; flex: 1 1 auto; grid-template-rows: repeat(var(--rows, 3), minmax(0, 1fr)); }
+    .tile { padding: 8px 6px; border-radius: 16px; }
+    /* One icon and one name size in every row, the shared last one too. */
+    .tiles .tile:not(:only-child) .ico { --s: max(20px, min(50cqw, calc(100cqh - 26px), 44px)); }
+    .tiles .tile:not(:only-child) .t-name { font-size: 15px; white-space: nowrap; }
+  }
+  /* end of a phone on its side */
+
   /* Then each tile fits its content to its own size: a narrow tile tightens its name, and a short
      one puts the icon beside the name, so the name always has room. Tiles show no description. */
   @container (max-height: 76px) and (min-width: 170px) {
