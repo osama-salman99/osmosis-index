@@ -57,6 +57,17 @@
   var framed = /^osmosis-app:(\d{1,3})$/.exec(window.name || '');
   try { if (window.top === window.self) { framed = null; } } catch (e) {}
   if (framed) {
+    // Android's Back puts the app away (the launcher keeps one step in the history for it). A link here to another
+    // page would add a step of its own, and Back would walk through those first, so it takes this page's place
+    // instead. Not on an iPhone or iPad, which have no Back button.
+    if (window.navigation && !('standalone' in navigator)) {
+      window.navigation.addEventListener('navigate', function (e) {
+        if (e.navigationType !== 'push' || !e.cancelable || e.defaultPrevented) { return; }
+        if (e.destination.sameDocument || e.formData || e.downloadRequest != null || !/^https?:/.test(e.destination.url)) { return; }
+        e.preventDefault();
+        location.replace(e.destination.url);
+      });
+    }
     if (navigator.standalone !== true) {
       try { Object.defineProperty(navigator, 'standalone', { configurable: true, get: function () { return true; } }); } catch (e) {}
     }

@@ -1071,8 +1071,34 @@
     if (f.dataset.ready) reveal(f);
   }
 
+  // Android's own Back (the button, or the swipe in from an edge) goes back one step in the browser's history, and
+  // an app opened here is no step of its own: Back left the launcher altogether. So opening an app adds one, going
+  // back over it puts the app away, and closing the app any other way takes the step out again. Not on an iPhone
+  // or iPad: they have no such button.
+  var steps = !('standalone' in navigator), stepAt = 0;   // stepAt: how long the history was with our step on it
+  function stepIn() {
+    if (!steps || stepAt) return;
+    history.pushState({ osmosisApp: true }, '');
+    stepAt = history.length;
+  }
+  function stepOut() {
+    if (!stepAt) return;
+    var more = Math.max(0, history.length - stepAt);   // steps the app inside added after it
+    stepAt = 0;
+    history.go(-1 - more);
+  }
+  function onStep() { return !!(history.state && history.state.osmosisApp); }
+  if (steps) {
+    addEventListener('popstate', function () {
+      if (stepAt) { stepAt = 0; close(); }
+      if (onStep()) history.back();   // on an app's step with no app open (Forward): off it again
+    });
+    if (onStep()) history.back();   // the launcher was restarted while an app was open
+  }
+
   function open(url, tile) {
     load(url, tile);
+    stepIn();
     clearTimeout(unprime);
     view.classList.remove('pending');
     from = tile || null;
@@ -1124,6 +1150,7 @@
 
   function close(slid) {
     if (!view || view.hidden || view.classList.contains('pending')) return;
+    stepOut();
     // The tile is measured where it sits once the launcher is back in place, not where it sits sunk.
     var p0 = slid != null ? slid * pageZoom() / innerWidth : 0;
     document.body.style.transform = '';

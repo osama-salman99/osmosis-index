@@ -10,7 +10,8 @@ The start page of the site: a launcher with one tile per app, served as plain fi
   opening draws it at once.
 - Says when an app is down, offers a Sign in button when the visitor is signed out, and says when there is no
   connection.
-- Installs as a home-screen app; there, apps open over the launcher instead of in a new window.
+- Installs as a home-screen app; there, apps open over the launcher instead of in a new window, and Android's Back
+  button returns to the launcher.
 - Serves the scripts every app of the site shares:
 
 | File | What it does |
