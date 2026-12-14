@@ -488,9 +488,10 @@
      titles: tap it, or swipe in from anywhere along that edge. Above the version badge. */
   .appview {
     position: absolute; left: 0; top: 0; width: 100%; height: 100vh; z-index: 2147483100;
-    overflow: hidden; transform-origin: 0 0;
+    overflow: hidden; transform-origin: 0 0; will-change: transform;
     background: var(--app-bg, var(--night));
   }
+  .appview.moving { border-radius: 22px; box-shadow: 0 0 0 2px rgba(var(--lift),.16), 0 16px 60px rgba(0,0,0,.4); }   /* set, never animated: an animated radius moves the whole opening off the graphics chip */
   .appview[hidden] { display: none; }
   .appview.pending { visibility: hidden; }   /* loading under a finger that hasn't lifted yet */
   /* While an app is open the launcher sits back a little, dimmed, as the screen behind does on iOS; a swipe back
@@ -504,9 +505,16 @@
   .appview-frame { position: absolute; inset: 0; }
   .appview iframe {
     position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; border: 0; background: transparent;
-    opacity: 0; transition: opacity 160ms ease;
   }
-  .appview.ready iframe { opacity: 1; }
+  /* What grows out of the tile: the app's own background with its icon and light, as on the tile. It lies over
+     the app until that has something to show, then fades off it. */
+  .appview .cover {
+    position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; pointer-events: none;
+    background: radial-gradient(circle 240px at 50% 50%, color-mix(in srgb, var(--c, transparent) 34%, transparent), transparent), var(--cover-bg, var(--night));
+  }
+  .appview.ready .cover { opacity: 0; transition: opacity 180ms ease; }
+  .appview .cover img { display: block; width: 104px; height: 104px; }
+  .appview .cover b { font-family: 'Manrope', system-ui, sans-serif; font-size: 72px; font-weight: 600; color: var(--c, var(--text)); }
   /* An app kept behind the one on show keeps its size, so it finds its page laid out (and scrolled) as it was left. */
   .appview iframe[hidden] { display: block; visibility: hidden; }
   .appview-edge { position: absolute; left: 0; top: 0; bottom: 0; width: 14px; z-index: 2; touch-action: none; }
@@ -962,7 +970,7 @@
   try { if (window.top !== window.self && window.top.osmosisCloseApp) { window.top.osmosisCloseApp(); return; } } catch (e) {}
   if (!(navigator.standalone === true || matchMedia('(display-mode: standalone)').matches)) return;
 
-  var view, box, frame, from, shade, timer = 0, drop = 0;
+  var view, box, cover, moving, closing = false, frame, from, shade, timer = 0, drop = 0;
   var SINK = .94, DIM = .32;   // the launcher behind an open app: its scale and how dark the shade over it is
   var reduce = matchMedia('(prefers-reduced-motion: reduce)');
   var EASE = 'cubic-bezier(.2,.8,.2,1)';
@@ -981,9 +989,10 @@
     view = document.createElement('div');
     view.className = 'appview';
     view.hidden = true;
-    view.innerHTML = '<div class="appview-frame"></div><div class="appview-edge"></div><button class="back" type="button" aria-label="Back to all apps">' +
+    view.innerHTML = '<div class="appview-frame"></div><div class="cover"></div><div class="appview-edge"></div><button class="back" type="button" aria-label="Back to all apps">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>';
     box = view.firstChild;
+    cover = box.nextSibling;
     view.querySelector('.back').addEventListener('click', function () { close(); });
     swipe(view.querySelector('.appview-edge'));
     swipe(view.querySelector('.back'));
@@ -1008,8 +1017,16 @@
     if (reduce.matches || !document.body.animate) return;
     if (p1 >= 1) shade.hidden = false;   // still fading out; shut() hides it
     var o = { duration: ms, easing: easing };
-    document.body.animate([{ transform: sunk(p0) }, { transform: sunk(p1) }], o);
-    shade.animate([{ opacity: DIM * (1 - p0) }, { opacity: DIM * (1 - p1) }], o);
+    gliding = [document.body.animate([{ transform: sunk(p0) }, { transform: sunk(p1) }], o),
+      shade.animate([{ opacity: DIM * (1 - p0) }, { opacity: DIM * (1 - p1) }], o)];
+  }
+  // Stops the launcher where it is, mid-way or not, and says how far back that was: the next move starts there.
+  var gliding = [];
+  function holdDepth() {
+    var t = getComputedStyle(document.body).transform, k = t === 'none' ? 1 : new DOMMatrix(t).a;
+    gliding.forEach(function (a) { a.cancel(); });
+    gliding = [];
+    return Math.max(0, Math.min(1, (k - SINK) / (1 - SINK)));
   }
 
   // Tells the app in the frame when it is put away and brought back (osmosis-start.js inside makes it read as
@@ -1023,8 +1040,33 @@
   // A frame is ready: it loaded, said hello, or took too long to wait for. The view shows it if it is the one on show.
   function reveal(f) {
     if (f) f.dataset.ready = '1';
-    if (!f || f === frame) { clearTimeout(timer); if (view) view.classList.add('ready'); }
+    if (!f || f === frame) { clearTimeout(timer); lift(); }
   }
+  // The cover goes once the app has something to show and the opening has come far enough (grown).
+  var grown = false, growing = 0;
+  function lift() { if (view && grown && frame && frame.dataset.ready) view.classList.add('ready'); }
+  function grow(ms) {
+    clearTimeout(growing);
+    grown = false;
+    growing = setTimeout(function () { grown = true; lift(); }, ms);
+  }
+  // Dresses the cover as the tile: its icon (or letter) and its colour. The sign-in button has neither.
+  function dressCover(tile) {
+    var ico = tile && tile.querySelector('.ico'), img = ico && ico.querySelector('img');
+    cover.textContent = '';
+    cover.style.setProperty('--c', (tile && tile.style.getPropertyValue('--c')) || 'transparent');
+    // Kept for this whole opening: the app saying another colour meanwhile is faded to, never switched to.
+    cover.style.setProperty('--cover-bg', (frame && frame.dataset.bg) || 'var(--night)');
+    if (img) { img = img.cloneNode(); img.className = ''; img.decoding = 'sync'; img.style.filter = getComputedStyle(ico.querySelector('img')).filter; cover.appendChild(img); }
+    else if (ico) cover.appendChild(document.createElement('b')).textContent = ico.textContent;
+  }
+
+  // Each app's background as last seen, in light and in dark, so the next opening grows in that colour from its
+  // first frame instead of changing to it when the app answers.
+  var LOOKS_KEY = 'launcher-looks', looks = {}, light = matchMedia('(prefers-color-scheme: light)');
+  var COLOUR = /^rgba?\([\d.,\s]+\)$/;
+  try { looks = JSON.parse(localStorage.getItem(LOOKS_KEY)) || {}; } catch (e) {}
+  function lookKey(origin) { return (light.matches ? 'light ' : 'dark ') + origin; }
 
   // The app's own background around the frame on show.
   function dress() {
@@ -1059,14 +1101,15 @@
     if (!view) build();
     var f = null;
     kept.forEach(function (k) { if (!f && k.dataset.url === url) f = k; });
-    if (f !== frame) {
-      view.classList.remove('ready');
-      if (frame) frame.hidden = true;
-    }
+    view.classList.remove('ready');
+    grown = false;
+    if (f !== frame && frame) frame.hidden = true;
     if (!f) {
       f = document.createElement('iframe');
       f.dataset.url = url;
       f.dataset.origin = new URL(url).origin;
+      var seen = looks[lookKey(f.dataset.origin)];
+      if (COLOUR.test(seen)) f.dataset.bg = seen;
       // Read by the shared opening script inside: the status bar's height, which a frame can't measure.
       f.name = 'osmosis-app:' + statusBar();
       f.allow = 'geolocation; clipboard-write; web-share; fullscreen; screen-wake-lock; autoplay';   // Cart and Transport keep the screen awake, Media plays videos
@@ -1084,7 +1127,7 @@
     kept.unshift(f);
     while (kept.length > KEEP) forget(kept[kept.length - 1]);
     dress();
-    if (f.dataset.ready) reveal(f);
+    dressCover(tile);
   }
 
   // Android's own Back (the button, or the swipe in from an edge) goes back one step in the browser's history, and
@@ -1125,27 +1168,45 @@
     document.body.inert = true;
     view.style.transform = '';
     if (field) field.classList.add('rest');
+    closing = false;
+    if (moving) moving.cancel();   // opened while another app was still closing
+    var back = holdDepth();
+    document.body.style.transform = '';
     var r = from && from.getBoundingClientRect();
     if (reduce.matches || !r || !r.width || !view.animate) {
       depth(0);
+      grow(0);
       if (view.animate) view.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
       return;
     }
-    glideDepth(1, 0, 300, EASE);
-    // Grows out of the tile that was tapped, the way an app opens from its icon.
-    view.animate([
-      { transform: at(r), borderRadius: '22px', opacity: .5 },
-      { transform: 'none', borderRadius: '0px', opacity: 1 }
-    ], { duration: 300, easing: EASE });
+    glideDepth(back, 0, 300, EASE);
+    // Grows out of the tile that was tapped, the way an app opens from its icon. Only transform and opacity: those
+    // run on the graphics chip, so the app starting up at the same time can't make the opening stutter.
+    grow(frame.dataset.ready ? 120 : 300);   // an app kept loaded shows through on the way
+    move([
+      { transform: at(r), opacity: 0 },
+      { opacity: 1, offset: .2 },
+      { transform: 'none', opacity: 1 }
+    ], 300, function () {});
+  }
+  function move(frames, ms, done) {
+    view.classList.add('moving');
+    var a = moving = view.animate(frames, { duration: ms, easing: EASE });
+    a.onfinish = function () { moving = null; view.classList.remove('moving'); done(); };
+    return a;
   }
 
+  // The app at the tile's size, centred on it, in its own proportions (squeezed into the tile's it looked crushed).
   function at(r) {
-    var v = view.getBoundingClientRect();
-    return 'translate(' + r.left / pageZoom() + 'px,' + r.top / pageZoom() + 'px) scale(' + (r.width / v.width) + ',' + (r.height / v.height) + ')';
+    var w = view.offsetWidth, h = view.offsetHeight, z = pageZoom();
+    var k = Math.min(1, Math.max(r.width / z / w, r.height / z / h));
+    return 'translate(' + ((r.left + r.width / 2) / z - w * k / 2) + 'px,' + ((r.top + r.height / 2) / z - h * k / 2) + 'px) scale(' + k + ')';
   }
 
   function shut() {
     view.hidden = true;
+    moving = null;
+    closing = false;
     view.style.transform = '';
     root.classList.remove('app-open');
     view.classList.remove('sliding');
@@ -1165,13 +1226,15 @@
   }
 
   function close(slid) {
-    if (!view || view.hidden || view.classList.contains('pending')) return;
+    if (!view || view.hidden || closing || view.classList.contains('pending')) return;
+    closing = true;
     stepOut();
     // The tile is measured where it sits once the launcher is back in place, not where it sits sunk.
-    var p0 = slid != null ? slid * pageZoom() / innerWidth : 0;
+    var held = holdDepth(), p0 = slid != null ? slid * pageZoom() / innerWidth : held;
     document.body.style.transform = '';
     var r = from && from.isConnected && from.style.display !== 'none' ? from.getBoundingClientRect() : null;
-    var a;
+    var a, now = 'none';
+    if (moving) { now = getComputedStyle(view).transform; moving.cancel(); moving = null; view.classList.remove('moving'); }   // closed while still opening: from where it is
     if (!view.animate || reduce.matches) {
       depth(1);
       a = view.animate ? view.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 }) : null;
@@ -1181,14 +1244,14 @@
         { duration: ms, easing: 'ease-out' });
       glideDepth(p0, 1, ms, 'ease-out');
     } else if (r && r.width) {
-      a = view.animate([{ transform: 'none', opacity: 1 }, { transform: at(r), borderRadius: '22px', opacity: 0 }],
-        { duration: 260, easing: EASE });
-      glideDepth(0, 1, 260, EASE);
+      move([{ transform: now, opacity: 1 }, { opacity: 1, offset: .25 }, { transform: at(r), opacity: 0 }], 260, shut);
+      glideDepth(p0, 1, 260, EASE);
+      return;
     } else {
       a = view.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 });
-      glideDepth(0, 1, 200, 'ease-out');
+      glideDepth(p0, 1, 200, 'ease-out');
     }
-    if (a) { a.onfinish = shut; } else { shut(); }
+    if (a) { moving = a; a.onfinish = shut; } else { shut(); }
   }
   // Called by a launcher that loaded inside the frame: close, and start that app afresh next time.
   window.osmosisCloseApp = function () { if (frame) frame.dataset.url = ''; close(); };
@@ -1243,7 +1306,11 @@
     var top = d.underBar ? 0 : statusBar();   // the app starts below the status bar, or draws under it itself
     f.style.top = top + 'px';
     f.style.height = 'calc(100% - ' + top + 'px)';
-    if (typeof d.bg === 'string' && /^rgba?\([\d.,\s]+\)$/.test(d.bg) && !/,\s*0\)$/.test(d.bg)) f.dataset.bg = d.bg; else delete f.dataset.bg;
+    if (typeof d.bg === 'string' && COLOUR.test(d.bg) && !/,\s*0\)$/.test(d.bg)) {
+      f.dataset.bg = d.bg;
+      looks[lookKey(e.origin)] = d.bg;
+      try { localStorage.setItem(LOOKS_KEY, JSON.stringify(looks)); } catch (x) {}
+    } else delete f.dataset.bg;
     if (f !== frame || view.hidden) {   // loaded out of sight (a touch that didn't become a tap)
       try { e.source.postMessage({ osmosisLauncher: { away: true } }, e.origin); } catch (x) {}
     }
