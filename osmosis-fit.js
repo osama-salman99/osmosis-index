@@ -25,6 +25,8 @@
  * sets it by where it stands: off in the upper half, on in the lower. A page's own main scroll keeps its bounce at the top, as iOS apps do (the page,
  * or an area filling most of the screen outside a sheet). data-osmosis-bounce="keep" on an
  * area (or anything holding it) keeps its bounce; "off" stops it even there.
+ *
+ * After the phone is turned it puts a page that iOS left pushed down back at the top.
  */
 (function () {
   'use strict';
@@ -224,6 +226,21 @@
     }
     if (document.scrollingElement) { edge(document.scrollingElement, true); }
   }, { capture: true, passive: true });
+
+  // ── A turn of the phone ──
+  // On iOS 26 a home-screen app that isn't drawn under the status bar keeps that bar's height as a scroll of -62
+  // once turned sideways, where there is no status bar: an empty strip above the page, its last 62pt off the screen,
+  // and each fixed button drawn 62pt above the place that takes its tap. Scrolling to the top puts all of it right.
+  // A finger on the screen may be pulling the page down itself, so it is left alone then.
+  var touching = false;
+  ['touchstart', 'touchend', 'touchcancel'].forEach(function (n) {
+    document.addEventListener(n, function (e) { touching = e.touches.length > 0; }, { capture: true, passive: true });
+  });
+  function settle() { if (!touching && window.scrollY < 0) { window.scrollTo(0, 0); } }
+  var sideways = matchMedia('(orientation: landscape)');
+  if (sideways.addEventListener) {
+    sideways.addEventListener('change', function () { [300, 700, 1500].forEach(function (ms) { setTimeout(settle, ms); }); });
+  }
 
   function go() { if (document.body) { start(); } else { document.addEventListener('DOMContentLoaded', start); } }
   // The first look reads every element's style and lays the page out, ~40 ms at phone speed on Orders: not while the
