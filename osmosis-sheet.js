@@ -23,8 +23,11 @@
  * On a big screen (720px wide and 600 tall or more: tablets and computers) it opens as a card in
  * the middle instead: about 600px wide near the top, every corner rounded, rising and fading in, with no
  * dragging; its `.grab` handle is hidden. A screen that changes size while it is open (a turned
- * tablet, a resized window) moves it between the two at once. Shorter screens, such as a phone on
- * its side, keep the bottom sheet.
+ * tablet, a resized window) moves it between the two at once.
+ *
+ * On a phone held sideways it is a panel against the right edge, where the right thumb is: the full height, about
+ * 390px wide next to the safe area, sliding in from the right, the page still in view on the left. Dragging a grip to the
+ * right, or swiping right anywhere in the content that does not itself scroll sideways, puts it away. It carries the class `osmosis-sheet-side`, for an app's own padding and button places.
  *
  * While a field in it has the phone's keyboard, the sheet sits right on the keyboard, no taller than what still shows,
  * so its title bar stays below the status bar and the field in sight; it does not drag meanwhile (iOS slid
@@ -38,13 +41,17 @@
   function still() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
   // Big enough for a card in the middle (Home Control's spec: width only for columns; a card also needs the height).
   function roomy() { return innerWidth >= 720 && innerHeight >= 600; }
+  // A phone on its side: short and wide, but narrower than any tablet, so a tablet with its keyboard up never counts.
+  var SIDE = '(orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px)';
+  function wanted() { return roomy() ? 'card' : matchMedia(SIDE).matches ? 'side' : ''; }
   var keysStyled = false;
   function keysStyle() {
     if (keysStyled) { return; }
     keysStyled = true;
     var st = document.createElement('style');
     st.textContent = '.osmosis-sheet-keys{top:auto!important;bottom:var(--osmosis-keys-bottom,0px)!important;transform:none!important;' +
-      'transition:none!important;max-height:calc(var(--osmosis-keys-h,100vh) - env(safe-area-inset-top,0px) - 8px)!important}';
+      'transition:none!important;max-height:calc(var(--osmosis-keys-h,100vh) - env(safe-area-inset-top,0px) - 8px)!important}' +
+      '.osmosis-sheet-side.osmosis-sheet-keys{height:var(--osmosis-keys-h,100vh)!important;max-height:none!important}';
     document.head.appendChild(st);
   }
   var styled = false;
@@ -58,12 +65,13 @@
       'margin:0 auto!important;width:min(600px,calc(100% - 48px))!important;max-width:none!important;' +
       'height:auto!important;max-height:calc(100% - clamp(24px,10vh,96px) - 24px)!important;' +
       'border-radius:var(--osmosis-card-r,26px)!important;box-shadow:0 24px 80px rgba(0,0,0,.35)!important}' +
-      '.osmosis-sheet-card .grab{visibility:hidden}';
+      '.osmosis-sheet-card .grab{visibility:hidden}' +
+      '.osmosis-sheet-side{top:0!important;bottom:0!important;left:auto!important;right:0!important;margin:0!important;' +
+      'width:calc(min(390px,50%) + env(safe-area-inset-right,0px))!important;max-width:none!important;' +
+      'height:auto!important;max-height:none!important;box-shadow:-16px 0 60px rgba(0,0,0,.35)!important;' +
+      'border-radius:var(--osmosis-card-r,26px) 0 0 var(--osmosis-card-r,26px)!important}' +
+      '.osmosis-sheet-side .grab{visibility:hidden}';
     document.head.appendChild(st);
-  }
-  function shift(el) {
-    var m = getComputedStyle(el).transform;
-    return !m || m === 'none' ? 0 : new DOMMatrixReadOnly(m).m42;
   }
 
   window.osmosisSheet = function (panel, o) {
@@ -71,20 +79,31 @@
     o = o || {};
     var body = o.body || panel;
     var state = 'shut';          // 'moving', 'low', 'full' or 'shut'
-    var drag = null, touch = null, timer = 0, onEnd = null, outCurve = '', card = false;
+    var drag = null, touch = null, timer = 0, onEnd = null, outCurve = '';
+    var shape = '', card = false, side = false;   // '' is the bottom sheet, 'card' a big screen's, 'side' a phone's on its side
+
+    function become(to) {
+      if (to === shape) { return; }
+      panel.classList.remove('osmosis-sheet-card', 'osmosis-sheet-side');
+      shape = to;
+      card = to === 'card';
+      side = to === 'side';
+      if (!to) { return; }
+      cardStyle();
+      panel.style.setProperty('--osmosis-card-r', getComputedStyle(panel).borderTopLeftRadius || '26px');
+      panel.classList.add('osmosis-sheet-' + to);
+    }
+    // The bottom sheet moves up and down, the side panel left and right: how far it is from its place, and how to put it there.
+    function shift() {
+      var m = getComputedStyle(panel).transform;
+      if (!m || m === 'none') { return 0; }
+      m = new DOMMatrixReadOnly(m);
+      return side ? m.m41 : m.m42;
+    }
+    function offset(d) { return (side ? 'translateX(' : 'translateY(') + d + 'px)'; }
+    function along(e) { return side ? e.clientX : e.clientY; }
 
     // ── the card on a big screen ──
-    function toCard(on) {
-      if (on === card) { return; }
-      card = on;
-      if (on) {
-        cardStyle();
-        panel.style.setProperty('--osmosis-card-r', getComputedStyle(panel).borderTopLeftRadius || '26px');
-        panel.classList.add('osmosis-sheet-card');
-      } else {
-        panel.classList.remove('osmosis-sheet-card');
-      }
-    }
     function fade(show, ms, then) {
       stop();
       if (still()) { ms = 0; }
@@ -105,15 +124,15 @@
       timer = setTimeout(end, ms + 80);
     }
     addEventListener('resize', function () {
-      if (!panel.isConnected || state === 'shut' || state === 'moving' || drag || roomy() === card) { return; }
-      // Open while the screen changed: move it at once to the other shape, resting whole.
+      if (!panel.isConnected || state === 'shut' || state === 'moving' || drag || wanted() === shape) { return; }
+      // Open while the screen changed: move it at once to its new shape, resting whole.
       stop();
       panel.style.transition = 'none';
       panel.style.top = '';
       panel.style.bottom = '';
       panel.style.opacity = '';
       panel.style.transform = 'none';
-      toCard(roomy());
+      become(wanted());
       state = 'full';
     });
 
@@ -121,6 +140,7 @@
     // how far it sits under its full height: 0 is full, low is the thumb height, shut is off screen.
     function sizes() {
       var room = o.room ? o.room() : (getComputedStyle(panel).position === 'fixed' || !panel.offsetParent ? innerHeight : panel.offsetParent.clientHeight);
+      if (side) { return { room: room, h: panel.offsetWidth, low: 0, shut: panel.offsetWidth + 24 }; }
       var h = panel.offsetHeight, show = Math.round(room * (1 - REACH));
       return { room: room, h: h, low: h > show + 60 ? h - show : 0, shut: h + 24 };
     }
@@ -160,20 +180,20 @@
         stop();
         // The backup timer ran before the slide got anywhere (a stalled page starts the slide late): land it where it
         // was going, or it would be held wherever it was, even off the screen.
-        if (!e && Math.abs(shift(panel) - y) >= 1) {
+        if (!e && Math.abs(shift() - y) >= 1) {
           panel.style.transition = 'none';
-          panel.style.transform = 'translateY(' + y + 'px)';
+          panel.style.transform = offset(y);
         }
         if (then) { then(); }
       };
-      if (!ms || Math.abs(shift(panel) - y) < 1) {
+      if (!ms || Math.abs(shift() - y) < 1) {
         panel.style.transition = 'none';
-        panel.style.transform = 'translateY(' + y + 'px)';
+        panel.style.transform = offset(y);
         done();
         return;
       }
       panel.style.transition = 'transform ' + Math.round(ms) + 'ms ' + (curve || EASE);
-      panel.style.transform = 'translateY(' + y + 'px)';
+      panel.style.transform = offset(y);
       onEnd = done;
       panel.addEventListener('transitionend', done);
       timer = setTimeout(done, ms + 80);
@@ -182,25 +202,24 @@
     function open() {
       if (state !== 'shut') { return; }
       // Opened again while it is still going down: it turns round where it is.
-      var going = !!onEnd, at = shift(panel);
+      var to = wanted(), going = !!onEnd && to === shape, at = shift();
       stop();
       drag = touch = null;
       panel.style.transition = 'none';
       panel.style.top = '';
       panel.style.bottom = '';
       panel.style.opacity = '';
-      if (roomy()) {
+      become(to);
+      if (card) {
         // A card rises a little and fades in, and rests whole with no transform.
-        toCard(true);
         if (!going) { panel.style.opacity = '0'; panel.style.transform = 'translateY(24px) scale(.98)'; }
         void panel.offsetHeight;
         state = 'moving';
         fade(true, MS, function () { panel.style.opacity = ''; panel.style.transform = 'none'; state = 'full'; });
         return;
       }
-      toCard(false);
       var s = sizes();
-      panel.style.transform = 'translateY(' + (going ? Math.min(at, s.shut) : s.shut) + 'px)';
+      panel.style.transform = offset(going ? Math.min(at, s.shut) : s.shut);
       void panel.offsetHeight;
       state = 'moving';
       slide(s.low, MS, EASE, function () { rest(s.low); });
@@ -215,27 +234,29 @@
         if (f && panel.contains(f)) { f.blur(); }
         panel.classList.remove('osmosis-sheet-keys');
       }
+      // Once a card or a side panel is gone it is put back below the screen as a sheet, then the app hides it.
+      var gone = function () {
+        become('');
+        panel.style.transform = offset(sizes().shut);
+        if (then) { then(); }
+        panel.style.opacity = '';
+      };
       if (card) {
-        // The card fades out where it is; once gone it is put back below the screen as a sheet, then the app hides it.
+        // The card fades out where it is.
         outCurve = '';
-        fade(false, Math.min(ms || MS, 240), function () {
-          toCard(false);
-          panel.style.transform = 'translateY(' + sizes().shut + 'px)';
-          if (then) { then(); }
-          panel.style.opacity = '';
-        });
+        fade(false, Math.min(ms || MS, 240), gone);
         return;
       }
       var curve = outCurve || 'cubic-bezier(.4, 0, .9, .6)';
       outCurve = '';
-      slide(sizes().shut, ms || MS, curve, then);
+      slide(sizes().shut, ms || MS, curve, side ? gone : then);
     }
 
     // Content that loads or shrinks while it rests low: once it is no taller than the thumb height
     // it rises to sit on the bottom whole.
     if (window.ResizeObserver) {
       new ResizeObserver(function () {
-        if (state === 'low' && !drag && !card && !sizes().low) {
+        if (state === 'low' && !drag && !shape && !sizes().low) {
           state = 'moving';
           slide(0, MS, EASE, function () { rest(0); });
         }
@@ -281,9 +302,9 @@
     function begin(y, t, id) {
       stop();
       unrest();
-      var at = shift(panel);
+      var at = shift();
       panel.style.transition = 'none';
-      panel.style.transform = 'translateY(' + at + 'px)';
+      panel.style.transform = offset(at);
       var s = sizes();
       drag = { y: y, id: id, s: s, from: at, at: at, v: 0, t: t, last: y };
       state = 'moving';
@@ -291,7 +312,7 @@
     function move(y, t) {
       // Never above its full height.
       var at = Math.max(0, drag.from + y - drag.y);
-      panel.style.transform = 'translateY(' + at + 'px)';
+      panel.style.transform = offset(at);
       var dt = t - drag.t;
       if (dt > 0) { drag.v = 0.7 * (y - drag.last) / dt + 0.3 * drag.v; }
       drag.t = t;
@@ -334,20 +355,26 @@
       var g = e.target.closest(o.grips);
       if (!g || !panel.contains(g) || e.target.closest('button, a, input, select, textarea, label, [contenteditable]')) { return; }
       if (e.pointerType === 'touch' && body.contains(e.target)) { return; }  // the body's own touch handling has it
-      begin(e.clientY, e.timeStamp, e.pointerId);
+      begin(along(e), e.timeStamp, e.pointerId);
       try { panel.setPointerCapture(e.pointerId); } catch (x) { /* already gone */ }
     });
     panel.addEventListener('pointermove', function (e) {
-      if (drag && e.pointerId === drag.id) { move(e.clientY, e.timeStamp); }
+      if (drag && e.pointerId === drag.id) { move(along(e), e.timeStamp); }
     });
     function up(e) { if (drag && e.pointerId === drag.id) { finish(e.timeStamp); } }
     panel.addEventListener('pointerup', up);
     panel.addEventListener('pointercancel', up);
 
-    // The body hands a vertical pull to the sheet, as an iOS sheet does.
+    // The body hands a vertical pull to the sheet, as an iOS sheet does; a side panel takes a swipe to the right instead.
     function scrolledInside(n) {
       for (; n && n !== body; n = n.parentElement) {
         if (n.scrollTop > 0 && n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) { return true; }
+      }
+      return false;
+    }
+    function slidesInside(n) {
+      for (; n && n !== panel; n = n.parentElement) {
+        if (n.scrollWidth > n.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(n).overflowX)) { return true; }
       }
       return false;
     }
@@ -356,7 +383,7 @@
       if (drag || card || typing() || state === 'shut' || e.touches.length !== 1) { return; }
       if (e.target.closest('textarea, [contenteditable], input[type=range]' + (o.keep ? ', ' + o.keep : ''))) { return; }
       var f = e.touches[0];
-      touch = { id: f.identifier, x: f.clientX, y: f.clientY, taken: false, inner: scrolledInside(e.target) };
+      touch = { id: f.identifier, x: f.clientX, y: f.clientY, taken: false, inner: side ? slidesInside(e.target) : scrolledInside(e.target) };
     }, { passive: true });
     body.addEventListener('touchmove', function (e) {
       if (!touch) { return; }
@@ -364,7 +391,15 @@
       if (!f) { return; }
       if (!touch.taken) {
         var dx = f.clientX - touch.x, dy = f.clientY - touch.y;
-        var low = state === 'low' || (state === 'moving' && shift(panel) > 1);
+        if (side) {
+          if (touch.inner || (Math.abs(dx) < 8 && Math.abs(dy) < 8)) { return; }
+          if (dx < Math.abs(dy) * 1.5 || !e.cancelable || state === 'shut') { touch = null; return; }  // a scroll, or the other way
+          touch.taken = true;
+          begin(f.clientX, e.timeStamp, 'touch');
+          e.preventDefault();
+          return;
+        }
+        var low = state === 'low' || (state === 'moving' && shift() > 1);
         var down = dy > 0 && body.scrollTop <= 0 && !touch.inner, grow = dy < 0 && low;
         if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(dx) * 1.5) {
           if (Math.abs(dx) >= 8) { touch = null; return; }  // a sideways gesture: not the sheet's
@@ -378,7 +413,7 @@
         begin(f.clientY, e.timeStamp, 'touch');
       }
       e.preventDefault();
-      if (drag) { move(f.clientY, e.timeStamp); }
+      if (drag) { move(along(f), e.timeStamp); }
     }, { passive: false });
     function letGo(e) {
       if (!touch) { return; }
