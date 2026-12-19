@@ -42,6 +42,23 @@ for (const f of files.filter(f => f.endsWith('.js') || f.endsWith('.html'))) {
   });
 }
 
+// An app opened inside the launcher counts as the iPhone app only on an iPhone or iPad. On Android the shared
+// opening script must leave navigator.standalone alone: the apps' iPhone layout pushed the version tag off a tablet.
+for (const [device, navigator, want] of [['Android', {}, undefined], ['iPhone', { standalone: false }, true]]) {
+  const el = () => ({ style: { setProperty() {} }, classList: { add() {} }, setAttribute() {}, appendChild() {} });
+  const root = el();
+  const document = { documentElement: root, head: el(), currentScript: { src: 'https://site.test/osmosis-start.js', dataset: {}, getAttribute: () => null },
+    referrer: 'https://site.test/', addEventListener() {}, createElement: el, querySelector: () => null };
+  const window = { name: 'osmosis-app:0', top: {}, addEventListener() {} };
+  window.self = window;
+  const box = { window, document, navigator, location: new URL('https://app.site.test/'), URL, Promise, console, setTimeout() {},
+    performance: { getEntriesByType: () => [], now: () => 0 }, matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {},
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, Document: function () {} };
+  try { vm.runInNewContext(readFileSync('osmosis-start.js', 'utf8'), box); }
+  catch (e) { bad.push(`osmosis-start.js in the launcher on ${device}: ${e.message}`); }
+  if (navigator.standalone !== want) bad.push(`osmosis-start.js in the launcher on ${device}: navigator.standalone is ${navigator.standalone}, not ${want}`);
+}
+
 if (bad.length) {
   for (const b of bad) console.log(`::error::${b}`);
   process.exit(1);

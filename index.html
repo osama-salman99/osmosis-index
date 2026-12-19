@@ -982,6 +982,7 @@
     root.appendChild(p);
     var env = Math.round(p.getBoundingClientRect().height);
     p.remove();
+    if (!('standalone' in navigator)) return env;   // Android keeps its status bar outside the page: nothing to remember or guess
     return Math.max(env, Math.round(parseFloat(getComputedStyle(root).getPropertyValue('--safe-top-last')) || 0));
   }
 

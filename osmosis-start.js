@@ -68,7 +68,10 @@
         location.replace(e.destination.url);
       });
     }
-    if (navigator.standalone !== true) {
+    // Only on an iPhone or iPad, whose browsers always have this property: the apps read it as "this is the iPhone
+    // app" and then leave room for its status bar and measure by the whole screen. On an Android tablet that pushed
+    // Sessions' version tag off the bottom and every app's title down.
+    if ('standalone' in navigator && navigator.standalone !== true) {
       try { Object.defineProperty(navigator, 'standalone', { configurable: true, get: function () { return true; } }); } catch (e) {}
     }
     if (+framed[1] > 0) { root.style.setProperty('--safe-top-last', framed[1] + 'px'); }
@@ -127,7 +130,7 @@
       doc.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
     });
   }
-  var app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  var app = !!framed || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   // The last data an app drew, kept on the phone, so a reopen draws it at once instead of waiting a round trip
   // for the same rows. Only as the home-screen app, never in a browser tab.
   //   osmosisSnap.get(name, maxAgeMs)  the kept text, or null (none, too old, or not the home-screen app)
