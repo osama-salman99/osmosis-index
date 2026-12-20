@@ -704,11 +704,13 @@
       if (!box) return;
       n.style.fontSize = '';
       var cs = getComputedStyle(box), gap = parseFloat(cs.columnGap) || 0, row = cs.flexDirection === 'row';
+      // The name's box never grows past the tile (max-width), so its text is measured, not the box.
+      var wide = function (c) { return Math.max(c.offsetWidth, c.scrollWidth); };
       var need = 0;
       Array.prototype.forEach.call(box.children, function (c, i) {
-        need = row ? need + c.offsetWidth + (i ? gap : 0) : Math.max(need, c.offsetWidth);
+        need = row ? need + wide(c) + (i ? gap : 0) : Math.max(need, wide(c));
       });
-      var over = need - box.clientWidth, w = n.offsetWidth;
+      var over = need - box.clientWidth, w = wide(n);
       if (over > 0 && w > 0) {
         var f = parseFloat(getComputedStyle(n).fontSize);
         n.style.fontSize = Math.max(11, Math.floor(f * (w - over - 2) / w * 2) / 2) + 'px';
