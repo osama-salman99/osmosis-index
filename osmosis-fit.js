@@ -73,13 +73,26 @@
   }
 
   // Whether what is on top at a point is a bar fixed to the screen (a dock, a sheet).
-  // Decoration drawn over a list but scrolling with the page does not hide it.
+  // Decoration drawn over a list but scrolling with the page does not hide it. A bar placed
+  // absolutely counts too when nothing around it scrolls: Care keeps its tab bar that way,
+  // since an iPhone home-screen app cuts off fixed things near the bottom, and the editor's
+  // buttons sat behind it with scrolling switched off.
   function bar(hit, el) {
     for (var n = hit; n && n !== document.body && !n.contains(el); n = n.parentElement) {
       var p = getComputedStyle(n).position;
-      if (p === 'fixed' || p === 'sticky') { return true; }
+      if (p === 'fixed' || p === 'sticky' || (p === 'absolute' && still(n))) { return true; }
     }
     return false;
+  }
+
+  // Whether something stays put on the screen: neither the page nor any box holding it scrolls.
+  function still(n) {
+    var root = document.scrollingElement || document.documentElement;
+    if (root.scrollHeight > root.clientHeight + 1 && !/hidden|clip/.test(getComputedStyle(root).overflowY + getComputedStyle(document.body).overflowY)) { return false; }
+    for (var a = n.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+      if (/auto|scroll/.test(getComputedStyle(a).overflowY) && a.scrollHeight > a.clientHeight + 1) { return false; }
+    }
+    return true;
   }
 
   // How far down the area shows itself: looking up from its bottom along its middle, the
