@@ -4,29 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- The launcher's own background from the first frame, light or dark as the phone is set. -->
-<style>html{background:#120E1A}@media (prefers-color-scheme: light){html{background:#F5F1FA}}</style>
+<style>html{background:#120E1A}@media (prefers-color-scheme: light){html{background:#E8E0F3}}</style>
 <title>Not found — __SITE_NAME__</title>
 <meta name="description" content="Page not found.">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
-<meta name="theme-color" content="#F5F1FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#E8E0F3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#120E1A" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <!-- The launcher's font (already cached by anyone who has opened the launcher), fetched with the page. -->
 <link rel="preload" href="/fonts/manrope-v23-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face { font-family: 'Manrope'; src: url('/fonts/manrope-v23-latin.woff2') format('woff2'); font-weight: 200 800; font-display: optional; }</style>
 <style>
-  /* The launcher's room: the same night (or morning) floor, glass and type, so a wrong address still
+  /* The launcher's room: the same night (or morning) floor, cards and type, so a wrong address still
      feels like the start page, with one way out: back to all the apps. */
   :root {
     --night: #120E1A; --text: #F1EDF7; --soft: #A79FBC; --lift: 255,255,255;
-    --glass: rgba(28,22,40,.42); --glass-hi: rgba(38,30,54,.52);
-    --gold: #E0A63A;
+    --card: #2A2536; --edge: rgba(255,255,255,.15);
+    --gold: #E0A63A; --on-gold: #1B1408;
+    --shadow: 0 1px 2px rgba(4,2,8,.45), 0 6px 16px -4px rgba(4,2,8,.5);
+    --t-press: 110ms; --t-state: 190ms; --out: cubic-bezier(.2,.8,.2,1);
     color-scheme: light dark;
   }
   @media (prefers-color-scheme: light) {
-    :root { --night: #F5F1FA; --text: #1E1729; --soft: #625A73; --lift: 50,25,80;
-            --glass: rgba(255,255,255,.55); --glass-hi: rgba(255,255,255,.8); --gold: #9A6A0A; }
+    :root { --night: #E8E0F3; --text: #1E1729; --soft: #5C546D; --lift: 50,25,80;
+            --card: #FFFFFF; --edge: rgba(50,25,80,.2); --gold: #9A6A0A; --on-gold: #FFFFFF;
+            --shadow: 0 1px 2px rgba(50,25,80,.1), 0 6px 16px -4px rgba(50,25,80,.16); }
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -47,23 +50,24 @@
     background: radial-gradient(50vmax 40vmax at 50% 50%, color-mix(in srgb, var(--gold) 20%, transparent), transparent 70%);
   }
   .wrap { width: 100%; max-width: 940px; margin: 0 auto; flex: 1; display: flex; flex-direction: column; }
-  .mark { font-size: clamp(26px, 5vw, 40px); font-weight: 800; letter-spacing: -.035em; margin: 0; color: inherit; text-decoration: none; align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; }
+  .mark { font-size: 26px; font-weight: 800; letter-spacing: -.035em; margin: 0; color: inherit; text-decoration: none; align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; }
+  @media (min-width: 720px) and (min-height: 600px) { .mark { font-size: 36px; } }
   main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 18px; padding-bottom: 8vh; }
   /* The launcher's grid of tiles with one place empty: the page that isn't there. */
   .grid { width: 96px; height: 96px; }
-  .grid rect { fill: rgba(var(--lift), .14); stroke: rgba(var(--lift), .2); stroke-width: 1; }
+  .grid rect { fill: var(--card); stroke: var(--edge); stroke-width: 1; }
   .grid rect.gone { fill: none; stroke: var(--gold); stroke-width: 2; stroke-dasharray: 4 4; }
-  h1 { margin: 6px 0 0; font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+  h1 { margin: 6px 0 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
   .home {
-    display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px 0 18px; margin-top: 6px;
-    border-radius: 999px; font-size: 17px; font-weight: 750; color: var(--text); text-decoration: none;
-    background: var(--glass); border: 1px solid rgba(var(--lift), .16);
-    touch-action: manipulation; transition: background 160ms ease, transform 160ms ease;
+    display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px 0 16px; margin-top: 6px;
+    border-radius: 12px; font-size: 18px; font-weight: 700; color: var(--on-gold); text-decoration: none;
+    background: var(--gold); box-shadow: var(--shadow);
+    touch-action: manipulation; transition: filter var(--t-state) var(--out), transform var(--t-state) var(--out);
   }
   .home svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
-  .home:active { background: var(--glass-hi); transform: scale(.97); transition-duration: 90ms; }
-  .home:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-  @media (hover: hover) and (pointer: fine) { .home:hover { background: var(--glass-hi); } }
+  .home:active { filter: brightness(.88); transform: scale(.97); transition-duration: var(--t-press); }
+  .home:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) { .home:hover:not(:active) { filter: brightness(1.08); } }
   @media (prefers-reduced-motion: reduce) { .home, .home:active { transition: none; transform: none; } }
 </style>
 </head>
