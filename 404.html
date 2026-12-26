@@ -20,16 +20,14 @@
      feels like the start page, with one way out: back to all the apps. */
   :root {
     --night: #120E1A; --text: #F1EDF7; --soft: #A79FBC; --lift: 255,255,255;
-    --card: #2A2536; --edge: rgba(255,255,255,.15);
+    --card: #2D2839;
     --gold: #E0A63A; --on-gold: #1B1408;
-    --shadow: 0 1px 2px rgba(4,2,8,.45), 0 6px 16px -4px rgba(4,2,8,.5);
     --t-press: 110ms; --t-state: 190ms; --out: cubic-bezier(.2,.8,.2,1);
     color-scheme: light dark;
   }
   @media (prefers-color-scheme: light) {
     :root { --night: #E8E0F3; --text: #1E1729; --soft: #5C546D; --lift: 50,25,80;
-            --card: #FFFFFF; --edge: rgba(50,25,80,.2); --gold: #9A6A0A; --on-gold: #FFFFFF;
-            --shadow: 0 1px 2px rgba(50,25,80,.1), 0 6px 16px -4px rgba(50,25,80,.16); }
+            --card: #FFFFFF; --gold: #9A6A0A; --on-gold: #FFFFFF; }
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -55,13 +53,13 @@
   main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 18px; padding-bottom: 8vh; }
   /* The launcher's grid of tiles with one place empty: the page that isn't there. */
   .grid { width: 96px; height: 96px; }
-  .grid rect { fill: var(--card); stroke: var(--edge); stroke-width: 1; }
+  .grid rect { fill: var(--card); }
   .grid rect.gone { fill: none; stroke: var(--gold); stroke-width: 2; stroke-dasharray: 4 4; }
   h1 { margin: 6px 0 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
   .home {
-    display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px 0 16px; margin-top: 6px;
-    border-radius: 12px; font-size: 18px; font-weight: 700; color: var(--on-gold); text-decoration: none;
-    background: var(--gold); box-shadow: var(--shadow);
+    display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 24px 0 20px; margin-top: 6px;
+    border-radius: 999px; font-size: 18px; font-weight: 700; color: var(--on-gold); text-decoration: none;
+    background: var(--gold);
     touch-action: manipulation; transition: filter var(--t-state) var(--out), transform var(--t-state) var(--out);
   }
   .home svg { width: 20px; height: 20px; fill: currentColor; flex: none; }

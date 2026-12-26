@@ -147,15 +147,14 @@
 <style>@font-face { font-family: 'Manrope'; src: url('/fonts/manrope-v23-latin.woff2') format('woff2'); font-weight: 200 800; font-display: optional; }</style>
 <style>
   /* ── Atmosphere ─────────────────────────────────────────────────────────
-     A page seen a dozen times a day should be somewhere pleasant to land. Each
-     service is a coloured light inside its own card. The cards are solid and stand
-     clear of the page (a step lighter, a frame, a soft shadow), so each app reads
-     as a thing of its own; only a faint light drifts on the page between them.
+     A page seen a dozen times a day should be somewhere pleasant to land, and
+     as familiar as the phone's own home screen: each app is its icon on a soft
+     rounded square, its name under it, standing free on the page with no box
+     round the two. A faint light in the app's colour drifts behind it.
 
      Most of those visits happen on a phone, so the touch build is not the
-     desktop one shrunk: it drops hover (which never fires), turns the resting
-     light up to compensate, presses under the thumb, and lets the tiles fill the
-     screen on their own.
+     desktop one shrunk: it drops hover (which never fires), presses under the
+     thumb, and lets the tiles fill the screen on their own.
      Every such departure is marked "Touch:" below. */
   :root {
     --night: #120E1A;
@@ -164,19 +163,17 @@
     /* Coder is not ours to colour. Every other app's colour (--cart, --mail, …) comes from that app's
        own brand.css, linked in the head, so the launcher can never fall behind a recolour. */
     --coder: #7C5CFF;
-    /* The page, and a card a visible step above it; --card-hi is a card under the pointer or a thumb. */
+    /* The page, and the square an icon sits on, a visible step above it by its fill alone: no outlines. */
     --lift: 255,255,255;
-    --card: #2A2536;
-    --card-hi: #342E43;
-    --edge: rgba(255,255,255,.12);
-    --lit: rgba(255,255,255,.07);   /* the light along a card's top edge */
-    --shadow: 0 1px 2px rgba(4,2,8,.45), 0 6px 16px -4px rgba(4,2,8,.5);
+    --card: #2D2839;
+    --tint: 13%;   /* how much of the app's own colour is in its square */
+    --shadow: none;
+    --hover: 1.18;
     --accent: #E0A63A; --on-accent: #1B1408;   /* the launcher's own gold, for the one main button */
     --field-opacity: .3;
-    --glow: 1;   /* how strongly each tile's own light shows on its card */
-    --halo: .5;  /* the app's colour straight behind its icon */
-    /* One family of corners and one small scale of timings, used everywhere on the page. */
-    --r-control: 12px; --r-card: 18px; --r-sheet: 26px;
+    /* One family of corners and one small scale of timings, used everywhere on the page. An icon's square is
+       rounded by 28% of its size, as on the phone; a control is a capsule. */
+    --r-tile: 24px; --r-sheet: 32px; --r-pill: 999px;
     --t-press: 110ms; --t-state: 190ms;
     --out: cubic-bezier(.2,.8,.2,1);
     color-scheme: light dark;
@@ -190,14 +187,11 @@
       --soft:  #5C546D;
       --lift: 50,25,80;
       --card: #FFFFFF;
-      --card-hi: #F6F2FB;
-      --edge: rgba(50,25,80,.2);
-      --lit: transparent;
-      --shadow: 0 1px 2px rgba(50,25,80,.1), 0 6px 16px -4px rgba(50,25,80,.16);
+      --tint: 7%;
+      --shadow: 0 1px 2px rgba(50,25,80,.06), 0 8px 24px rgba(50,25,80,.1);
+      --hover: .97;
       --accent: #9A6A0A; --on-accent: #FFFFFF;
       --field-opacity: .3;
-      --glow: 1;
-      --halo: .4;
     }
   }
   * { box-sizing: border-box; }
@@ -271,90 +265,63 @@
      the last one shared by three. Upright phones and tablets take three. */
   @media (orientation: portrait) { .tiles { --cols: 3; } }
 
+  /* A tile is the whole area that answers to a tap; it draws nothing itself, only its icon's square shows. */
   .tile {
-    position: relative; isolation: isolate; overflow: hidden;
+    position: relative; isolation: isolate;
     display: flex; flex-direction: column; justify-content: center; text-align: center;
     min-height: 0; container-type: size;
-    padding: clamp(14px, 2.4vw, 20px);
-    border-radius: var(--r-card); text-decoration: none; color: inherit;
-    background: var(--card);
-    border: 1px solid var(--edge);
-    box-shadow: inset 0 1px 0 var(--lit), var(--shadow);
+    padding: 4px;
+    border-radius: var(--r-tile); text-decoration: none; color: inherit;
     touch-action: manipulation;
-    transition: border-color var(--t-state) var(--out), background-color var(--t-state) var(--out), transform var(--t-state) var(--out);
+    transition: transform var(--t-state) var(--out);
   }
-  /* Its own light, held in the card and turned up when you reach for it. */
-  .tile::before {
-    content: ''; position: absolute; z-index: -1; inset: -40%;
-    background: radial-gradient(50% 50% at 50% 105%, var(--c) 0%, transparent 68%);
-    opacity: calc(.24 * var(--glow)); transition: opacity var(--t-state) var(--out);
-  }
-  .tile:focus-visible {
-    border-color: color-mix(in srgb, var(--c) 46%, var(--edge));
-    background: var(--card-hi);
-    outline: 2px solid var(--text); outline-offset: 2px;
-  }
-  .tile:focus-visible::before { opacity: calc(.5 * var(--glow)); }
+  .tile:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) {
-    .tile:hover {
-      border-color: color-mix(in srgb, var(--c) 46%, var(--edge));
-      background: var(--card-hi);
-      transform: translateY(-2px);
-    }
-    .tile:hover::before { opacity: calc(.5 * var(--glow)); }
+    .tile:hover { transform: translateY(-2px); }
+    .tile:hover .ico { filter: brightness(var(--hover)); }
   }
 
-  /* Touch: a finger has no hover, so the press has to carry all the feedback —
-     the tile sinks and its light comes up under the thumb. */
-  .tile:active {
-    border-color: color-mix(in srgb, var(--c) 46%, var(--edge));
-    background: var(--card-hi);
-    transform: scale(.97);
-    transition-duration: var(--t-press);
-  }
-  .tile:active::before { opacity: calc(.6 * var(--glow)); transition-duration: var(--t-press); }
-
-  /* Touch: with no hover state to reveal them, the lights sit a little higher at rest. */
-  @media (hover: none) { .tile:not(:active)::before { opacity: calc(.3 * var(--glow)); } }
+  /* Touch: a finger has no hover, so the press has to carry all the feedback:
+     the tile sinks and its icon dims under the thumb, as on the phone's home screen. */
+  .tile:active { transform: scale(.95); transition-duration: var(--t-press); }
+  .tile:active .ico { filter: brightness(.8); transition-duration: var(--t-press); }
 
   /* Each app's own icon: its favicon.svg (deep on light and bright on dark), as Health keeps it, a copy
      refreshed from the app every five minutes that phones may cache, so the icons are there in the first
      frame with their names. Only one that arrives after the page is already showing fades in; if it can't
      be reached, the app's first letter in its colour stands in. */
   /* Icon over name, centred, as on the phone's own home screen: the icon is what the eye finds first,
-     so it is the biggest thing on the tile, and the app's colour glows straight behind it. */
-  .tile-in { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 7cqh, 14px); }
+     so it is the biggest thing here, on a soft square with a breath of the app's own colour. */
+  .tile-in { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
   .ico {
-    --s: min(50cqw, 44cqh, 64px);
+    --s: min(66cqw, calc(100cqh - 25px), 72px);
     position: relative; width: var(--s); height: var(--s); flex: none;
-    display: grid; place-items: center;
+    display: grid; place-items: center; border-radius: calc(var(--s) * .28);
+    background: linear-gradient(color-mix(in srgb, var(--c) calc(var(--tint) * .5), var(--card)), color-mix(in srgb, var(--c) calc(var(--tint) * 1.5), var(--card)));
+    box-shadow: var(--shadow);
+    transition: filter var(--t-state) var(--out);
   }
-  .ico::before {
-    content: ''; position: absolute; z-index: -1; inset: -60%; border-radius: 50%;
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 60%, transparent) 0%, color-mix(in srgb, var(--c) 28%, transparent) 45%, transparent 100%);
-    opacity: var(--halo);
-  }
-  .ico img { width: 100%; height: 100%; display: block; }
+  .ico img { width: 62%; height: 62%; display: block; }
   .ico img.late { animation: ico-in var(--t-state) var(--out) both; }
   @keyframes ico-in { from { opacity: 0; } }
-  .ico.letter { font-size: round(down, calc(var(--s) * .8), 1px); font-weight: 800; line-height: 1; color: var(--c); }
+  .ico.letter { font-size: round(down, calc(var(--s) * .56), 1px); font-weight: 800; line-height: 1; color: var(--c); }
   /* Coder's own icon is drawn black for light pages: on the night it is turned white. */
   @media (prefers-color-scheme: dark) { .tile[data-key="coder"] .ico img { filter: invert(1); } }
   /* A problem shows only while it applies: an app that is up carries no mark at all, and one that is
-     down gets a red chip with a warning sign (never colour alone, and never the red-orange that Orders
-     uses as its own colour), plus a red edge. */
-  :root { --bad: #FF7F6E; --bad-bg: rgba(255,90,60,.16); }
-  @media (prefers-color-scheme: light) { :root { --bad: #A81E16; --bad-bg: rgba(200,40,30,.11); } }
+     down gets a red chip with a warning sign on its icon's corner (never colour alone, and never the
+     red-orange that Orders uses as its own colour), and its square turns red. */
+  :root { --bad: #FF7F6E; --on-bad: #2A0B06; --bad-tint: 24%; --bad-bg: rgba(255,90,60,.16); }
+  @media (prefers-color-scheme: light) { :root { --bad: #A81E16; --on-bad: #FFFFFF; --bad-tint: 6%; --bad-bg: rgba(200,40,30,.11); } }
   .down-chip {
-    position: absolute; top: 9px; right: 9px; display: inline-flex; align-items: center; gap: 4px;
-    padding: 3px 8px 3px 6px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 0;
-    color: var(--bad); background: var(--bad-bg);
+    position: absolute; top: -8px; left: calc(100% - 16px); display: inline-flex; align-items: center; gap: 4px; height: 24px;
+    padding: 0 9px 0 6px; border-radius: var(--r-pill); font-size: 12px; font-weight: 700; line-height: 1; letter-spacing: 0;
+    color: var(--on-bad); background: var(--bad);
   }
   .down-chip svg, .alert svg { width: 13px; height: 13px; fill: currentColor; flex: none; }
-  .tile.down { border-color: color-mix(in srgb, var(--bad) 60%, transparent); }
+  .tile.down .ico { background: color-mix(in srgb, var(--bad) var(--bad-tint), var(--card)); }
   /* A narrow tile keeps only the sign; the header names the app. */
   @container (max-width: 150px) or ((max-height: 64px) and (max-width: 300px)) {
-    .down-chip { padding: 5px; }
+    .down-chip { padding: 0; width: 24px; justify-content: center; }
     .down-chip .dl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   }
 
@@ -364,7 +331,7 @@
   .alert {
     display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px;
     border-radius: 999px; font-size: 14px; font-weight: 700; text-decoration: none;
-    color: var(--bad); background: var(--bad-bg); border: 1px solid color-mix(in srgb, var(--bad) 27%, transparent);
+    color: var(--bad); background: var(--bad-bg);
     touch-action: manipulation;
   }
   .alert[hidden] { display: none; }
@@ -372,15 +339,15 @@
   .offline {
     display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: 0; padding: 0 14px;
     border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--soft);
-    background: var(--card); border: 1px solid var(--edge);
+    background: var(--card);
   }
   .offline[hidden] { display: none; }
   /* Signed out: one way to sign in, in the header. The tiles stay (each app asks for a sign-in too), but
      this says why they won't open straight away. */
   .signin {
     display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px 0 13px;
-    border-radius: var(--r-control); font-size: 14px; font-weight: 700; text-decoration: none; color: var(--on-accent);
-    background: var(--accent); box-shadow: var(--shadow);
+    border-radius: var(--r-pill); font-size: 14px; font-weight: 700; text-decoration: none; color: var(--on-accent);
+    background: var(--accent);
     touch-action: manipulation; transition: filter var(--t-state) var(--out), transform var(--t-state) var(--out);
   }
   .signin[hidden] { display: none; }
@@ -396,18 +363,18 @@
   .t-name { font-size: 14px; font-weight: 700; letter-spacing: -.015em; line-height: 1.15; text-wrap: balance; max-width: 100%; }
   @media (min-width: 720px) and (min-height: 600px) {
     .t-name { font-size: 18px; }
-    .tile { padding: 12px; }
-    .ico { --s: min(50cqw, 50cqh, 72px); }
+    .tile { padding: 6px; }
+    .tile-in { gap: 11px; }
+    .ico { --s: min(56cqw, calc(100cqh - 34px), 128px); }
   }
 
-  /* A signed-in visitor the owner has not given any app yet: one chip instead of an empty grid. */
+  /* A signed-in visitor the owner has not given any app yet: a lock where the icons would be, on the same soft square. */
   .no-access {
-    align-self: center; display: inline-flex; align-items: center; gap: 8px; margin: auto;
-    padding: 9px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--soft);
-    background: var(--card); border: 1px solid var(--edge);
+    align-self: center; display: flex; flex-direction: column; align-items: center; gap: 12px; margin: auto;
+    font-size: 14px; font-weight: 700; color: var(--soft);
   }
   .no-access[hidden] { display: none; }
-  .no-access svg { width: 16px; height: 16px; fill: currentColor; }
+  .no-access svg { width: 72px; height: 72px; padding: 20px; border-radius: 20px; background: var(--card); box-shadow: var(--shadow); fill: currentColor; }
   /* Room under the last row for the version tag, which takes the screen's bottom-left corner. */
   .wrap::after { content: ''; flex: none; height: clamp(24px, 4vw, 36px); }
 
@@ -432,16 +399,11 @@
     .wrap { flex: 1 1 auto; margin-block: 0; }
     .tiles { flex: 1 1 auto; --row: minmax(0, 1fr); --tool-row: minmax(0, .74fr); }
   }
-  @media (max-width: 600px) {
-    .tile { padding: 10px 6px; }
-  }
-
   /* Short screens: the frame around the tiles gives up its room first. */
   @media (orientation: landscape) and (max-height: 820px) {
     body { padding-top: calc(clamp(14px, 4vh, 40px) + env(safe-area-inset-top)); padding-bottom: calc(clamp(12px, 3vh, 32px) + env(safe-area-inset-bottom)); }
     header { margin-bottom: clamp(10px, 3vh, 28px); }
     .wrap::after { height: clamp(8px, 2vh, 20px); }
-    .tile { padding: clamp(10px, 2.2vh, 20px) clamp(12px, 2vw, 20px); }
   }
 
   /* Tablets and computers: the grid grows with the window instead of stopping at 940px wide with
@@ -464,9 +426,10 @@
     header { min-height: 40px; margin-bottom: 6px; }
     .alert, .signin { min-height: 40px; }
     .tiles { --cols: 6; gap: 10px; flex: 1 1 auto; --row: minmax(0, 1fr); --tool-row: minmax(0, .74fr); }
-    .tile { padding: 8px 6px; }
+    .tile { padding: 3px; }
     /* One icon and one name size in every row, the shared last one too. */
-    .tiles .tile:not(:only-child) .ico { --s: max(20px, min(50cqw, calc(100cqh - 26px), 44px)); }
+    .tiles .tile:not(:only-child) .ico { --s: max(20px, min(50cqw, calc(100cqh - 23px), 60px)); }
+    .tiles .tile:not(:only-child) .tile-in { gap: 6px; }
     .tiles .tile:not(:only-child) .t-name { font-size: 14px; white-space: nowrap; }
   }
   /* end of a phone on its side */
@@ -475,14 +438,15 @@
      one puts the icon beside the name, so the name always has room. Tiles show no description. */
   @container (max-height: 76px) and (min-width: 170px) {
     .tile-in { flex-direction: row; align-items: center; gap: 10px; }
-    .ico { --s: min(44cqh, 36px); margin-bottom: 0; }
+    .ico { --s: min(100cqh, 52px); }
   }
   /* A tile short AND narrow (three to a row on a phone) keeps the icon over the name: beside it,
-     "Milestones" ran off both edges. The icon takes the height the one-line name leaves (gap 8px,
-     line ~18px), and a name too long for one line is set a little smaller by fitNames(). */
+     "Milestones" ran off both edges. The icon takes the height the one-line name leaves (gap 4px,
+     line ~15px), and a name too long for one line is set a little smaller by fitNames(). */
   @container (max-height: 76px) and (max-width: 169.98px) {
-    .tile-in { gap: 8px; }
-    .ico { --s: max(20px, min(50cqw, calc(100cqh - 26px), 64px)); margin-bottom: 0; }
+    .tile-in { gap: 4px; }
+    .ico { --s: max(24px, min(50cqw, calc(100cqh - 19px), 64px)); }
+    .ico img { width: 72%; height: 72%; }
     .t-name { white-space: nowrap; }
   }
   @container (max-height: 64px) and (max-width: 300px) {
@@ -490,28 +454,37 @@
   }
 
   /* When the last row holds only the tools that run the place (Deploy, Coder), not apps, it reads as another kind
-     of thing: set apart by twice the space, shorter, the icon beside the name. */
+     of thing: set apart by twice the space, shorter, a smaller icon beside the name. */
   .tiles.has-tools { grid-template-rows: repeat(var(--rows, 5), var(--row)) var(--tool-row); }
-  .tiles.has-tools .tile.wide { margin-top: clamp(10px, 1.8vw, 14px); padding-block: 6px; }
+  .tiles.has-tools .tile.wide { margin-top: clamp(10px, 1.8vw, 14px); }
   .tiles.has-tools .tile.wide .tile-in { flex-direction: row; gap: 10px; }
-  .tiles.has-tools .tile.wide .ico { --s: min(28px, 70cqh); margin: 0; }
-  .tiles.has-tools .tile.wide .down-chip { top: 0; bottom: 0; height: 24px; margin-block: auto; }   /* level with the name, clear of it */
-  /* A guest's one app has the screen to itself: one card in the middle, with a bigger icon and name. */
+  .tiles.has-tools .tile.wide .ico { --s: min(48px, 100cqh); }
+  .tiles.has-tools .tile.wide .down-chip { padding: 0; width: 24px; justify-content: center; }   /* the name is right beside it: only the sign */
+  .tiles.has-tools .tile.wide .down-chip .dl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  @media (min-width: 720px) and (min-height: 600px) {
+    .tiles.has-tools .tile.wide .tile-in { gap: 14px; }
+    .tiles.has-tools .tile.wide .ico { --s: min(72px, 100cqh); }
+  }
+  /* On a short screen the apps' icons shrink, and a tool's icon never stands bigger than theirs. */
+  @media (max-height: 599.98px) { .tiles.has-tools .tile.wide .ico { --s: min(36px, 100cqh); } }
+  /* A guest's one app has the screen to itself: in the middle, with a bigger icon and name. */
   .tiles.alone { --row: minmax(0, 220px); align-content: center; width: 100%; max-width: 420px; margin-inline: auto; }
-  .tiles.alone .ico { --s: min(50cqw, 44cqh, 96px); }
+  .tiles.alone .tile-in { gap: 14px; }
+  .tiles.alone .ico { --s: min(50cqw, calc(100cqh - 40px), 128px); }
   .tiles.alone .t-name { font-size: 18px; }
 
   /* A very small upright phone: the room goes to the icons and names first. */
   @media (orientation: portrait) and (max-height: 600px) {
     .tiles { gap: 8px; --tool-row: minmax(0, .8fr); }
-    .tile { padding: 3px 6px; }
-    .tiles.has-tools .tile.wide { margin-top: 4px; padding-block: 3px; }
+    .tile { padding: 2px; }
+    .tiles.has-tools .tile.wide { margin-top: 4px; }
+    .tiles.has-tools .tile.wide .ico { --s: 28px; }
     .wrap::after { height: 12px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .field { animation: none; }
-    .tile { transition: border-color var(--t-state) var(--out), background-color var(--t-state) var(--out); }
+    .tile { transition: none; }
     .tile:hover, .tile:active { transform: none; }
   }
 
@@ -525,7 +498,7 @@
     overflow: hidden; transform-origin: 0 0; will-change: transform;
     background: var(--app-bg, var(--night));
   }
-  .appview.moving { border-radius: var(--r-sheet); box-shadow: 0 0 0 2px rgba(var(--lift),.16), 0 16px 60px rgba(0,0,0,.4); }   /* set, never animated: an animated radius moves the whole opening off the graphics chip */
+  .appview.moving { border-radius: var(--r-sheet); box-shadow: 0 16px 60px rgba(0,0,0,.4); }   /* set, never animated: an animated radius moves the whole opening off the graphics chip */
   .appview[hidden] { display: none; }
   .appview.pending { visibility: hidden; }   /* loading under a finger that hasn't lifted yet */
   /* While an app is open the launcher sits back a little, dimmed, as the screen behind does on iOS; a swipe back
@@ -556,16 +529,17 @@
     /* Low on the left edge, where a thumb reaches it one-handed, yet ~200pt above the bottom: clear of the
        apps' tab bars and of the screen's rounded corner. */
     position: absolute; left: 0; top: 72%; z-index: 3; width: 18px; height: 52px; margin-top: -26px; padding: 0;
-    display: grid; place-items: center; border: 1px solid rgba(var(--lift), .16); border-left: 0;
-    border-radius: 0 var(--r-control) var(--r-control) 0; background: rgba(var(--lift), .12); color: var(--text);
+    display: grid; place-items: center; border: 0;
+    border-radius: 0 var(--r-pill) var(--r-pill) 0; background: rgba(var(--lift), .2); color: var(--text);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 2px 10px rgba(0,0,0,.18);
     -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
     touch-action: none; -webkit-tap-highlight-color: transparent; transition: width var(--t-press) var(--out), background-color var(--t-press) var(--out);
   }
-  /* A thumb-sized touch area, 44pt wide from the screen's edge (the tab itself is 18pt; the ::before starts inside its 1px border). */
-  .appview .back::before { content: ''; position: absolute; inset: -10px -27px -10px 0; }
+  /* A thumb-sized touch area, 44pt wide from the screen's edge (the tab itself is 18pt). */
+  .appview .back::before { content: ''; position: absolute; inset: -10px -26px -10px 0; }
   .appview .back svg { width: 13px; height: 13px; margin-left: -1px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
-  .appview .back:active { width: 22px; background: rgba(var(--lift), .22); }
-  @media (hover: hover) and (pointer: fine) { .appview .back:hover { background: rgba(var(--lift), .2); } }
+  .appview .back:active { width: 22px; background: rgba(var(--lift), .32); }
+  @media (hover: hover) and (pointer: fine) { .appview .back:hover { background: rgba(var(--lift), .28); } }
 
   /* Under the zoom below, 100vh still means the screen's own height, and the zoom scales it up again,
      so the page would run off the bottom. Heights taken from the window are divided by the zoom. */
@@ -653,7 +627,8 @@
     img.onerror = function () {
       // Health's copy missing: the app's own file; that missing too: the letter.
       if (img.src !== own) { img.src = own; return; }
-      ico.classList.add('letter'); ico.textContent = s.name.charAt(0);
+      if (!ico.classList.contains('letter')) ico.insertBefore(document.createTextNode(s.name.charAt(0)), ico.firstChild);
+      ico.classList.add('letter');
       if (img.parentNode) img.remove();
     };
     if (s.failed) img.onerror();   // it already failed while the page was loading
@@ -826,7 +801,7 @@
       var isDown = (s.svc in up) && !up[s.svc] && t.style.display !== 'none';
       t.classList.toggle('down', isDown);
       var chip = t.querySelector('.down-chip');
-      if (isDown && !chip) t.insertAdjacentHTML('beforeend', '<span class="down-chip">' + WARN + '<span class="dl">Down</span></span>');
+      if (isDown && !chip) t.querySelector('.ico').insertAdjacentHTML('beforeend', '<span class="down-chip">' + WARN + '<span class="dl">Down</span></span>');
       else if (!isDown && chip) chip.remove();
       if (isDown) down.push(s.name);
     });
@@ -1105,7 +1080,7 @@
     // Kept for this whole opening: the app saying another colour meanwhile is faded to, never switched to.
     cover.style.setProperty('--cover-bg', (frame && frame.dataset.bg) || 'var(--night)');
     if (img) { img = img.cloneNode(); img.className = ''; img.decoding = 'sync'; img.style.filter = getComputedStyle(ico.querySelector('img')).filter; cover.appendChild(img); }
-    else if (ico) cover.appendChild(document.createElement('b')).textContent = ico.textContent;
+    else if (ico) cover.appendChild(document.createElement('b')).textContent = ico.textContent.charAt(0);
   }
 
   // Each app's background as last seen, in light and in dark, so the next opening grows in that colour from its
@@ -1160,7 +1135,7 @@
       // Read by the shared opening script inside: the status bar's height, which a frame can't measure.
       f.name = 'osmosis-app:' + statusBar();
       f.allow = 'geolocation; clipboard-write; web-share; fullscreen; screen-wake-lock; autoplay';   // Cart and Transport keep the screen awake, Media plays videos
-      f.title = tile ? tile.textContent : 'App';
+      f.title = tile ? (tile.querySelector('.t-name') || tile).textContent : 'App';
       f.addEventListener('load', function () { reveal(f); });
       f.src = url;
       box.appendChild(f);
@@ -1219,7 +1194,7 @@
     if (moving) moving.cancel();   // opened while another app was still closing
     var back = holdDepth();
     document.body.style.transform = '';
-    var r = from && from.getBoundingClientRect();
+    var r = from && seat(from);
     if (reduce.matches || !r || !r.width || !view.animate) {
       depth(0);
       grow(0);
@@ -1227,7 +1202,7 @@
       return;
     }
     glideDepth(back, 0, 300, EASE);
-    // Grows out of the tile that was tapped, the way an app opens from its icon. Only transform and opacity: those
+    // Grows out of the icon that was tapped, as on the phone. Only transform and opacity: those
     // run on the graphics chip, so the app starting up at the same time can't make the opening stutter.
     grow(frame.dataset.ready ? 120 : 300);   // an app kept loaded shows through on the way
     move([
@@ -1243,7 +1218,9 @@
     return a;
   }
 
-  // The app at the tile's size, centred on it, in its own proportions (squeezed into the tile's it looked crushed).
+  // Where an app opens from and closes into: the tile's icon, the part of it that shows (the sign-in button has none).
+  function seat(t) { return (t.querySelector('.ico') || t).getBoundingClientRect(); }
+  // The app at the icon's size, centred on it, in its own proportions (squeezed into the icon's it looked crushed).
   function at(r) {
     var w = view.offsetWidth, h = view.offsetHeight, z = pageZoom();
     var k = Math.min(1, Math.max(r.width / z / w, r.height / z / h));
@@ -1279,7 +1256,7 @@
     // The tile is measured where it sits once the launcher is back in place, not where it sits sunk.
     var held = holdDepth(), p0 = slid != null ? slid * pageZoom() / innerWidth : held;
     document.body.style.transform = '';
-    var r = from && from.isConnected && from.style.display !== 'none' ? from.getBoundingClientRect() : null;
+    var r = from && from.isConnected && from.style.display !== 'none' ? seat(from) : null;
     var a, now = 'none';
     if (moving) { now = getComputedStyle(view).transform; moving.cancel(); moving = null; view.classList.remove('moving'); }   // closed while still opening: from where it is
     if (!view.animate || reduce.matches) {
