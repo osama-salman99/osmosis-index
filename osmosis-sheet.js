@@ -370,6 +370,11 @@
     function up(e) { if (drag && e.pointerId === drag.id) { finish(e.timeStamp); } }
     panel.addEventListener('pointerup', up);
     panel.addEventListener('pointercancel', up);
+    // A mouse dragging the sheet picks no words on its way, and never lifts words already picked: the browser would
+    // take the pointer for that, and the sheet sprang back.
+    function never(e) { if (drag) { e.preventDefault(); } }
+    panel.addEventListener('selectstart', never);
+    panel.addEventListener('dragstart', never);
 
     // The body hands a vertical pull to the sheet, as an iOS sheet does; a side panel takes a swipe to the right instead.
     function scrolledInside(n) {

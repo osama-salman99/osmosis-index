@@ -82,6 +82,14 @@ for (const [device, navigator, want] of [['Android', {}, undefined], ['iPhone', 
     held.length = 0;
     mouse('pointerdown', 500); mouse('pointermove', 503); mouse('pointermove', 520); mouse('pointerup', 520);
     want('a drag', 'title,sheet');
+    // While it is dragged no words are picked or lifted (the browser would take the pointer); let go, they can be.
+    const stopped = type => { let no = false; heard[type]?.({ target: title, preventDefault() { no = true; } }); return no; };
+    for (const type of ['selectstart', 'dragstart']) {
+      mouse('pointerdown', 500);
+      if (!stopped(type)) bad.push(`osmosis-sheet.js: a ${type} during a drag is let through`);
+      mouse('pointerup', 500);
+      if (stopped(type)) bad.push(`osmosis-sheet.js: a ${type} is stopped with no drag under way`);
+    }
   } catch (e) { bad.push(`osmosis-sheet.js pressed with a mouse: ${e.message}`); }
 }
 
