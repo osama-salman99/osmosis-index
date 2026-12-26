@@ -356,10 +356,16 @@
       if (!g || !panel.contains(g) || e.target.closest('button, a, input, select, textarea, label, [contenteditable]')) { return; }
       if (e.pointerType === 'touch' && body.contains(e.target)) { return; }  // the body's own touch handling has it
       begin(along(e), e.timeStamp, e.pointerId);
-      try { panel.setPointerCapture(e.pointerId); } catch (x) { /* already gone */ }
+      // The click goes to whatever holds the pointer: what was pressed, until it proves a drag. Held by the panel from
+      // the start, a mouse click never reached a title in the grip.
+      drag.press = { x: e.clientX, y: e.clientY };
+      hold(e.target, e.pointerId);
     });
+    function hold(el, id) { try { el.setPointerCapture(id); } catch (x) { /* already gone */ } }
     panel.addEventListener('pointermove', function (e) {
-      if (drag && e.pointerId === drag.id) { move(along(e), e.timeStamp); }
+      if (!drag || e.pointerId !== drag.id) { return; }
+      if (drag.press && Math.hypot(e.clientX - drag.press.x, e.clientY - drag.press.y) >= 8) { drag.press = null; hold(panel, e.pointerId); }
+      move(along(e), e.timeStamp);
     });
     function up(e) { if (drag && e.pointerId === drag.id) { finish(e.timeStamp); } }
     panel.addEventListener('pointerup', up);

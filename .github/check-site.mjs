@@ -59,6 +59,32 @@ for (const [device, navigator, want] of [['Android', {}, undefined], ['iPhone', 
   if (navigator.standalone !== want) bad.push(`osmosis-start.js in the launcher on ${device}: navigator.standalone is ${navigator.standalone}, not ${want}`);
 }
 
+// A mouse press on a sheet's title is a click until it moves 8px: the browser sends the click to whatever holds the
+// pointer, so the pressed element must hold it first, and the sheet only once it is a drag.
+{
+  const heard = {}, held = [];
+  const el = name => ({ name, style: { setProperty() {} }, classList: { add() {}, remove() {}, contains: () => false }, offsetHeight: 400, offsetWidth: 402,
+    isConnected: true, addEventListener() {}, removeEventListener() {}, contains: () => true, getBoundingClientRect: () => ({ top: 474 }),
+    setPointerCapture() { held.push(name); } });
+  const panel = el('sheet'), title = el('title'), grip = el('grip');
+  panel.addEventListener = (type, fn) => { heard[type] = fn; };
+  title.closest = q => q === '.grip' ? grip : null;
+  const window = {};
+  const box = { window, innerWidth: 402, innerHeight: 874, addEventListener() {}, setTimeout() {}, clearTimeout() {},
+    getComputedStyle: () => ({ transform: 'none', position: 'fixed' }), matchMedia: q => ({ matches: /reduced-motion/.test(q) }) };
+  const mouse = (type, y) => heard[type]({ target: title, pointerId: 1, pointerType: 'mouse', button: 0, clientX: 100, clientY: y, timeStamp: y * 100 });
+  const want = (what, names) => { if (held.join() !== names) bad.push(`osmosis-sheet.js, ${what}: the pointer is held by ${held.join() || 'nothing'}, not ${names}`); };
+  try {
+    vm.runInNewContext(readFileSync('osmosis-sheet.js', 'utf8'), box);
+    window.osmosisSheet(panel, { body: el('body'), grips: '.grip' }).open();
+    mouse('pointerdown', 500); mouse('pointermove', 503); mouse('pointerup', 503);
+    want('a click', 'title');
+    held.length = 0;
+    mouse('pointerdown', 500); mouse('pointermove', 503); mouse('pointermove', 520); mouse('pointerup', 520);
+    want('a drag', 'title,sheet');
+  } catch (e) { bad.push(`osmosis-sheet.js pressed with a mouse: ${e.message}`); }
+}
+
 if (bad.length) {
   for (const b of bad) console.log(`::error::${b}`);
   process.exit(1);
