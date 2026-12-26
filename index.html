@@ -72,7 +72,8 @@
    page's first frame and draws with its name (built later in the page, they came 150-190 ms late). */
 (function () {
   // Each tile opens https://<key>.<this site>/. svc is the deployer's id for the unit behind it; a tile with none
-  // (a workspace such as Coder, or Admin) is not one the health page watches. The grid's shape comes from refit().
+  // (a workspace such as Coder, or Admin) is not one the health page watches; Health still keeps Admin's icon,
+  // under its key. The grid's shape comes from refit().
   // The tiles, in order. The release fills in the site's own list from the repository variable TILES (a JSON
   // list like this one); this made-up list is what a copy without it shows.
   var SERVICES = window.LAUNCHER_SERVICES = /*tiles*/[
@@ -84,13 +85,30 @@
     { key: 'admin',      svc: null,         name: 'Admin', hidden: true },
     { key: 'deploy',     svc: 'deploy',     name: 'Deploy' }
   ]/*end tiles*/;
+  // Each icon is asked for in the page's own look, already decided. Left to pick for itself, it was sometimes read
+  // before the iPhone had told the opening app that it is dark, and kept its light-page colour on the dark page.
+  var dark = matchMedia('(prefers-color-scheme: dark)');
+  function inLook(s) {
+    return s.key === 'coder' ? s.own
+      : 'https://health.' + location.hostname + '/icons/' + (s.svc || s.key) + '.svg?look=' + (dark.matches ? 'dark' : 'light');
+  }
+  // The phone changed its look, or only now says which it is in: the icons follow. One that had to fall back to the
+  // app's own file stays there.
+  function follow() {
+    SERVICES.forEach(function (s) {
+      var u = inLook(s);
+      if (s.img.src !== u && s.img.src !== s.own) s.img.src = u;
+    });
+  }
   SERVICES.forEach(function (s) {
     var img = s.img = new Image();
     s.own = 'https://' + s.key + '.' + location.hostname + '/' + (s.key === 'coder' ? 'favicon.ico' : 'favicon.svg');
     img.alt = '';
     img.onerror = function () { s.failed = true; };
-    img.src = s.svc ? 'https://health.' + location.hostname + '/icons/' + s.svc + '.svg' : s.own;
+    img.src = inLook(s);
   });
+  dark.addEventListener('change', follow);
+  addEventListener('pageshow', follow);
 })();
 </script>
 <title>__SITE_NAME__</title>
@@ -299,10 +317,10 @@
   /* Touch: with no hover state to reveal them, the lights sit a little higher at rest. */
   @media (hover: none) { .tile:not(:active)::before { opacity: calc(.3 * var(--glow)); } }
 
-  /* Each app's own icon: its favicon.svg (which draws itself deep on light and bright on dark), as
-     Health keeps it, a copy refreshed from the app every five minutes that phones may cache, so the
-     icons are there in the first frame with their names. Only one that arrives after the page is
-     already showing fades in; if it can't be reached, the app's first letter in its colour stands in. */
+  /* Each app's own icon: its favicon.svg (deep on light and bright on dark), as Health keeps it, a copy
+     refreshed from the app every five minutes that phones may cache, so the icons are there in the first
+     frame with their names. Only one that arrives after the page is already showing fades in; if it can't
+     be reached, the app's first letter in its colour stands in. */
   /* Icon over name, centred, as on the phone's own home screen: the icon is what the eye finds first,
      so it is the biggest thing on the tile, and the app's colour glows straight behind it. */
   .tile-in { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 7cqh, 14px); }
@@ -630,7 +648,8 @@
     label.textContent = s.name;
     inner.appendChild(ico); inner.appendChild(label); a.appendChild(inner);
     var img = s.img, own = s.own;
-    img.onload = function () { if (shown) img.classList.add('late'); };
+    var drawn = img.complete && img.naturalWidth > 0;   // asked for again in the other look, it changes in place
+    img.onload = function () { if (shown && !drawn) img.classList.add('late'); drawn = true; };
     img.onerror = function () {
       // Health's copy missing: the app's own file; that missing too: the letter.
       if (img.src !== own) { img.src = own; return; }
