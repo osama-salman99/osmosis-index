@@ -77,10 +77,12 @@
     // A quarter of a circle centred where the band is (54px in from the text), radius 84,
     // between straight down and straight left: the corner square, never past it.
     // An app with a floating bar beside the band says #osmosis-ver{--tag-area:var(--tag-ring)} where the bar stands:
-    // then the area stops 43px from that centre, just short of the bar's own curve (36px), and a tap on the bar is the bar's.
+    // then the area reaches the bar's own curve (36px from that centre) with no gap between them, and past it only
+    // within 30px of the text: a thumb aimed at the tag lands up and to the right of it, on the empty corner of the
+    // first tab, short of its icon and name. Stopping before the bar left a tag that was too thin to hit.
     (tablet ? '' : '@media (display-mode:standalone) and (pointer:coarse){html body #osmosis-ver::after{width:168px;height:168px;' +
     'margin:-138px 0 0 -84px;border-radius:0;clip-path:var(--tag-area,path("M84 84L143.4 143.4A84 84 0 0 1 24.6 143.4Z"))}' +
-    '#osmosis-ver{--tag-ring:path("M114.4 114.4L143.4 143.4A84 84 0 0 1 24.6 143.4L53.6 114.4A43 43 0 0 0 114.4 114.4Z")}}') +
+    '#osmosis-ver{--tag-ring:path("M109.5 109.5L143.4 143.4A84 84 0 0 1 24.6 143.4L58.5 109.5A36 36 0 0 0 65.1 114.7A30 30 0 0 1 102.9 114.7A36 36 0 0 0 109.5 109.5Z")}}') +
     'html body #osmosis-ver:active,html body #osmosis-ver.checking{opacity:.45}' +
     '@media (hover:hover) and (pointer:fine){html body #osmosis-ver:hover{opacity:.75}}';
   document.head.appendChild(css);
