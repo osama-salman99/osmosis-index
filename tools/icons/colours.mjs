@@ -38,6 +38,8 @@ export const colours = {
   closet: { deep: ['#9C7A4C', '#3A2A14'], bright: ['#FFF3E0', '#C4A274'], tab: '#DDBE92', ink: '#765730' },
   // Stream: teal, the one hue no other app sits near.
   stream: { deep: ['#1E9E97', '#0A3F3E'], bright: ['#D9FFFA', '#3FD9CB'], tab: '#7FE9DD', ink: '#0F7A73' },
+  // Cook: the blue of enamel cookware (between Transport's sky blue and Media's lilac).
+  cook: { deep: ['#4A50C8', '#1A1C5C'], bright: ['#E4E6FF', '#7F88FF'], tab: '#A9AFFF', ink: '#434AC0' },
 };
 
 // The names the apps go by on the launcher and in each other's pages (--home-control, not --homecontrol).

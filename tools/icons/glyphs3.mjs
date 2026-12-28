@@ -63,6 +63,11 @@ export const apps = {
     <rect x="16" y="20" width="68" height="46" rx="10" fill="none" ${R} stroke-width="7"/>
     <path d="M44 34.5L58 43L44 51.5Z" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
     <path d="M36 80H64" fill="none" ${R} stroke-width="7"/>`) },
+  // A cooking pot with its lid on: solid shapes, so it stays a pot at 16 pixels.
+  cook: { name: 'Cook', ...one(() => `
+    <path d="M25 47H75V66a14 14 0 0 1 -14 14H39a14 14 0 0 1 -14 -14Z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M25 37C27 27 37 23 50 23S73 27 75 37Z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M12.5 54H22M78 54H87.5M50 21V16.5" fill="none" ${R} stroke-width="7"/>`) },
   cart: { name: 'Cart', ...one(() => `<g transform="translate(50 50) scale(.82) translate(-51 -51)">${cart(8, 7, 7.5)}</g>`),
     flat: () => `<g transform="translate(50 50) scale(.82) translate(-51 -51)">${cart(8, 7, 7.5)}</g>`, favScale: .64 },
   // A leaf with its middle vein, on a short stem (a pink drop read as a period tracker,
