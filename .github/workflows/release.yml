@@ -44,6 +44,7 @@ jobs:
           SITE_DESCRIPTION: ${{ secrets.SITE_DESCRIPTION }}
           TILES: ${{ secrets.TILES }}
           OPENS_APP: ${{ secrets.OPENS_APP }}
+          SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}
         run: node .github/bake.mjs
 
       # A script that doesn't parse would break every page that loads it (the shared ones load in every app):

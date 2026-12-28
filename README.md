@@ -60,6 +60,7 @@ Set as repository secrets, so the build log shows them as ***:
 | `SITE_DESCRIPTION` | The page's description (default `Personal tools.`) |
 | `TILES` | The tiles, as a JSON list like the one in `index.html` (default: a made-up list) |
 | `OPENS_APP` | The app that collects opening timings, by its short name (e.g. `health` sends them to `health.<site>/api/opens`; default: none) |
+| `SITE_DOMAIN` | The domain the apps live under. The page then shows, asks and loads only from it (default: any https site). Only the scripts written in the pages run, whatever this says |
 
 And one repository variable:
 

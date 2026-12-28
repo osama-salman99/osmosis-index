@@ -3,6 +3,7 @@
 // usage: node .github/check-site.mjs   (from the repo root)
 import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
+import { inlineScripts, fingerprint } from './page-policy.mjs';
 
 const bad = [];
 const files = readdirSync('.');
@@ -31,6 +32,23 @@ for (const f of files.filter(f => f.endsWith('.html'))) {
 
 for (const f of files.filter(f => f.endsWith('.webmanifest') || f.endsWith('.json'))) {
   try { JSON.parse(readFileSync(f, 'utf8')); } catch (e) { bad.push(`${f}: ${e.message}`); }
+}
+
+// The page's own rule for what may run (filled in by bake.mjs) names every script in it, and nothing here is a script
+// in an attribute or made from text: the browser would run neither.
+for (const f of files.filter(f => f.endsWith('.html'))) {
+  const page = readFileSync(f, 'utf8');
+  const rule = (page.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/) || [])[1];
+  if (!rule) { bad.push(`${f}: no Content-Security-Policy`); continue; }
+  if (page.indexOf('http-equiv="Content-Security-Policy"') > page.search(/<(script|style|link)\b/)) bad.push(`${f}: the Content-Security-Policy comes after something it is about`);
+  if (rule === '__PAGE_POLICY__') continue;   // a working copy, not filled in
+  inlineScripts(page).forEach((s, i) => { if (!rule.includes(fingerprint(s))) bad.push(`${f}: script ${i + 1} is not in the page's policy, so it would not run`); });
+}
+for (const f of files.filter(f => f.endsWith('.js') || f.endsWith('.html'))) {
+  readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
+    if (/<[a-z][^<>]*\son[a-z]{3,20}\s*=\s*\\?["'`]/i.test(l)) bad.push(`${f}:${i + 1}: a script in an attribute, which would not run`);
+    if (/\beval\(|new Function\(|set(Timeout|Interval)\(\s*['"`]/.test(l)) bad.push(`${f}:${i + 1}: a script made from text, which would not run`);
+  });
 }
 
 // Messages to another window name who may read them, and the tiles' names go in as text, never as markup.
