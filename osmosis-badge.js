@@ -76,8 +76,11 @@
     'width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:auto}}' +
     // A quarter of a circle centred where the band is (54px in from the text), radius 84,
     // between straight down and straight left: the corner square, never past it.
+    // An app with a floating bar beside the band says #osmosis-ver{--tag-area:var(--tag-ring)} where the bar stands:
+    // then the area stops 43px from that centre, just short of the bar's own curve (36px), and a tap on the bar is the bar's.
     (tablet ? '' : '@media (display-mode:standalone) and (pointer:coarse){html body #osmosis-ver::after{width:168px;height:168px;' +
-    'margin:-138px 0 0 -84px;border-radius:0;clip-path:path("M84 84L143.4 143.4A84 84 0 0 1 24.6 143.4Z")}}') +
+    'margin:-138px 0 0 -84px;border-radius:0;clip-path:var(--tag-area,path("M84 84L143.4 143.4A84 84 0 0 1 24.6 143.4Z"))}' +
+    '#osmosis-ver{--tag-ring:path("M114.4 114.4L143.4 143.4A84 84 0 0 1 24.6 143.4L53.6 114.4A43 43 0 0 0 114.4 114.4Z")}}') +
     'html body #osmosis-ver:active,html body #osmosis-ver.checking{opacity:.45}' +
     '@media (hover:hover) and (pointer:fine){html body #osmosis-ver:hover{opacity:.75}}';
   document.head.appendChild(css);
