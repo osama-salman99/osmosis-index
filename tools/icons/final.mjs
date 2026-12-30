@@ -12,7 +12,7 @@ const about = { session: 'two sliders, their handles at different stops', health
 // icon fills its square alike: [scale, x shift, y shift], measured from the logo drawn at .74.
 const tabFit = { session: [1.191, 0, 0], health: [1.073, 0, -.75], mail: [1.097, 0, -.37], auth: [1.182, 0, .74], orders: [1.094, 0, 0],
   home: [1.279, 0, 0], media: [1.167, .3, 2.15], transport: [1.035, 0, 1.45], milestones: [1.199, -.35, -.35],
-  cart: [1.393, .9, -.4], care: [1.094, -.4, -.3], homecontrol: [.889, 0, 0], gold: [1, 0, 0], admin: [1, 0, 0], deploy: [1, 0, 0], closet: [1.058, 0, 0], stream: [1.009, 0, 0], cook: [.95, 0, .9], ride: [.88, 0, -.9] };
+  cart: [1.393, .9, -.4], care: [1.094, -.4, -.3], homecontrol: [.889, 0, 0], gold: [1, 0, 0], admin: [1, 0, 0], deploy: [1, 0, 0], closet: [1.058, 0, 0], stream: [1.009, 0, 0], cook: [.95, 0, .9], ride: [.97, 0, -.25] };
 function fav(id) {
   const a = apps[id], [d1] = deep[id], fit = tabFit[id] || [1, 0, 0];
   return `<!--

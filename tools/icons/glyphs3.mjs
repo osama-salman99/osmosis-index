@@ -13,6 +13,9 @@ const cart = (h, k, w) => `
     <path d="M15 20H25.5L35.5 65H75" fill="none" ${R} stroke-width="${h}"/>
     <path d="M31 30H84L78.5 50.5H35.5Z" stroke="currentColor" stroke-width="${k}" stroke-linejoin="round"/>
     <circle cx="40" cy="80" r="${w}"/><circle cx="70" cy="80" r="${w}"/>`;
+const bike = (w, f) => `
+    <circle cx="27.5" cy="58.5" r="13.5" fill="none" ${R} stroke-width="${w}"/><circle cx="72.5" cy="58.5" r="13.5" fill="none" ${R} stroke-width="${w}"/>
+    <path d="M27.5 58.5L38.5 37.5H62.5L49 58.5L36 29.5M72.5 58.5L60 28.5H68.5M31 29.5H41" fill="none" ${R} stroke-width="${f}"/>`;
 export const apps = {
   auth: { name: 'Auth', ...one(p => `
     <mask id="${p}m" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/>
@@ -63,13 +66,11 @@ export const apps = {
     <rect x="16" y="20" width="68" height="46" rx="10" fill="none" ${R} stroke-width="7"/>
     <path d="M44 34.5L58 43L44 51.5Z" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
     <path d="M36 80H64" fill="none" ${R} stroke-width="7"/>`) },
-  // A bicycle from the side: two wheels and a frame, no spokes, so it stays a bicycle at 16 pixels.
-  ride: { name: 'Ride', ...one(() => `
-    <circle cx="26" cy="62" r="15.5" fill="none" ${R} stroke-width="7"/>
-    <circle cx="74" cy="62" r="15.5" fill="none" ${R} stroke-width="7"/>
-    <path d="M26 62L39 38H64L49 62H26M39 38L49 62M74 62L62 28H71M33 29H43" fill="none" ${R} stroke-width="6.5"/>`),
-    // The small one leaves out the two tubes that fill up at 16 pixels.
-    flat: () => `<circle cx="26" cy="62" r="16" fill="none" ${R} stroke-width="7"/><circle cx="74" cy="62" r="16" fill="none" ${R} stroke-width="7"/><path d="M26 62L39 38H64L50 62L39 38L35 29M74 62L62 28H71M30 29H42" fill="none" ${R} stroke-width="6.5"/>` },
+  // A bicycle from the side: two wheels and an open frame, no spokes and no bar along the bottom, so light shows through
+  // it. It spans 78 of the 100 units: at 88, with heavier lines, it looked crammed into its tile.
+  ride: { name: 'Ride', ...one(() => bike(4.6, 4.2)),
+    // The small one has heavier lines, or they fade at 16 pixels.
+    flat: () => bike(6, 5.6) },
   // A cooking pot with its lid on: solid shapes, so it stays a pot at 16 pixels.
   cook: { name: 'Cook', ...one(() => `
     <path d="M25 47H75V66a14 14 0 0 1 -14 14H39a14 14 0 0 1 -14 -14Z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
