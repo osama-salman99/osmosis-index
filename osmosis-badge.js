@@ -76,6 +76,8 @@
     'opacity:var(--osmosis-ver-show);transition:--osmosis-ver-show .15s;' +
     '-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
     'html body #osmosis-ver::before{pointer-events:none}' +
+    // Its own drawing for good: given one only while a sheet slid under it, it blinked. An iPhone never blinks.
+    '@supports not (-webkit-touch-callout:none){html body #osmosis-ver{will-change:transform}}' +
     '@media (pointer:coarse){html body #osmosis-ver::after{content:"";position:absolute;left:50%;top:50%;' +
     'width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:auto}}' +
     // A quarter of a circle centred where the band is (54px in from the text), radius 84,
