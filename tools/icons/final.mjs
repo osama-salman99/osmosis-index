@@ -7,12 +7,12 @@ const ink = Object.fromEntries(Object.entries(colours).map(([id, c]) => [id, c.t
 const inkGrad = {};
 const about = { session: 'two sliders, their handles at different stops', health: 'a heartbeat line', mail: 'an envelope', auth: 'a padlock',
   orders: 'a parcel with its tape', home: 'a floor plan', media: 'a stack of photos', transport: 'a tram, pantograph up',
-  milestones: 'a flag', cart: 'a shopping cart', care: 'a leaf', homecontrol: 'a house with a power mark', admin: 'a shield with a tick', deploy: 'a rocket flying into a cloud', gold: 'two gold bars, one leaning on the other', closet: 'a coat hanger', stream: 'a screen with a play mark', cook: 'a cooking pot with its lid on' };
+  milestones: 'a flag', cart: 'a shopping cart', care: 'a leaf', homecontrol: 'a house with a power mark', admin: 'a shield with a tick', deploy: 'a rocket flying into a cloud', gold: 'two gold bars, one leaning on the other', closet: 'a coat hanger', stream: 'a screen with a play mark', cook: 'a cooking pot with its lid on', ride: 'a bicycle' };
 // With no tile, each logo is sized to span 56 of the 64 units at its longest side and centred, so every tab
 // icon fills its square alike: [scale, x shift, y shift], measured from the logo drawn at .74.
 const tabFit = { session: [1.191, 0, 0], health: [1.073, 0, -.75], mail: [1.097, 0, -.37], auth: [1.182, 0, .74], orders: [1.094, 0, 0],
   home: [1.279, 0, 0], media: [1.167, .3, 2.15], transport: [1.035, 0, 1.45], milestones: [1.199, -.35, -.35],
-  cart: [1.393, .9, -.4], care: [1.094, -.4, -.3], homecontrol: [.889, 0, 0], gold: [1, 0, 0], admin: [1, 0, 0], deploy: [1, 0, 0], closet: [1.058, 0, 0], stream: [1.009, 0, 0], cook: [.95, 0, .9] };
+  cart: [1.393, .9, -.4], care: [1.094, -.4, -.3], homecontrol: [.889, 0, 0], gold: [1, 0, 0], admin: [1, 0, 0], deploy: [1, 0, 0], closet: [1.058, 0, 0], stream: [1.009, 0, 0], cook: [.95, 0, .9], ride: [.88, 0, -.9] };
 function fav(id) {
   const a = apps[id], [d1] = deep[id], fit = tabFit[id] || [1, 0, 0];
   return `<!--
@@ -25,7 +25,7 @@ function fav(id) {
   <defs>${inkGrad[id] ? `<linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="23" x2="0" y2="77"><stop offset="0" stop-color="${inkGrad[id][0]}"/><stop offset="1" stop-color="${inkGrad[id][1]}"/></linearGradient>` : ''}</defs>
   <g transform="translate(32 32) scale(${fit[0]}) translate(${fit[1] - 32} ${fit[2] - 32})"><g class="i" transform="translate(32 32) scale(${a.favScale || .74}) translate(-50 -50)" ${inkGrad[id] ? `fill="${ink[id]}" color="${ink[id]}"` : 'fill="currentColor"'}>${(a.flat || a.front)(id + 'f').replace(/\s*\n\s*/g, '').replace(/currentColor/g, inkGrad[id] ? ink[id] : 'currentColor')}</g></g>
 </svg>
-`.replace("Auth' logo", "Auth's logo").replace("Health' logo", "Health's logo").replace("Home' logo", "Home's logo").replace("Media' logo", "Media's logo").replace("Orders' logo", "Orders' logo").replace("Mail' logo", "Mail's logo").replace("Transport' logo", "Transport's logo").replace("Milestones' logo", "Milestones' logo").replace("Cart' logo", "Cart's logo").replace("Cook' logo", "Cook's logo").replace("Closet' logo", "Closet's logo").replace("Stream' logo", "Stream's logo").replace("Care' logo", "Care's logo").replace("Home Control' logo", "Home Control's logo").replace("Gold' logo", "Gold's logo").replace("Admin' logo", "Admin's logo").replace("Deploy' logo", "Deploy's logo");
+`.replace("Auth' logo", "Auth's logo").replace("Health' logo", "Health's logo").replace("Home' logo", "Home's logo").replace("Media' logo", "Media's logo").replace("Orders' logo", "Orders' logo").replace("Mail' logo", "Mail's logo").replace("Transport' logo", "Transport's logo").replace("Milestones' logo", "Milestones' logo").replace("Cart' logo", "Cart's logo").replace("Cook' logo", "Cook's logo").replace("Ride' logo", "Ride's logo").replace("Closet' logo", "Closet's logo").replace("Stream' logo", "Stream's logo").replace("Care' logo", "Care's logo").replace("Home Control' logo", "Home Control's logo").replace("Gold' logo", "Gold's logo").replace("Admin' logo", "Admin's logo").replace("Deploy' logo", "Deploy's logo");
 }
 const ids = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(deep);
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });

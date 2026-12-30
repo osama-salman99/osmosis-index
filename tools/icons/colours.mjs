@@ -40,6 +40,8 @@ export const colours = {
   stream: { deep: ['#1E9E97', '#0A3F3E'], bright: ['#D9FFFA', '#3FD9CB'], tab: '#7FE9DD', ink: '#0F7A73' },
   // Cook: the blue of enamel cookware (between Transport's sky blue and Media's lilac).
   cook: { deep: ['#4A50C8', '#1A1C5C'], bright: ['#E4E6FF', '#7F88FF'], tab: '#A9AFFF', ink: '#434AC0' },
+  // Ride: bright pink, the hue furthest from every other app's; no map has it, so the route stands out.
+  ride: { deep: ['#C4379F', '#4A0E3A'], bright: ['#FFE6FA', '#FF88E4'], tab: '#FFB3EE', ink: '#A8268A' },
 };
 
 // The names the apps go by on the launcher and in each other's pages (--home-control, not --homecontrol).

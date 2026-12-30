@@ -63,6 +63,13 @@ export const apps = {
     <rect x="16" y="20" width="68" height="46" rx="10" fill="none" ${R} stroke-width="7"/>
     <path d="M44 34.5L58 43L44 51.5Z" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
     <path d="M36 80H64" fill="none" ${R} stroke-width="7"/>`) },
+  // A bicycle from the side: two wheels and a frame, no spokes, so it stays a bicycle at 16 pixels.
+  ride: { name: 'Ride', ...one(() => `
+    <circle cx="26" cy="62" r="15.5" fill="none" ${R} stroke-width="7"/>
+    <circle cx="74" cy="62" r="15.5" fill="none" ${R} stroke-width="7"/>
+    <path d="M26 62L39 38H64L49 62H26M39 38L49 62M74 62L62 28H71M33 29H43" fill="none" ${R} stroke-width="6.5"/>`),
+    // The small one leaves out the two tubes that fill up at 16 pixels.
+    flat: () => `<circle cx="26" cy="62" r="16" fill="none" ${R} stroke-width="7"/><circle cx="74" cy="62" r="16" fill="none" ${R} stroke-width="7"/><path d="M26 62L39 38H64L50 62L39 38L35 29M74 62L62 28H71M30 29H42" fill="none" ${R} stroke-width="6.5"/>` },
   // A cooking pot with its lid on: solid shapes, so it stays a pot at 16 pixels.
   cook: { name: 'Cook', ...one(() => `
     <path d="M25 47H75V66a14 14 0 0 1 -14 14H39a14 14 0 0 1 -14 -14Z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
