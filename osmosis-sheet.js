@@ -17,7 +17,8 @@
  *
  * The panel sits at the bottom of what holds it (bottom:0, its height set by its content and a
  * max-height). At rest it has no transform, so live text in it is not on a layer of its own
- * (iOS repaints such text badly); low, it is held by `top` instead. Grips outside the body need
+ * (iOS repaints such text badly); low, it is held by `top` instead. Everywhere but on iOS it does keep a layer of its own, for
+ * good: Chrome drops a layer as its slide ends and draws the panel anew, and on a tablet it was missing for a frame or two. Grips outside the body need
  * `touch-action:none`. `keep` names areas of the body that keep every gesture (a 3D view).
  *
  * On a big screen (720px wide and 600 tall or more: tablets and computers) it opens as a card in
@@ -74,8 +75,20 @@
     document.head.appendChild(st);
   }
 
+  var kept = false;
+  function keepLayer(panel) {
+    if (!kept) {
+      kept = true;
+      var st = document.createElement('style');
+      st.textContent = '@supports not (-webkit-touch-callout:none){.osmosis-sheet-own{will-change:transform}}';
+      document.head.appendChild(st);
+    }
+    panel.classList.add('osmosis-sheet-own');
+  }
+
   window.osmosisSheet = function (panel, o) {
     if (panel.osmosisSheet) { return panel.osmosisSheet; }
+    keepLayer(panel);
     o = o || {};
     var body = o.body || panel;
     var state = 'shut';          // 'moving', 'low', 'full' or 'shut'

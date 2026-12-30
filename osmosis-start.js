@@ -460,17 +460,43 @@
     return out;
   }
 
+  // Only an iPhone moves the parts by the real transform. Elsewhere the browser lifts each part out of the page for that and puts
+  // it back as it lands, and on a tablet it was missing for a frame or two just then. So there each part moves by numbers
+  // that only paint (translate, scale and opacity hold the registered number; its own transform stays as it is).
+  var PAINTED = !(window.CSS && CSS.supports('-webkit-touch-callout', 'none'));
+  if (PAINTED) {
+    try {
+      [['x', '<length>', '0px'], ['y', '<length>', '0px'], ['s', '<number>', '1'], ['o', '<number>', '1']].forEach(function (n) {
+        CSS.registerProperty({ name: '--osmosis-start-' + n[0], syntax: n[1], inherits: false, initialValue: n[2] });
+      });
+    } catch (e) { PAINTED = false; }
+  }
+  function painted(p, frames, how) {
+    var st = p.el.style, was = {}, use = { opacity: 'var(--osmosis-start-o)' };
+    if (!p.still) { use.translate = 'var(--osmosis-start-x) var(--osmosis-start-y)'; use.scale = 'var(--osmosis-start-s)'; }
+    Object.keys(use).forEach(function (k) { was[k] = st[k]; st[k] = use[k]; });
+    var a = p.el.animate(frames, how);
+    var back = function () { Object.keys(use).forEach(function (k) { if (st[k] === use[k]) { st[k] = was[k]; } }); };
+    a.onfinish = back;
+    a.oncancel = back;
+    return a;
+  }
+
   // Each part follows iOS's curve around the middle of the screen, starting later the further out it sits.
   function settle(list) {
     var mx = innerWidth / 2, my = innerHeight / 2;
     // Every style is read before the first animation is made: a computed style is live, and reading one after an
     // animation was added makes the browser work out the whole page's style again, once per part (27 ms for Orders'
     // ten parts at phone speed).
-    list.forEach(function (p) { p.to = +p.cs.opacity || 1; p.origin = p.cs.transformOrigin; p.transform = p.cs.transform; });
+    list.forEach(function (p) { p.to = +p.cs.opacity || 1; p.origin = p.cs.transformOrigin; p.transform = p.cs.transform;
+      // Already moved by its own translate or scale: it only fades in, or it would jump as ours ends.
+      if (PAINTED && (!/^(none|0px)$/.test(p.cs.translate || 'none') || !/^(none|1)$/.test(p.cs.scale || 'none'))) { p.still = true; } });
     return list.map(function (p) {
       var to = p.to, a;
       if (p.still) {
-        a = p.el.animate([{ opacity: 0 }, { opacity: to }], { duration: 260, easing: 'ease-out' });
+        var fade = { duration: 260, easing: 'ease-out' };
+        a = PAINTED ? painted(p, [{ '--osmosis-start-o': 0 }, { '--osmosis-start-o': to }], fade) :
+          p.el.animate([{ opacity: 0 }, { opacity: to }], fade);
         a.pause(); a.currentTime = 0;
         return a;
       }
@@ -481,6 +507,15 @@
       var away = Math.hypot(p.r.left + p.r.width / 2 - mx, p.r.top + p.r.height / 2 - my);
       var delay = Math.max(0, Math.min(40, (away - 125) * 0.4));
       var frames = SMOOTH.map(function (s, i) {
+        if (PAINTED) {
+          return {
+            offset: i / (SMOOTH.length - 1),
+            '--osmosis-start-x': ((s - 1) * (ox - mx)).toFixed(1) + 'px',
+            '--osmosis-start-y': ((s - 1) * (oy - my)).toFixed(1) + 'px',
+            '--osmosis-start-s': s,
+            '--osmosis-start-o': to * Math.min(1, i / (FADE_FRAMES * SUB))
+          };
+        }
         var f = {
           offset: i / (SMOOTH.length - 1),
           transform: s === 1 ? (base ? base.trim() : 'none') :
@@ -489,7 +524,8 @@
         if (i <= FADE_FRAMES * SUB) { f.opacity = to * i / (FADE_FRAMES * SUB); }
         return f;
       });
-      a = p.el.animate(frames, { duration: MOVE_MS, delay: delay, easing: 'linear', fill: 'backwards' });
+      var how = { duration: MOVE_MS, delay: delay, easing: 'linear', fill: 'backwards' };
+      a = PAINTED ? painted(p, frames, how) : p.el.animate(frames, how);
       a.pause(); a.currentTime = 0;
       return a;
     });

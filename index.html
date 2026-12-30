@@ -235,6 +235,15 @@
   }
   html.ios-app body { padding-top: calc(clamp(22px, 5vw, 56px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
 
+  /* What moves or fades here does it by one of these numbers, which only paint. A transform or opacity that runs has the browser
+     lift the part (and what lies over it) out of the page and put it back after, and on a tablet it is missing for a frame each
+     time. The large parts that slide (an opened app, the shade, the page behind) keep a drawing of their own for good. */
+  @property --press { syntax: '<number>'; inherits: false; initial-value: 1; }
+  @property --show { syntax: '<number>'; inherits: false; initial-value: 1; }
+  @property --bright { syntax: '<number>'; inherits: false; initial-value: 1; }
+  @property --slide-x { syntax: '<length>'; inherits: false; initial-value: 0px; }
+  @property --slide-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
   /* The light field. One source per app, in its own colour and centred under its own tile, so the
      glow around a card belongs to the thing on it. The script draws one light per tile
      actually shown (a guest sees only Home Control's), from where each tile really is, again whenever
@@ -275,18 +284,19 @@
     padding: 4px;
     border-radius: var(--r-tile); text-decoration: none; color: inherit;
     touch-action: manipulation;
-    transition: transform var(--t-state) var(--out);
+    opacity: var(--show); translate: var(--slide-x) var(--slide-y); scale: var(--press);
+    transition: --press var(--t-state) var(--out), --slide-y var(--t-state) var(--out);
   }
   .tile:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) {
-    .tile:hover { transform: translateY(-2px); }
-    .tile:hover .ico { filter: brightness(var(--hover)); }
+    .tile:hover { --slide-y: -2px; }
+    .tile:hover .ico { --bright: var(--hover); }
   }
 
   /* Touch: a finger has no hover, so the press has to carry all the feedback:
      the tile sinks and its icon dims under the thumb, as on the phone's home screen. */
-  .tile:active { transform: scale(.95); transition-duration: var(--t-press); }
-  .tile:active .ico { filter: brightness(.8); transition-duration: var(--t-press); }
+  .tile:active { --press: .95; transition-duration: var(--t-press); }
+  .tile:active .ico { --bright: .8; transition-duration: var(--t-press); }
 
   /* Each app's own icon: its favicon.svg (deep on light and bright on dark), as Health keeps it, a copy
      refreshed from the app every five minutes that phones may cache, so the icons are there in the first
@@ -301,11 +311,11 @@
     display: grid; place-items: center; border-radius: calc(var(--s) * .28);
     background: linear-gradient(color-mix(in srgb, var(--c) calc(var(--tint) * .5), var(--card)), color-mix(in srgb, var(--c) calc(var(--tint) * 1.5), var(--card)));
     box-shadow: var(--shadow);
-    transition: filter var(--t-state) var(--out);
+    filter: brightness(var(--bright)); transition: --bright var(--t-state) var(--out);
   }
   .ico img { width: 62%; height: 62%; display: block; }
-  .ico img.late { animation: ico-in var(--t-state) var(--out) both; }
-  @keyframes ico-in { from { opacity: 0; } }
+  .ico img.late { opacity: var(--show); animation: ico-in var(--t-state) var(--out) both; }
+  @keyframes ico-in { from { --show: 0; } }
   .ico.letter { font-size: round(down, calc(var(--s) * .56), 1px); font-weight: 800; line-height: 1; color: var(--c); }
   /* Coder's own icon is drawn black for light pages: on the night it is turned white. */
   @media (prefers-color-scheme: dark) { .tile[data-key="coder"] .ico img { filter: invert(1); } }
@@ -338,7 +348,7 @@
   }
   .alert[hidden] { display: none; }
   /* With no connection an app can't open: the header says so, instead of a tap landing on an error page. */
-  .offline {
+  .offline { scale: var(--press);
     display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: 0; padding: 0 14px;
     border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--soft);
     background: var(--card);
@@ -350,17 +360,17 @@
     display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px 0 13px;
     border-radius: var(--r-pill); font-size: 14px; font-weight: 700; text-decoration: none; color: var(--on-accent);
     background: var(--accent);
-    touch-action: manipulation; transition: filter var(--t-state) var(--out), transform var(--t-state) var(--out);
+    touch-action: manipulation; filter: brightness(var(--bright)); scale: var(--press); transition: --bright var(--t-state) var(--out), --press var(--t-state) var(--out);
   }
   .signin[hidden] { display: none; }
   .signin svg { width: 17px; height: 17px; fill: currentColor; flex: none; }
-  .signin:active { filter: brightness(.88); transform: scale(.97); transition-duration: var(--t-press); }
+  .signin:active { --bright: .88; --press: .97; transition-duration: var(--t-press); }
   .signin:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-  @media (hover: hover) and (pointer: fine) { .signin:hover:not(:active) { filter: brightness(1.08); } }
-  @media (prefers-reduced-motion: reduce) { .signin:active, .alert:active { transform: none; } }
+  @media (hover: hover) and (pointer: fine) { .signin:hover:not(:active) { --bright: 1.08; } }
+  @media (prefers-reduced-motion: reduce) { .signin:active, .alert:active { --press: 1; } }
   .offline svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
-  .alert { transition: transform var(--t-state) var(--out); }
-  .alert:active { transform: scale(.97); filter: brightness(1.15); transition-duration: var(--t-press); }
+  .alert { filter: brightness(var(--bright)); scale: var(--press); transition: --press var(--t-state) var(--out), --bright var(--t-state) var(--out); }
+  .alert:active { --press: .97; --bright: 1.15; transition-duration: var(--t-press); }
 
   .t-name { font-size: 14px; font-weight: 700; letter-spacing: -.015em; line-height: 1.15; text-wrap: balance; max-width: 100%; }
   @media (min-width: 720px) and (min-height: 600px) {
@@ -507,7 +517,7 @@
      brings it forward under the finger, and the app casts a shadow on it as it slides away. */
   .appshade {
     position: absolute; left: 0; top: 0; width: 100%; height: 100vh; z-index: 2147483000;
-    background: #000; opacity: 0; pointer-events: none;
+    background: #000; opacity: 0; pointer-events: none; will-change: opacity;
   }
   .appshade[hidden] { display: none; }
   .appview.sliding { box-shadow: -12px 0 32px rgba(0,0,0,.28); }
@@ -521,6 +531,9 @@
     position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; pointer-events: none;
     background: radial-gradient(circle 240px at 50% 50%, color-mix(in srgb, var(--c, transparent) 34%, transparent), transparent), var(--cover-bg, var(--night));
   }
+  .appview .cover { will-change: opacity; }
+  /* The launcher itself sits back behind an open app. Not on iOS, whose text blurs on a layer that stays. */
+  @supports not (-webkit-touch-callout: none) { body { will-change: transform; } }
   .appview.ready .cover { opacity: 0; transition: opacity var(--t-state) var(--out); }
   .appview .cover img { display: block; width: 104px; height: 104px; }
   .appview .cover b { font-family: 'Manrope', system-ui, sans-serif; font-size: 72px; font-weight: 800; color: var(--c, var(--text)); }
@@ -776,10 +789,10 @@
     Array.prototype.forEach.call(tiles.children, function (t) {
       if (t.style.display === 'none') return;
       var a = was[t.dataset.key], b = t.getBoundingClientRect();
-      if (!a) { t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 190, easing: 'cubic-bezier(.2,.8,.2,1)' }); return; }
+      if (!a) { t.animate([{ '--show': 0 }, { '--show': 1 }], { duration: 190, easing: 'cubic-bezier(.2,.8,.2,1)' }); return; }
       var dx = (a.left - b.left) / pageZoom(), dy = (a.top - b.top) / pageZoom();
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(a.width - b.width) < 1) return;
-      t.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }],
+      t.animate([{ '--slide-x': dx + 'px', '--slide-y': dy + 'px' }, { '--slide-x': '0px', '--slide-y': '0px' }],
                 { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
     });
   }
@@ -941,7 +954,7 @@
     e.preventDefault();
     net();
     if (offline.animate && !calm.matches) {
-      offline.animate([{ transform: 'none' }, { transform: 'scale(1.06)' }, { transform: 'none' }], { duration: 260, easing: 'ease-in-out' });
+      offline.animate([{ '--press': 1 }, { '--press': 1.06 }, { '--press': 1 }], { duration: 260, easing: 'ease-in-out' });
     }
   });
 

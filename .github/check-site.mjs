@@ -77,6 +77,23 @@ for (const [device, navigator, want] of [['Android', {}, undefined], ['iPhone', 
   if (navigator.standalone !== want) bad.push(`osmosis-start.js in the launcher on ${device}: navigator.standalone is ${navigator.standalone}, not ${want}`);
 }
 
+// Nothing here moves by transform, opacity or filter for a moment: the browser then lifts the part out of the page and puts it
+// back after, and on a tablet it is missing for a frame each time. It moves by a registered number (--press, --show), or, when
+// large, keeps a drawing of its own for good (will-change). What never ends (the drifting light) is left alone.
+{
+  const moves = /(?<![-\w])(transform|opacity|filter|scale|translate|rotate)(?![-\w])/, own = ['.appview.ready .cover'], endless = ['drift'];
+  for (const file of ['index.html', '404.html', 'osmosis-badge.js']) {
+    const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [, sel, body] of css.matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
+      const t = /(?:^|[\s;'])transition\s*:([^;}]*)/.exec(body);
+      if (t && moves.test(t[1]) && !own.some(o => sel.includes(o))) bad.push(`${file}: ${sel.trim().slice(-60)} moves by transform, opacity or filter; use a registered number`);
+    }
+    for (const [, name, body] of css.matchAll(/@keyframes\s+([-\w]+)\s*\{((?:[^{}]*\{[^{}]*\})*)/g)) {
+      if (!endless.includes(name) && /[\s{;](transform|opacity|filter|scale|translate|rotate)\s*:/.test(body)) bad.push(`${file}: @keyframes ${name} moves by transform or opacity; use a registered number`);
+    }
+  }
+}
+
 // A mouse press on a sheet's title is a click until it moves 8px: the browser sends the click to whatever holds the
 // pointer, so the pressed element must hold it first, and the sheet only once it is a drag.
 {
@@ -87,8 +104,8 @@ for (const [device, navigator, want] of [['Android', {}, undefined], ['iPhone', 
   const panel = el('sheet'), title = el('title'), grip = el('grip');
   panel.addEventListener = (type, fn) => { heard[type] = fn; };
   title.closest = q => q === '.grip' ? grip : null;
-  const window = {};
-  const box = { window, innerWidth: 402, innerHeight: 874, addEventListener() {}, setTimeout() {}, clearTimeout() {},
+  const window = {}, document = { createElement: () => ({}), head: { appendChild() {} } };
+  const box = { window, document, innerWidth: 402, innerHeight: 874, addEventListener() {}, setTimeout() {}, clearTimeout() {},
     getComputedStyle: () => ({ transform: 'none', position: 'fixed' }), matchMedia: q => ({ matches: /reduced-motion/.test(q) }) };
   const mouse = (type, y) => heard[type]({ target: title, pointerId: 1, pointerType: 'mouse', button: 0, clientX: 100, clientY: y, timeStamp: y * 100 });
   const want = (what, names) => { if (held.join() !== names) bad.push(`osmosis-sheet.js, ${what}: the pointer is held by ${held.join() || 'nothing'}, not ${names}`); };

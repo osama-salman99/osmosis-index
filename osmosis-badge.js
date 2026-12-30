@@ -68,8 +68,12 @@
   // iPhone a thumb lands up and to the right of the text, so a strip hugging only the
   // edge sent most taps to the page behind (once to a session's Resume button).
   var css = document.createElement('style');
+  // It fades by a registered number, which only paints: faded by opacity itself, the browser gives it a drawing of its own
+  // for as long as that runs, and on a tablet whatever lies there is missing for a frame at the start and at the end.
   css.textContent =
-    'html body #osmosis-ver{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s;' +
+    '@property --osmosis-ver-show{syntax:"<number>";inherits:false;initial-value:1}' +
+    'html body #osmosis-ver{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;' +
+    'opacity:var(--osmosis-ver-show);transition:--osmosis-ver-show .15s;' +
     '-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
     'html body #osmosis-ver::before{pointer-events:none}' +
     '@media (pointer:coarse){html body #osmosis-ver::after{content:"";position:absolute;left:50%;top:50%;' +
@@ -83,8 +87,8 @@
     (tablet ? '' : '@media (display-mode:standalone) and (pointer:coarse){html body #osmosis-ver::after{width:168px;height:168px;' +
     'margin:-138px 0 0 -84px;border-radius:0;clip-path:var(--tag-area,path("M84 84L143.4 143.4A84 84 0 0 1 24.6 143.4Z"))}' +
     '#osmosis-ver{--tag-ring:path("M109.5 109.5L143.4 143.4A84 84 0 0 1 24.6 143.4L58.5 109.5A36 36 0 0 0 65.1 114.7A30 30 0 0 1 102.9 114.7A36 36 0 0 0 109.5 109.5Z")}}') +
-    'html body #osmosis-ver:active,html body #osmosis-ver.checking{opacity:.45}' +
-    '@media (hover:hover) and (pointer:fine){html body #osmosis-ver:hover{opacity:.75}}';
+    'html body #osmosis-ver:active,html body #osmosis-ver.checking{--osmosis-ver-show:.45}' +
+    '@media (hover:hover) and (pointer:fine){html body #osmosis-ver:hover{--osmosis-ver-show:.75}}';
   document.head.appendChild(css);
   // iOS only applies :active (the pressed look) once some touch listener exists.
   document.addEventListener('touchstart', function () {}, { passive: true });

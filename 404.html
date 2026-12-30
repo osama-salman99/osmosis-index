@@ -6,7 +6,10 @@
 <meta http-equiv="Content-Security-Policy" content="__PAGE_POLICY__">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- The launcher's own background from the first frame, light or dark as the phone is set. -->
-<style>html{background:#120E1A}@media (prefers-color-scheme: light){html{background:#E8E0F3}}</style>
+<style>
+  /* Numbers that only paint: see the start page. */
+  @property --press { syntax: '<number>'; inherits: false; initial-value: 1; }
+  @property --bright { syntax: '<number>'; inherits: false; initial-value: 1; }html{background:#120E1A}@media (prefers-color-scheme: light){html{background:#E8E0F3}}</style>
 <title>Not found — __SITE_NAME__</title>
 <meta name="description" content="Page not found.">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -62,13 +65,13 @@
     display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 24px 0 20px; margin-top: 6px;
     border-radius: 999px; font-size: 18px; font-weight: 700; color: var(--on-gold); text-decoration: none;
     background: var(--gold);
-    touch-action: manipulation; transition: filter var(--t-state) var(--out), transform var(--t-state) var(--out);
+    touch-action: manipulation; filter: brightness(var(--bright)); scale: var(--press); transition: --bright var(--t-state) var(--out), --press var(--t-state) var(--out);
   }
   .home svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
-  .home:active { filter: brightness(.88); transform: scale(.97); transition-duration: var(--t-press); }
+  .home:active { --bright: .88; --press: .97; transition-duration: var(--t-press); }
   .home:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-  @media (hover: hover) and (pointer: fine) { .home:hover:not(:active) { filter: brightness(1.08); } }
-  @media (prefers-reduced-motion: reduce) { .home, .home:active { transition: none; transform: none; } }
+  @media (hover: hover) and (pointer: fine) { .home:hover:not(:active) { --bright: 1.08; } }
+  @media (prefers-reduced-motion: reduce) { .home, .home:active { transition: none; --press: 1; } }
 </style>
 </head>
 <body>
