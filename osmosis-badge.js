@@ -35,6 +35,16 @@
   // draws the page under the gesture bar and reports the bar as the bottom safe area: the pill stands above it.
   var tablet = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) >= 600;
   var curved = tablet ? '@media not all' : '@media (display-mode:standalone),(hover:hover) and (pointer:fine)';
+  // Only the text is tilted. The band and its tap area are upright boxes in the screen's corner, 24px out from the
+  // middle of the text, and stop at the screen's edge. They once turned with the text, and a corner of the turned tap
+  // area hung 57px below the screen: an app that places the badge inside its page could then be pushed up by those
+  // 57px, and an iPhone left it there. The curve's centre is 38.2px up and to the right of the text's middle.
+  function corner(size) { return 'margin:' + (24 - size) + 'px 0 0 -24px;'; }
+  var text = document.createElement('span');
+  text.textContent = baked;
+  el.textContent = '';
+  el.appendChild(text);
+  var ends = 'conic-gradient(from 45deg at 62.2px 9.8px,transparent 128deg,#000 150deg 210deg,transparent 232deg)';
   var look = document.createElement('style');
   look.textContent =
     '#osmosis-ver{position:fixed;left:0;bottom:0;z-index:2147483000;margin:0 0 env(safe-area-inset-bottom,0px);padding:2px 5px;' +
@@ -46,11 +56,10 @@
     'border-right-color:rgba(255,255,255,.14);box-shadow:none;color:#3fb950}#osmosis-ver.stale{color:#f87171}}' +
     curved + '{#osmosis-ver{--vb:rgba(255,255,255,.9);--vl:rgba(0,0,0,.12);' +
     'left:24px;bottom:24px;margin:0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;font-size:11px;line-height:1;' +
-    'color:#116329;transform:translate(-50%,50%) rotate(45deg)}#osmosis-ver.stale{color:#cf222e}' +
-    '#osmosis-ver::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:150px;height:150px;margin:-129px 0 0 -75px;' +
-    'border-radius:50%;background:radial-gradient(circle,transparent 45.5px,var(--vl) 46.5px,var(--vb) 47.5px);' +
-    '-webkit-mask:conic-gradient(transparent 128deg,#000 150deg 210deg,transparent 232deg);' +
-    'mask:conic-gradient(transparent 128deg,#000 150deg 210deg,transparent 232deg)}' +
+    'color:#116329;transform:translate(-50%,50%)}#osmosis-ver>span{display:block;transform:rotate(45deg)}#osmosis-ver.stale{color:#cf222e}' +
+    '#osmosis-ver::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:72px;height:72px;' + corner(72) +
+    'background:radial-gradient(circle at 62.2px 9.8px,transparent 45.5px,var(--vl) 46.5px,var(--vb) 47.5px 74.5px,transparent 75.5px);' +
+    '-webkit-mask:' + ends + ';mask:' + ends + '}' +
     '@media (prefers-color-scheme:dark){#osmosis-ver{--vb:rgba(22,27,34,.92);--vl:rgba(255,255,255,.16);color:#3fb950}' +
     '#osmosis-ver.stale{color:#f87171}}}' +
     '@media (hover:hover) and (pointer:fine){#osmosis-ver{left:14px;bottom:14px}}' +
@@ -80,15 +89,15 @@
     '@supports not (-webkit-touch-callout:none){html body #osmosis-ver{will-change:transform}}' +
     '@media (pointer:coarse){html body #osmosis-ver::after{content:"";position:absolute;left:50%;top:50%;' +
     'width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:auto}}' +
-    // A quarter of a circle centred where the band is (54px in from the text), radius 84,
-    // between straight down and straight left: the corner square, never past it.
+    // A quarter of a circle centred where the band is, radius 84, between straight down and straight left:
+    // the corner square, never past it.
     // An app with a floating bar beside the band says #osmosis-ver{--tag-area:var(--tag-ring)} where the bar stands:
     // then the area reaches the bar's own curve (36px from that centre) with no gap between them, and past it only
     // within 30px of the text: a thumb aimed at the tag lands up and to the right of it, on the empty corner of the
     // first tab, short of its icon and name. Stopping before the bar left a tag that was too thin to hit.
-    (tablet ? '' : '@media (display-mode:standalone) and (pointer:coarse){html body #osmosis-ver::after{width:168px;height:168px;' +
-    'margin:-138px 0 0 -84px;border-radius:0;clip-path:var(--tag-area,path("M84 84L143.4 143.4A84 84 0 0 1 24.6 143.4Z"))}' +
-    '#osmosis-ver{--tag-ring:path("M109.5 109.5L143.4 143.4A84 84 0 0 1 24.6 143.4L58.5 109.5A36 36 0 0 0 65.1 114.7A30 30 0 0 1 102.9 114.7A36 36 0 0 0 109.5 109.5Z")}}') +
+    (tablet ? '' : '@media (display-mode:standalone) and (pointer:coarse){html body #osmosis-ver::after{width:62.2px;height:62.2px;' +
+    'border-radius:0;' + corner(62.2) + 'clip-path:var(--tag-area,path("M62.2 0V84A84 84 0 0 1 -21.8 0Z"))}' +
+    '#osmosis-ver{--tag-ring:path("M62.2 36.1V84A84 84 0 0 1 -21.8 0H26.1A36 36 0 0 0 27.1 8.3A30 30 0 0 1 53.8 35.1A36 36 0 0 0 62.2 36.1Z")}}') +
     'html body #osmosis-ver:active,html body #osmosis-ver.checking{--osmosis-ver-show:.45}' +
     '@media (hover:hover) and (pointer:fine){html body #osmosis-ver:hover{--osmosis-ver-show:.75}}';
   document.head.appendChild(css);

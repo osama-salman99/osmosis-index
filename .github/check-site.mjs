@@ -94,6 +94,10 @@ for (const [device, navigator, want] of [['Android', {}, undefined], ['iPhone', 
   }
 }
 
+// The badge itself never turns, only the text in it: its tap area turns along and hangs below the screen, and an
+// iPhone can then push the whole page up by that much and leave it there.
+if (/#osmosis-ver\{[^}]*rotate\(/.test(readFileSync('osmosis-badge.js', 'utf8'))) bad.push('osmosis-badge.js: #osmosis-ver is rotated; turn only the text in it');
+
 // A mouse press on a sheet's title is a click until it moves 8px: the browser sends the click to whatever holds the
 // pointer, so the pressed element must hold it first, and the sheet only once it is a drag.
 {
